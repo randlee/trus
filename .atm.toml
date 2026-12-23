@@ -1,0 +1,123 @@
+# ATM team configuration for trus.
+#
+# Team:    trus
+# Prefix:  trus- for the lead; arch-trus for the architect. The three codex devs
+#          are named after structural members, and the initial letter carries the
+#          model: t = terra, l = luna, s = sol.
+#            trestle (t) = gpt-6.1-terra
+#            lintel  (l) = gpt-6-luna      (gpt-6.1-luna is REJECTED by the API)
+#            strut   (s) = gpt-6.1-sol
+# Model pins are the exact strings the CLIs accept:
+#   opus / sonnet = claude aliases
+#   gpt-6.1-sol / gpt-6.1-terra / gpt-6-luna = codex
+# arch-trus runs sol at medium reasoning effort, per Rand; the devs take the
+# codex default.
+#
+# Provision the roster once (add-member creates the team if it does not exist).
+# The alias is mandatory: herdr agent names must be unique database-wide, so
+# each member's alias equals its name here. All five verified free.
+#
+#   atm teams add-member trus trus-lead --agent-type lead      --model opus          --home-dir "$HOME/github/trus" --backend herdr --alias trus-lead
+#   atm teams add-member trus arch-trus --agent-type architect --model gpt-6.1-sol   --home-dir "$HOME/github/trus" --backend herdr --alias arch-trus
+#   atm teams add-member trus trestle   --agent-type dev       --model gpt-6.1-terra --home-dir "$HOME/github/trus" --backend herdr --alias trestle
+#   atm teams add-member trus lintel    --agent-type dev       --model gpt-6-luna    --home-dir "$HOME/github/trus" --backend herdr --alias lintel
+#   atm teams add-member trus strut     --agent-type dev       --model gpt-6.1-sol   --home-dir "$HOME/github/trus" --backend herdr --alias strut
+#
+# IMPORTANT: add-member records harness=claude-code for EVERY member, including
+# the codex agents. After provisioning, correct them or the roster lies:
+#   atm teams update-member trus arch-trus --harness codex-cli
+#   atm teams update-member trus trestle   --harness codex-cli
+#   atm teams update-member trus lintel    --harness codex-cli
+#   atm teams update-member trus strut     --harness codex-cli
+# update-member is team-scoped: only a member of the team can run it.
+#
+# Role docs: this team runs the hexide-bd-lite profile. The startup blocks below
+# point at .atm-bd/hexide-bd-lite/roles/ — install it before launching:
+#   atm-bd install hexide-bd-lite --repo "$HOME/github/trus"
+#
+# Launch: hmux (reads this file). Panes must be started with the ATM_* env below
+# or no nudge ever reaches them.
+
+[atm]
+default_team = "trus"
+
+[rmux]
+session = "trus"
+
+[[rmux.windows]]
+name = "agents"
+layout = "even-horizontal"
+
+[[rmux.windows.panes]]
+name = "trus-lead"
+alias = "trus-lead"
+model = "opus"
+color = "blue"
+dir = "/Users/randlee/github/trus"
+env = { ATM_IDENTITY = "trus-lead", ATM_TEAM = "trus", CLAUDE_CODE_TASK_LIST_ID = "trus" }
+
+[[rmux.windows.panes]]
+name = "arch-trus"
+alias = "arch-trus"
+command = "codex --no-daemon -c features.hooks=true -c model_reasoning_effort=\"medium\" --model gpt-6.1-sol --yolo"
+dir = "/Users/randlee/github/trus"
+env = { ATM_IDENTITY = "arch-trus", ATM_TEAM = "trus", BEADS_ACTOR = "arch-trus", CLAUDE_CODE_TASK_LIST_ID = "trus" }
+
+[[rmux.windows]]
+name = "devs"
+layout = "tiled"
+
+[[rmux.windows.panes]]
+name = "trestle"
+alias = "trestle"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6.1-terra --yolo"
+dir = "/Users/randlee/github/trus"
+env = { ATM_IDENTITY = "trestle", ATM_TEAM = "trus", BEADS_ACTOR = "trestle", CLAUDE_CODE_TASK_LIST_ID = "trus" }
+
+[[rmux.windows.panes]]
+name = "lintel"
+alias = "lintel"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6-luna --yolo"
+dir = "/Users/randlee/github/trus"
+env = { ATM_IDENTITY = "lintel", ATM_TEAM = "trus", BEADS_ACTOR = "lintel", CLAUDE_CODE_TASK_LIST_ID = "trus" }
+
+[[rmux.windows.panes]]
+name = "strut"
+alias = "strut"
+command = "codex --no-daemon -c features.hooks=true --model gpt-6.1-sol --yolo"
+dir = "/Users/randlee/github/trus"
+env = { ATM_IDENTITY = "strut", ATM_TEAM = "trus", BEADS_ACTOR = "strut", CLAUDE_CODE_TASK_LIST_ID = "trus" }
+
+[[rmux.windows]]
+name = "terminal"
+layout = "even-horizontal"
+
+[[rmux.windows.panes]]
+name = "terminal"
+command = ""
+dir = "/Users/randlee/github/trus"
+
+[startup.trus-lead]
+all = ["Your role is the hexide-bd-lite phase lead: read .atm-bd/hexide-bd-lite/roles/lead.md, then .atm-bd/hexide-bd-lite/roles/lead.repo.md (reread both after every compaction); follow the installed hexide-bd skill for the phase loop",
+         "Use native atm send or atm ack for messages to arch-trus, trestle, lintel, or strut",
+         "Use native atm read to read messages from team-members"]
+
+[startup.arch-trus]
+all = ["Your role is architect (hexide-bd wave architect): read .atm-bd/hexide-bd-lite/roles/hexide-bd-architect.md now (again after every compaction), then .atm-bd/hexide-bd-lite/roles/hexide-bd-architect.repo.md if it has content; you own the wave plan and design rulings for trus and you do not implement",
+         "Use native atm send or atm ack for messages to trus-lead",
+         "Use native atm read to read messages from team-members"]
+
+[startup.trestle]
+all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.md, then .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.repo.md (reread both after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+         "Use native atm send or atm ack for messages to trus-lead",
+         "Use native atm read to read messages from team-members"]
+
+[startup.lintel]
+all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.md, then .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.repo.md (reread both after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+         "Use native atm send or atm ack for messages to trus-lead",
+         "Use native atm read to read messages from team-members"]
+
+[startup.strut]
+all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.md, then .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.repo.md (reread both after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+         "Use native atm send or atm ack for messages to trus-lead",
+         "Use native atm read to read messages from team-members"]
