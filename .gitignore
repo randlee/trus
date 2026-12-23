@@ -29,3 +29,6 @@ rustc-ice-*.txt
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# per-clone beads credentials - never commit
+.beads/.env

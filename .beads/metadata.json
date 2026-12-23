@@ -4,7 +4,6 @@
   "dolt_mode": "server",
   "dolt_server_host": "127.0.0.1",
   "dolt_server_port": 3308,
-  "dolt_server_user": "skillrx",
   "dolt_database": "trus",
   "project_id": "a3d9cab0-cc59-4f30-8b48-a1de7277f39b",
   "global_dolt_database": "beads_global",
