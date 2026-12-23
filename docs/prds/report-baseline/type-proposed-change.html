@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>trus: a proposed change to a type</title><link rel="stylesheet" href="report.css"></head><body><main>
+<div class="crumb">trus · example · Types</div>
+<div class="head"><span class="name">task_result</span><span class="pill">enum</span><span class="pill warn">candidate v5, not released</span></div>
+<div class="banner">Candidate v5 proposes 2 changes to this type, compared with released v4. Nothing below is in force until release.</div>
+<div class="card"><h3>Members <small>6 unchanged rows hidden</small></h3>
+<table><tr><th style="width:14%"></th><th style="width:10%">Value</th><th style="width:22%">Written</th><th style="width:24%">Also read</th><th style="width:30%">Description</th></tr>
+<tr><td class="dim">v4</td><td>1</td><td class="m">pass</td><td class="m">ok</td><td>Pass</td></tr>
+<tr class="new"><td class="ok">v5 changed</td><td>1</td><td class="m">pass</td><td class="m ok">ok, good</td><td>Pass</td></tr>
+<tr><td class="dim">v4</td><td colspan="4" class="dim">no member with value 8</td></tr>
+<tr class="new"><td class="ok">v5 added</td><td>8</td><td class="m ok">timeout</td><td></td><td class="ok">Timed out</td></tr></table></div>
+<div class="card"><h3>C form</h3><pre>  none = 0, pass = 1, ok = 1,<span class="ok"> good = 1,</span>
+  …
+  exception = 6, warning = 7<span class="ok">, timeout = 8</span></pre><div class="note">size 4 · alignment 4 · unchanged</div></div>
+<div class="card"><h3>Samples <small>4 unchanged, 2 added</small></h3>
+<table><tr><th style="width:24%">Name</th><th style="width:18%">Kind</th><th style="width:26%">Input</th><th style="width:32%">Must be written as</th></tr>
+<tr class="new"><td>timed out</td><td class="ok">valid</td><td class="m">"timeout"</td><td class="m">"timeout"</td></tr>
+<tr class="new"><td>alternate good</td><td class="ok">valid</td><td class="m">"Good"</td><td class="m">"pass"</td></tr></table></div>
+<div class="card"><h3>Before you release</h3><div class="checks">
+<span><span class="ok">✓</span> All 6 samples behave as marked under the candidate's model</span>
+<span><span class="ok">✓</span> Rules pass: lower snake_case text, no text reads as two members</span>
+<span><span class="ok">✓</span> Every v4 sample still reads and writes the same: no existing value changes meaning</span>
+<span><span class="warn">⚠</span> Every library must add value 8 and read "good" before it can pass v5</span></div>
+<div class="foot"><span>Approve: <span class="m">trus release</span> · Reject: leave it, or <span class="m">trus drop</span></span></div></div>
+</main></body></html>

@@ -133,6 +133,7 @@ Output is JSON by default.
 | `diff <a> <b> [--html]` | what changed between two versions |
 | `report` | writes the contract report for a version, from the database only |
 | `release` | makes the candidate a released version; run on the owner's word only |
+| `drop` | discards the candidate |
 
 A repository's `.sc/trus/<config>.toml` names the project database and the pinned version and
 digest. The tool refuses to answer from a database
@@ -175,6 +176,16 @@ own schema report from its own source as it does today, and shows its result aga
 contract version. The tool does not generate it.
 
 `show` prints one type in the terminal.
+
+**The presentation is fixed by a baseline.** The pages in `docs/prds/report-baseline/` (home, a
+type, and a type with a proposed change) are what the generated report must look like: the same
+pages, sections, order, columns and wording. Presentation changes are made to those pages first
+and the generator follows. A generator does not invent a different layout or interaction.
+
+**When a candidate changes a type,** its page shows only the changed rows, the released row above
+the proposed one, and a "before you release" list: the candidate's samples behave as marked, the
+rules pass, and every sample of the released version still reads and writes the same under the
+candidate's model, so it is plain whether a change only adds or alters something that exists.
 
 ## 12. Phases
 
