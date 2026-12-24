@@ -10,9 +10,6 @@ Run `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`,
 `just build-cli`, and `just build-daemon`. The parity test uses the
 executable named by `SC_UI_NODE`.
 
-The UI uses the `runtime-ui` 0.7.1 archive from the sc-runtime v0.7.1
-GitHub release. That release did not publish the package to npm.
-
 ## Operations and API documentation
 
 Register each shared operation in `crates/daemon/src/ops.rs` and declare its
