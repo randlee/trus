@@ -8,7 +8,7 @@ import Evidence from './contracts/Evidence.vue';
 import SignIn from './contracts/SignIn.vue';
 import GroupReview from './contracts/GroupReview.vue';
 import { createClient, TrusError } from './contracts/client';
-import { clearSession, readSession, saveSession } from './contracts/state';
+import { clearSession, displayStatus, readSession, saveSession } from './contracts/state';
 import type { Action, GroupReview as Review, GroupRequest, SessionInfo, StoredType, TypeKey, TypeState, TypeSummary } from './contracts/wire';
 
 defineProps<{ client: AppClient }>();
@@ -27,13 +27,13 @@ const versionFilter = ref('');
 const stateFilter = ref<'' | TypeState | 'ready'>('');
 const timer = ref<number | undefined>();
 const versions = computed(() => [...new Set(items.value.map(item => item.pin.key.version))].sort());
-const stateFiltered = computed(() => items.value.filter(item => !stateFilter.value || (stateFilter.value === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === stateFilter.value)));
+const stateFiltered = computed(() => items.value.filter(item => !stateFilter.value || displayStatus(item) === stateFilter.value));
 const visible = computed(() => stateFiltered.value.filter(item => !versionFilter.value || item.pin.key.version === versionFilter.value));
 const versioned = computed(() => items.value.filter(item => !versionFilter.value || item.pin.key.version === versionFilter.value));
 const stateCounts = computed(() => Object.fromEntries(
-  ['draft', 'proposed', 'locked', 'ready', 'released'].map(state => [state, versioned.value.filter(item => state === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === state).length]),
+  ['draft', 'proposed', 'locked', 'ready', 'released'].map(state => [state, versioned.value.filter(item => displayStatus(item) === state).length]),
 ) as Record<TypeState | 'ready', number>);
-const readyCount = computed(() => versioned.value.filter(item => item.state === 'locked' && !item.release_blocker).length);
+const readyCount = computed(() => versioned.value.filter(item => displayStatus(item) === 'ready').length);
 const releaseSummary = computed(() => {
   const released = versioned.value.filter(item => item.state === 'released');
   return [...new Set(released.map(item => item.pin.key.version))].map(version => {
@@ -266,12 +266,13 @@ onMounted(load);
       :clear="clearSelection"
       :select-visible="selectVisible"
       :disabled="transitioning"
-      :open="openHistory"
+      :open="openType"
+      :history="openHistory"
       @version="setVersion"
       @state="setState"
       @review="inspect($event)"
     />
-    <Types v-if="page === 'types'" :items="stateFiltered" :open="openType" :state-filter="stateFilter" @state="setState" @review="inspect" />
+    <Types v-if="page === 'types'" :items="items" :open="openType" :state-filter="stateFilter" @state="setState" @review="inspect" />
     <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @review="inspect" />
     <Evidence v-if="page === 'evidence'" :items="evidence" :open="openType" />
     <SignIn v-if="page === 'signin'" :signed-in="session?.name || ''" @submit="signIn" @signout="signOut" />

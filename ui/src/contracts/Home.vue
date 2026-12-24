@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import type { Action, TypeState, TypeSummary } from './wire';
+import { displayStatus } from './state';
 const props = defineProps<{
   items: TypeSummary[];
   versions: string[];
@@ -15,14 +16,18 @@ const props = defineProps<{
   stateFilter: '' | TypeState | 'ready';
   toggle: (pin: string) => void;
   open: (name: string, version: string) => void;
+  history: (name: string, version: string) => void;
 }>();
 const emit = defineEmits<{
   version: [value: string];
   state: [value: '' | TypeState | 'ready'];
   review: [action: Action];
 }>();
-const selectedItems = computed(() => props.items.filter(item => props.selected.includes(item.pin.digest)));
-const visiblePins = computed(() => props.items.map(item => item.pin.digest));
+const query = ref('');
+const kind = ref('');
+const items = computed(() => props.items.filter(item => item.pin.key.name.toLowerCase().includes(query.value.toLowerCase()) && (!kind.value || item.kind === kind.value)).sort((a, b) => a.pin.key.name.localeCompare(b.pin.key.name) || a.pin.key.version.localeCompare(b.pin.key.version)));
+const selectedItems = computed(() => items.value.filter(item => props.selected.includes(item.pin.digest)));
+const visiblePins = computed(() => items.value.map(item => item.pin.digest));
 const hasSelected = (state: TypeState) => selectedItems.value.some(item => item.state === state);
 function time(at: number | undefined) {
   return at ? new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' }) : 'No release yet';
@@ -48,6 +53,8 @@ function time(at: number | undefined) {
           <option value="released">Released</option>
         </select>
       </label>
+      <label>Find a type<input aria-label="Find a type" type="search" placeholder="Type name" v-model="query"></label>
+      <label>Kind<select aria-label="Kind filter" v-model="kind"><option value="">All kinds</option><option v-for="value in [...new Set(props.items.map(item => item.kind))].sort()" :key="value" :value="value">{{ value }}</option></select></label>
     </div>
     <p>Ready to release: {{ readyCount }}</p>
     <table aria-label="Released versions">
@@ -66,18 +73,20 @@ function time(at: number | undefined) {
       <button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'release')">Review release</button>
     </div>
     <table>
-      <thead><tr><th>Type / version</th><th>Status</th><th>Change</th><th>Before</th><th>After</th><th>Blocker</th><th>History</th><th>Select</th></tr></thead>
+      <thead><tr><th>Type / version</th><th>Kind</th><th>Status</th><th>Change</th><th>Before</th><th>After</th><th>Blocker</th><th>History</th><th>Select</th></tr></thead>
       <tbody>
         <tr v-for="item in items" :key="item.pin.digest">
           <td><button @click="open(item.pin.key.name, item.pin.key.version)">{{ item.pin.key.name }} · {{ item.pin.key.version }}</button></td>
-          <td class="status">{{ item.state === 'locked' && !item.release_blocker ? 'Ready to release' : item.state }}</td>
+          <td>{{ item.kind }}</td>
+          <td class="status">{{ displayStatus(item) === 'ready' ? 'Ready to release' : displayStatus(item) }}</td>
           <td>{{ item.change }}</td>
           <td>{{ item.before ?? '—' }}</td>
           <td>{{ item.after }}</td>
           <td class="blocker">{{ item.release_blocker?.reason ?? '—' }}</td>
-          <td><a :href="`#history-${item.pin.digest}`" @click.prevent="open(item.pin.key.name, item.pin.key.version)">History</a></td>
+          <td><a :href="`#history-${item.pin.digest}`" @click.prevent="history(item.pin.key.name, item.pin.key.version)">History</a></td>
           <td><input type="checkbox" :aria-label="`Select ${item.pin.key.name} ${item.pin.key.version}`" :disabled="disabled" :checked="selected.includes(item.pin.digest)" @change="toggle(item.pin.digest)"></td>
         </tr>
+        <tr v-if="!items.length"><td colspan="9">No types match these filters.</td></tr>
       </tbody>
     </table>
   </section>

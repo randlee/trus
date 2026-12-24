@@ -134,7 +134,7 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('draft 1');
     await wrapper.get('[aria-label="Status filter"]').setValue('draft');
     await flushPromises();
-    expect(wrapper.text()).toContain('locked 1');
+    expect(wrapper.text()).toContain('locked 0');
     expect(wrapper.text()).toContain('Ready to release: 1');
   });
   it('shows all deliverables, attribution, cases, references and history', async () => {
@@ -153,7 +153,7 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).not.toContain('\\n');
     const nav = wrapper.get('nav').findAll('button');
     await nav[1].trigger('click');
-    expect(wrapper.text()).toContain('Passing tests');
+    expect(wrapper.text()).toContain('Kind');
     await nav[2].trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Evidence report');
@@ -187,13 +187,14 @@ describe('ContractApp views and actions', () => {
     const releasedOld: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'old' }, state: 'released', released_order: 2, released_at: 100 };
     const releasedLatest: TypeSummary = { ...releasedOld, pin: { ...releasedOld.pin, key: { name: 'Grouped', version: '2.0' }, digest: 'latest' }, released_order: 9, released_at: 200 };
     const inProgress: TypeSummary = { ...releasedOld, pin: { ...releasedOld.pin, key: { name: 'Grouped', version: '3.0' }, digest: 'progress' }, state: 'locked', released_order: null, released_at: null };
-    const wrapper = mount(Types, { props: { items: [releasedOld, releasedLatest, inProgress], open: vi.fn(), stateFilter: '' } });
+    const wrapper = mount(Types, { props: { items: [releasedOld, releasedLatest, inProgress], open: vi.fn(), stateFilter: 'ready' } });
     const row = wrapper.get('tbody tr');
     expect(row.text()).toContain('2.0');
     expect(row.text()).toContain('3.0');
+    expect(row.text()).not.toContain('1.0 · released');
     expect(row.text()).toContain('UTC');
-    expect(row.findAll('td')[2].text()).toBe('2.0');
-    expect(row.findAll('td')[3].text()).toBe('3.0');
+    expect(row.findAll('td')[3].text()).toBe('2.0');
+    expect(row.findAll('td')[4].text()).toContain('3.0');
   });
   it('shows ready status and one released summary row per version', async () => {
     const ready = { ...summary, state: 'locked' as const, release_blocker: null };
@@ -203,7 +204,7 @@ describe('ContractApp views and actions', () => {
     const wrapper = mount(Home, { props: {
       items: [ready, released], versions: ['0.10', '2'], stateCounts: { draft: 0, proposed: 0, locked: 1, ready: 1, released: 1 },
       readyCount: 1, releaseSummary: [{ version: '2', count: 1, latest: 45 }], selected: [], versionFilter: '', stateFilter: '',
-      toggle: vi.fn(), open: vi.fn(), clear, selectVisible,
+      toggle: vi.fn(), open: vi.fn(), history: vi.fn(), clear, selectVisible,
     } });
     expect(wrapper.text()).toContain('Ready to release');
     expect(wrapper.get('[aria-label="Released versions"]').text()).toContain('2');
@@ -211,20 +212,51 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('0 selected');
     expect(wrapper.findAll('table')[1]!.element.compareDocumentPosition(wrapper.get('[aria-label="Selection actions"]').element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     await wrapper.findAll('button').find(button => button.text() === 'Select visible types')!.trigger('click');
-    expect(selectVisible).toHaveBeenCalledWith(['pin-1', 'released']);
+    expect(selectVisible).toHaveBeenCalledWith(['released', 'pin-1']);
     await wrapper.setProps({ selected: ['pin-1'] });
     await wrapper.findAll('button').find(button => button.text() === 'Clear selection')!.trigger('click');
     expect(clear).toHaveBeenCalledOnce();
+  });
+  it('filters Home by name and kind, orders versions stably, and separates history navigation', async () => {
+    const history = vi.fn();
+    const open = vi.fn();
+    const wrapper = mount(Home, { props: {
+      items: [otherVersion, summary, draft], versions: ['0.1', '0.10'], stateCounts: { draft: 1, proposed: 0, locked: 0, ready: 2, released: 0 },
+      readyCount: 2, releaseSummary: [], selected: [], versionFilter: '', stateFilter: '', toggle: vi.fn(), open, history,
+    } });
+    expect(wrapper.findAll('tbody tr').map(row => row.text())).toEqual([
+      expect.stringContaining('Draft::Type'), expect.stringContaining('Rust::Type'), expect.stringContaining('Rust::Type'),
+    ]);
+    await wrapper.get('[aria-label="Find a type"]').setValue('rust');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    await wrapper.get('[aria-label="Kind filter"]').setValue('record');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    await wrapper.get('[aria-label="Find a type"]').setValue('missing');
+    expect(wrapper.text()).toContain('No types match these filters.');
+    await wrapper.get('[aria-label="Find a type"]').setValue('Rust::Type');
+    await wrapper.get('tbody button').trigger('click');
+    expect(open).toHaveBeenCalledWith('Rust::Type', '0.1');
+    await wrapper.get('tbody a').trigger('click');
+    expect(history).toHaveBeenCalledWith('Rust::Type', '0.1');
+  });
+  it('keeps passing languages and change attribution attached to each exact version', () => {
+    const old = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'group-old' }, passing_languages: ['python'] };
+    const current = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '2.0' }, digest: 'group-current' }, passing_languages: ['rust'], last_change: { action: 'release', actor: 'two@team', at: 20 } };
+    const wrapper = mount(Types, { props: { items: [current, old], open: vi.fn(), stateFilter: '' } });
+    const versions = wrapper.get('tbody tr').findAll('td')[4].text();
+    expect(versions).toContain('1.0 · Ready to release · python · lock by one@team');
+    expect(versions).toContain('2.0 · Ready to release · rust · release by two@team');
+    expect(wrapper.get('thead').text()).toContain('Kind');
   });
   it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
     const requests = mockFetch();
     const wrapper = mount(App, { props: { client: {} as never } });
     await flushPromises();
-    const draftRow = wrapper.get('tr:nth-child(2)');
-    expect(draftRow.text()).toContain('Draft');
-    expect(draftRow.text()).not.toContain('Lock');
-    expect(draftRow.text()).not.toContain('Release');
+    const draftRow = wrapper.get('[aria-label="Select Draft::Type 0.10"]').element.closest('tr')!;
+    expect(draftRow.textContent).toContain('Draft');
+    expect(draftRow.textContent).not.toContain('Lock');
+    expect(draftRow.textContent).not.toContain('Release');
     const checkbox = wrapper.get('[aria-label="Select Rust::Type 0.10"]');
     await checkbox.setValue(true);
     const release = wrapper.findAll('button').find(button => button.text() === 'Review release');
