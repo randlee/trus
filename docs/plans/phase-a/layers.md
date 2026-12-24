@@ -1,6 +1,6 @@
 # Phase A layers and ownership
 
-The product obligation for each planned track is listed in plan.toml. The Rust boundary files for existing crates match the integration scaffold. The dev sprint that introduces a dependency changes its allowlist with the manifest. Planned boundary files reserve ownership for the Python model, pilot data and Rust wheel binding. The wheel consumes the shared CLI and wheel record REQ-TRS-0005 in docs/trus-cli/requirements.
+The product obligation for each planned track is listed in plan.toml. The Rust boundary files for existing crates match the integration scaffold. The dev sprint that introduces a dependency changes its allowlist with the manifest. Planned boundary files reserve ownership for the Python model, pilot data and Rust wheel binding. The CLI, wheel and scaffold retirement share REQ-TRS-0005 in the cross-module `docs/requirements/` directory. Their tracks name that record directory and each owns a separate boundary file.
 
 | Layer | Module | Owns |
 | --- | --- | --- |

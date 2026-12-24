@@ -48,7 +48,7 @@ pub struct ContractSnapshot {
 }
 ```
 
-Use these owned JSON shapes. Layout is a tagged object. Struct layout has `kind: "struct"`, `size`, `alignment` and ordered `members`. Each member has `name`, `offset`, `size` and `type`. A scalar type is `{"kind":"scalar","name":"u32"}`; named types use `{"kind":"named","name":"point"}`; fixed arrays use `{"kind":"array","length":N,"element":TYPE}`. Scalar names are i8/i16/i32/i64/u8/u16/u32/u64/f32/f64. Enum layout has `kind: "enum"`, size, alignment, its scalar integer `repr` and ordered `members` with names and decimal-string integer `value` so all fixed-width values survive cross-language JSON. Enum text is `{"members":[{"name":NAME,"write":TEXT,"read":[TEXT,...]}],"parser_accepts_unlisted":BOOL}`. A rule exception is `{"type":NAME,"member":NAME_OR_NULL}`. A model source is UTF-8 Python text defining the exported name `Model`, which is a Pydantic BaseModel subclass or RootModel for top-level enum and array shapes. JSON source and sample text retain their input form. Check the fixed-width, nested, array and enum layouts with pilot-independent fixtures. Duplicate identities within a version are invalid.
+Use these owned JSON shapes. Layout is a tagged object. Struct layout has `kind: "struct"`, `size`, `alignment` and ordered `members`. Each member has `name`, `offset`, `size` and `type`. A scalar type is `{"kind":"scalar","name":"u32"}`; named types use `{"kind":"named","name":"point"}`; fixed arrays use `{"kind":"array","length":N,"element":TYPE}`. Scalar names are i8/i16/i32/i64/u8/u16/u32/u64/f32/f64. Enum layout has `kind: "enum"`, size, alignment, its scalar integer `repr` and ordered `members` with names and decimal-string integer `value` so all fixed-width values survive cross-language JSON. Enum text is `{"members":[{"name":NAME,"write":TEXT,"read":[TEXT,...]}],"parser_accepts_unlisted":BOOL}`. A rule exception is `{"type":NAME,"member":NAME_OR_NULL}`. For histogram and outline, C uses a struct layout with one fixed-array member, while the JSON projection remains a top-level array. A model source is UTF-8 Python text defining the exported name `Model`, which is a Pydantic BaseModel subclass or RootModel for top-level enum and array shapes. JSON source and sample text retain their input form. Check the fixed-width, nested, array and enum layouts with pilot-independent fixtures. Duplicate identities within a version are invalid.
 
 ## SQLite
 
@@ -56,6 +56,7 @@ REQ-TRS-0002 and ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-s
 
 ```rust
 pub struct ContractStore { /* private SharedDb handle */ }
+pub fn digest_snapshot(snapshot: &ContractSnapshot) -> Result<String, ContractStoreError>;
 pub enum ContractStoreError { VersionMissing, CandidateMissing, CandidateConflict, PinMismatch, InvalidContent, Storage }
 impl ContractStore {
     pub async fn snapshot(&self, version: u64) -> Result<ContractSnapshot, ContractStoreError>;
