@@ -78,6 +78,6 @@ command = ["uv", "run", "--with", "pydantic", "python", "fixtures/phase-a/verify
 api-types = 185
 cli = 750
 daemon = 1570
-schema = 715
+schema = 748
 service = 320
 store-sqlite = 875

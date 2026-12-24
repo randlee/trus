@@ -11,6 +11,7 @@
         "type": "string"
       },
       "AddRequest": {
+        "additionalProperties": false,
         "description": "Definition and schema check submitted for a type version.",
         "properties": {
           "definition": {

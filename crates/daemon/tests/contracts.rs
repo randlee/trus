@@ -560,3 +560,32 @@ fn blank_approver_names_fail_at_startup() {
         assert_eq!(fault.message, "approval sessions are unavailable");
     }
 }
+
+#[tokio::test]
+async fn authored_typos_fail_before_http_dispatch() {
+    let (app, calls, _) = web_app(None, Ok(json!({})));
+    for sample in [false, true] {
+        let mut input = fixture()["add_request"].clone();
+        if sample {
+            input["definition"]["samples"][0]["expectd"] = json!("lost");
+        } else {
+            input["definition"]["layuot"] = json!({"lost":true});
+        }
+        error_code(
+            send(
+                &app,
+                request(
+                    Method::POST,
+                    "/trus/types",
+                    Some(&input.to_string()),
+                    None,
+                    None,
+                ),
+            )
+            .await,
+            StatusCode::BAD_REQUEST,
+            "INPUT_INVALID",
+        );
+    }
+    assert!(calls.calls().is_empty());
+}

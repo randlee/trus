@@ -126,12 +126,16 @@ pub struct SchemaMatch {
 /// Definition and schema check submitted for a type version.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct AddRequest {
     /// Exact type and version.
+    #[serde(deserialize_with = "authored")]
     pub key: TypeKey,
     /// Exact type definition.
+    #[serde(deserialize_with = "authored")]
     pub definition: Definition,
     /// Schema correspondence check.
+    #[serde(deserialize_with = "authored")]
     pub schema_match: SchemaMatch,
 }
 
@@ -444,6 +448,17 @@ pub struct Fault {
     pub message: String,
 }
 
+fn authored<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(
+    d: D,
+) -> Result<T, D::Error> {
+    let mut unknown = None;
+    let value = serde_ignored::deserialize(d, |path| unknown = Some(path.to_string()))?;
+    if let Some(path) = unknown {
+        return Err(serde::de::Error::custom(format!("unknown field {path}")));
+    }
+    Ok(value)
+}
+
 /// Source of server timestamps.
 pub trait Clock: Send + Sync {
     fn now_seconds(&self) -> u64;
@@ -502,6 +517,45 @@ pub fn validate_key(key: &TypeKey) -> Result<(), Fault> {
             code: ErrorCode::InputInvalid,
             message: "type name and version must each contain 1 to 64 ASCII letters, digits, dots, underscores, hyphens or colons".into(),
         })
+    }
+}
+
+fn invalid(message: &str) -> Fault {
+    Fault {
+        code: ErrorCode::InputInvalid,
+        message: message.into(),
+    }
+}
+/// Validate an exact version label using the same grammar as a key.
+pub fn validate_version(version: &str) -> Result<(), Fault> {
+    if valid_part(version, true) {
+        Ok(())
+    } else {
+        Err(invalid("invalid version"))
+    }
+}
+/// Validate an exact key and lowercase SHA-256 pin syntax.
+pub fn validate_pin(pin: &Pin) -> Result<(), Fault> {
+    validate_key(&pin.key)?;
+    if pin.digest.len() == 64
+        && pin
+            .digest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        Ok(())
+    } else {
+        Err(invalid("invalid digest"))
+    }
+}
+/// Validate both schema-match source bindings without judging the outcome.
+pub fn validate_schema_match(definition: &Definition, report: &SchemaMatch) -> Result<(), Fault> {
+    if sha256_hex(definition.model.as_bytes()) == report.model_hash
+        && sha256_hex(definition.schema.as_bytes()) == report.schema_hash
+    {
+        Ok(())
+    } else {
+        Err(invalid("invalid schema match hashes"))
     }
 }
 

@@ -267,3 +267,39 @@ async fn closed_stdout_fails_without_a_success_exit() {
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("output failed"));
 }
+
+#[test]
+fn authored_typo_is_rejected_before_cli_transport() {
+    let cwd = tempfile::tempdir().unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).unwrap();
+    for sample in [false, true] {
+        let mut input = fixture["add_request"].clone();
+        if sample {
+            input["definition"]["samples"][0]["expectd"] = json!("lost");
+        } else {
+            input["definition"]["layuot"] = json!({"lost":true});
+        }
+        let path = cwd.path().join("bad.json");
+        std::fs::write(&path, input.to_string()).unwrap();
+        let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
+        command
+            .env_clear()
+            .env("HOME", cwd.path())
+            .current_dir(cwd.path())
+            .args([
+                "--json",
+                "--endpoint",
+                "invalid-endpoint",
+                "add",
+                "Rust::Type",
+                "--definition",
+            ])
+            .arg(path);
+        let result = guarded_output(command);
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+        let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+        assert_eq!(error["error"]["code"], "INPUT_INVALID");
+    }
+}
