@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { Action, TypeState, TypeSummary } from './wire';
-import { displayStatus } from './state';
+import { displayStatus, readable } from './state';
 const props = defineProps<{ items: TypeSummary[]; open: (name: string, version: string) => void; stateFilter: '' | TypeState | 'ready' }>();
 const emit = defineEmits<{ state: [value: '' | TypeState | 'ready']; review: [action: Action, keys: { name: string; version: string }[]] }>();
 const query = ref('');
@@ -23,9 +23,6 @@ const groups = computed(() => {
   }).filter(group => group.visible.length && group.name.toLowerCase().includes(query.value.toLowerCase()))
     .sort((a, b) => (sort.value === 'name' ? a.name.localeCompare(b.name) : displayStatus(a.visible[0]!).localeCompare(displayStatus(b.visible[0]!)) || a.name.localeCompare(b.name)));
 });
-function readable(at: number | undefined) {
-  return at ? new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' }) : '—';
-}
 </script>
 <template>
   <section>
@@ -48,7 +45,7 @@ function readable(at: number | undefined) {
         <tr v-for="group in groups" :key="group.name">
           <td>{{ group.name }}</td>
           <td>{{ [...new Set(group.visible.map(item => item.kind))].join(', ') }}</td>
-          <td>{{ [...new Set(group.visible.map(item => displayStatus(item) === 'ready' ? 'Ready to release' : displayStatus(item)))].join(', ') }}</td>
+          <td><span v-for="item in group.visible" :key="item.pin.digest" role="status" class="status" :class="{ good: displayStatus(item) === 'ready' || item.state === 'released', bad: item.state === 'draft' }">{{ displayStatus(item) === 'ready' ? 'Ready to release' : displayStatus(item) }}</span></td>
           <td>{{ group.released?.pin.key.version ?? '—' }}</td>
           <td>
             <div v-for="item in group.visible.filter(value => value.state !== 'released')" :key="item.pin.digest">

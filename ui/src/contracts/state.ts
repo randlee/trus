@@ -1,4 +1,4 @@
-import type { CaseKey, CaseReport, SessionInfo, StoredType, TypeSummary } from './wire';
+import type { CaseKey, SessionInfo, StoredType, TypeSummary } from './wire';
 const key = 'trus-session';
 export function readSession(storage: Storage = sessionStorage): SessionInfo | undefined {
   const raw = storage.getItem(key); if (!raw) return;
@@ -10,21 +10,16 @@ export function clearSession(storage: Storage = sessionStorage) { storage.remove
 export function displayStatus(item: TypeSummary) {
   return item.state === 'locked' ? (item.release_blocker ? 'locked' : 'ready') : item.state;
 }
+export function readable(at: number | undefined, missing = '—') {
+  return at === undefined ? missing : new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' });
+}
 const caseId = (item: CaseKey) =>
   JSON.stringify([item.repo, item.language, item.suite, item.case_id]);
 export function evidenceCases(item: StoredType) {
-  const cases = new Map<string, { key: CaseKey; reports: CaseReport[] }>();
-  for (const key of item.definition.required_cases) {
-    cases.set(caseId(key), { key, reports: [] });
-  }
-  for (const report of item.reports) {
-    const id = caseId(report.case);
-    const found = cases.get(id);
-    if (found) found.reports.push(report);
-    else cases.set(id, { key: report.case, reports: [report] });
-  }
-  return [...cases.entries()].map(([id, value]) => ({
-    id,
-    ...value,
-  }));
+  const required = item.definition.required_cases;
+  return [
+    ...required.map(key => ({ id: caseId(key), key, report: item.reports.find(report => caseId(report.case) === caseId(key)) })),
+    ...item.reports.filter(report => !required.some(key => caseId(report.case) === caseId(key)))
+      .map(report => ({ id: caseId(report.case), key: report.case, report })),
+  ];
 }

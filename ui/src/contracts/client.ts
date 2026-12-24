@@ -1,4 +1,4 @@
-import type { GroupRequest, GroupReview, SessionInfo, SignInRequest, StoredType, TrusResponse, TypeKey, TypeSummary } from './wire';
+import type { ErrorCode, GroupRequest, GroupReview, SessionInfo, SignInRequest, StoredType, TrusResponse, TypeKey, TypeSummary } from './wire';
 
 export class TrusError extends Error {
   constructor(readonly code: string, message: string) { super(message); }
@@ -13,12 +13,13 @@ export function createClient(fetcher: Fetcher = fetch) {
     let envelope: TrusResponse<T> | undefined;
     try { envelope = await response.json() as TrusResponse<T>; } catch { /* handled as unknown HTTP response */ }
     if (response.status === 401) throw new TrusError('SESSION_REQUIRED', 'Sign in again.');
-    if (!response.ok) throw new TrusError(envelope && !envelope.ok ? envelope.error.code : 'HTTP_ERROR', envelope && !envelope.ok ? envelope.error.message : `Trus returned HTTP ${response.status}.`);
-    if (!envelope || !envelope.ok) throw new TrusError('HTTP_ERROR', 'Trus returned an invalid response.');
+    const code: string = envelope && !envelope.ok ? envelope.error.code : '';
+    const normalized = code === 'INPUT.INVALID' ? 'INPUT_INVALID' : ['INPUT_INVALID', 'NOT_FOUND', 'PIN_MISMATCH', 'STATE_CONFLICT', 'EVIDENCE_REQUIRED', 'DEPENDENCY_UNRELEASED', 'SESSION_REQUIRED', 'UNAVAILABLE'].includes(code) ? code as ErrorCode : 'UNAVAILABLE';
+    if (!response.ok || !envelope || !envelope.ok) throw new TrusError(normalized, envelope && !envelope.ok ? envelope.error.message : `Trus returned ${response.status ? `HTTP ${response.status}` : 'an invalid response'}.`);
     return envelope.data;
   }
   return {
-    list: (version?: string) => request<TypeSummary[]>(`/trus/types${version ? `?version=${encodeURIComponent(version)}` : ''}`),
+    list: () => request<TypeSummary[]>('/trus/types'),
     show: (key: TypeKey) => request<StoredType>(`/trus/type?name=${encodeURIComponent(key.name)}&version=${encodeURIComponent(key.version)}`),
     review: (group: GroupRequest) => request<GroupReview>('/trus/group/review', 'POST', group),
     transition: (group: GroupRequest) => request<StoredType[]>('/trus/group', 'POST', group),
@@ -26,4 +27,3 @@ export function createClient(fetcher: Fetcher = fetch) {
     signOut: () => request<{signed_out:boolean}>('/trus/session', 'DELETE'),
   };
 }
-export type ContractClient = ReturnType<typeof createClient>;

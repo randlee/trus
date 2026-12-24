@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import type { Action, TypeState, TypeSummary } from './wire';
-import { displayStatus } from './state';
+import { displayStatus, readable } from './state';
 const props = defineProps<{
   items: TypeSummary[];
   versions: string[];
@@ -32,9 +32,6 @@ const items = computed(() => props.items
 const selectedItems = computed(() => items.value.filter(item => props.selected.includes(item.pin.digest)));
 const visiblePins = computed(() => items.value.map(item => item.pin.digest));
 const hasSelected = (state: TypeState) => selectedItems.value.some(item => item.state === state);
-function time(at: number | undefined) {
-  return at ? new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' }) : 'No release yet';
-}
 </script>
 <template>
   <section>
@@ -62,10 +59,10 @@ function time(at: number | undefined) {
     <p>Ready to release: {{ readyCount }}</p>
     <table aria-label="Released versions">
       <thead><tr><th>Released version</th><th>Types released</th><th>Last release</th></tr></thead>
-      <tbody><tr v-for="release in releaseSummary" :key="release.version"><td>{{ release.version }}</td><td>{{ release.count }}</td><td>{{ time(release.latest) }}</td></tr></tbody>
+      <tbody><tr v-for="release in releaseSummary" :key="release.version"><td>{{ release.version }}</td><td>{{ release.count }}</td><td>{{ readable(release.latest, 'No release yet') }}</td></tr></tbody>
     </table>
     <div class="toolbar">
-      <span v-for="state in ['draft', 'proposed', 'locked', 'ready', 'released'] as (TypeState | 'ready')[]" :key="state" class="status">{{ state === 'ready' ? 'Ready to release' : state }} {{ stateCounts[state] }}</span>
+      <span v-for="state in ['draft', 'proposed', 'locked', 'ready', 'released'] as (TypeState | 'ready')[]" :key="state" role="status" class="status" :class="{ good: state === 'ready' || state === 'released', bad: state === 'draft' }">{{ state === 'ready' ? 'Ready to release' : state }} {{ stateCounts[state] }}</span>
     </div>
     <div class="actions" aria-label="Selection actions">
       <span>{{ selected.length }} selected</span>

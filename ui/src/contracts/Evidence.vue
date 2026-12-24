@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { StoredType } from './wire';
-import { evidenceCases } from './state';
+import { evidenceCases, readable } from './state';
 defineProps<{ item: StoredType | null; open: (name: string, version: string) => void }>();
-function readable(at: number) { return new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' }); }
 </script>
 <template>
   <section v-if="item">
@@ -11,10 +10,10 @@ function readable(at: number) { return new Date(at * 1000).toLocaleString('en-US
     <button @click="open(item.pin.key.name, item.pin.key.version)">Open type details</button>
     <article v-for="group in evidenceCases(item)" :key="group.id">
       <h2>{{ group.key.repo }} / {{ group.key.language }} / {{ group.key.suite }} / {{ group.key.case_id }}</h2>
-      <p v-if="!group.reports.length">Missing</p>
-      <section v-for="(report, index) in group.reports" :key="`${group.id}/${report.commit}/${index}`">
-        <p>{{ report.outcome }} · {{ report.command }} · <a :href="report.repo_url">{{ report.repo_url }}</a> · <code>{{ report.commit }}</code></p>
-        <ul><li v-for="artifact in report.artifacts" :key="`${artifact.path}/${artifact.digest}`">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
+      <p v-if="!group.report" role="status" class="status bad">Missing</p>
+      <section v-if="group.report" :key="group.id">
+        <p><span role="status" class="status" :class="{ good: group.report.outcome === 'pass', bad: group.report.outcome === 'fail' }">{{ group.report.outcome }}</span> · {{ group.report.command }} · <a :href="group.report.repo_url">{{ group.report.repo_url }}</a> · <code>{{ group.report.commit }}</code></p>
+        <ul><li v-for="artifact in group.report.artifacts" :key="`${artifact.path}/${artifact.digest}`">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
       </section>
     </article>
     <section><h2>QA review</h2><article v-for="sign in item.sign_offs.filter(value => value.stage === 'qa')" :key="`${sign.reviewer}/${sign.at}`"><p>{{ sign.reviewer }} · {{ sign.outcome }} · {{ readable(sign.at) }}</p><p>{{ sign.notes }}</p><p v-if="sign.evidence_digest">Evidence digest: <code>{{ sign.evidence_digest }}</code></p></article><p v-if="!item.sign_offs.some(sign => sign.stage === 'qa')">No QA review recorded.</p></section>

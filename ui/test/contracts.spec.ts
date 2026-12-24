@@ -86,7 +86,11 @@ describe('HTTP contract client', () => {
     const disconnected = (async () => { throw Error('offline'); }) as typeof fetch;
     const unknown = (async () => new Response('not json', { status: 502 })) as typeof fetch;
     await expect(createClient(disconnected).list()).rejects.toMatchObject({ code: 'CONNECTION' });
-    await expect(createClient(unknown).list()).rejects.toMatchObject({ code: 'HTTP_ERROR' });
+    await expect(createClient(unknown).list()).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    const unknownCode = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'MADE_UP', message: 'unknown' } }), { status: 400 })) as typeof fetch;
+    await expect(createClient(unknownCode).list()).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    const legacy = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'INPUT.INVALID', message: 'invalid input' } }), { status: 400 })) as typeof fetch;
+    await expect(createClient(legacy).list()).rejects.toMatchObject({ code: 'INPUT_INVALID', message: 'invalid input' });
   });
   it('supports sign in, sign out, review and omission reasons', async () => {
     const review: GroupReview = { group: { action: 'release', selection: [] }, omitted: [{ key, code: 'EVIDENCE_REQUIRED', reason: 'QA missing' }] };
@@ -120,7 +124,7 @@ describe('ContractApp views and actions', () => {
   }
   it('maps summary fields to columns, filters exact version and provides keyboard selection', async () => {
     mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never }, attachTo: document.body });
+    const wrapper = mount(App, { attachTo: document.body });
     await flushPromises();
     expect(wrapper.text()).toContain('draft 1');
     expect(wrapper.text()).toContain('changed');
@@ -150,7 +154,7 @@ describe('ContractApp views and actions', () => {
   });
   it('shows all deliverables, attribution, cases, references and history', async () => {
     mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.get('button').trigger('click');
     await flushPromises();
@@ -196,7 +200,7 @@ describe('ContractApp views and actions', () => {
       return envelope(stored);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await wrapper.get('nav').findAll('button')[1].trigger('click');
@@ -294,7 +298,7 @@ describe('ContractApp views and actions', () => {
   it('clears selected pins and pending review when Home name or kind filters change', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
     mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
@@ -372,7 +376,7 @@ describe('ContractApp views and actions', () => {
   it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
     const requests = mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     const draftRow = wrapper.get('[aria-label="Select Draft::Type 0.10"]').element.closest('tr')!;
     expect(draftRow.textContent).toContain('Draft');
@@ -415,7 +419,7 @@ describe('ContractApp views and actions', () => {
       return envelope(stored);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.get('[aria-label="Select Rust::Type 0.1"]').setValue(true);
@@ -461,7 +465,7 @@ describe('ContractApp views and actions', () => {
       return envelope(stored);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.get('[aria-label="Select Other 1"]').setValue(true);
@@ -485,7 +489,7 @@ describe('ContractApp views and actions', () => {
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
@@ -504,12 +508,39 @@ describe('ContractApp views and actions', () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 600 });
     const fetcher = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'SESSION_REQUIRED', message: 'expired' } }), { status: 401 })) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     expect(wrapper.text()).toContain('Sign in again');
     await flushPromises();
     expect(readSession()).toBeUndefined();
     expect(wrapper.text()).toContain('Sign in again');
+  });
+  it('preserves an active session after rejected credentials and an unavailable sign-out', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 600 });
+    let signOuts = 0;
+    const fetcher = (async (_url: RequestInfo | URL, init?: RequestInit) => init?.method === 'POST'
+      ? new Response(JSON.stringify({ ok: false, error: { code: 'SESSION_REQUIRED', message: 'credentials rejected' } }), { status: 401 })
+      : init?.method === 'DELETE' ? ++signOuts === 1 ? new Response('not json', { status: 503 }) : envelope(null, 401) : envelope([summary])) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'one@team')!.trigger('click');
+    await wrapper.get('input[autocomplete="username"]').setValue('one@team');
+    await wrapper.get('input[autocomplete="current-password"]').setValue('wrong');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Name or password was not accepted.');
+    expect(readSession()?.name).toBe('one@team');
+    expect(wrapper.get('nav').text()).toContain('one@team');
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Trus returned HTTP 503.');
+    expect(readSession()?.name).toBe('one@team');
+    expect(wrapper.get('nav').text()).toContain('one@team');
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(readSession()).toBeUndefined();
+    expect(wrapper.get('nav').text()).toContain('Sign in');
   });
   it('publishes only the latest completed group snapshot when review requests overlap', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
@@ -531,7 +562,7 @@ describe('ContractApp views and actions', () => {
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
@@ -556,7 +587,7 @@ describe('ContractApp views and actions', () => {
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('tbody button').trigger('click');
     await flushPromises();
@@ -580,7 +611,7 @@ describe('ContractApp views and actions', () => {
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
@@ -602,7 +633,7 @@ describe('ContractApp views and actions', () => {
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
@@ -630,7 +661,7 @@ describe('ContractApp views and actions', () => {
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');

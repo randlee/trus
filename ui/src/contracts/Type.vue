@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import type { Action, StoredType, TypeSummary } from './wire';
-import { displayStatus, evidenceCases } from './state';
+import { displayStatus, evidenceCases, readable } from './state';
 defineProps<{ item: StoredType | null; summary: TypeSummary | null; previous: StoredType | null; open: (name: string, version: string) => void }>();
 const emit = defineEmits<{ review: [action: Action, keys: { name: string; version: string }[]]; evidence: [] }>();
-function readable(at: number) {
-  return new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' });
-}
 function pretty(value: unknown) { return JSON.stringify(value, null, 2) ?? String(value); }
 function diff(before: string, after: string) {
   if (before === after) return [{ mark: '=', text: 'No changes; inputs are identical' }];
@@ -45,7 +42,7 @@ function diff(before: string, after: string) {
 <template>
   <section v-if="item && summary">
     <h1>{{ item.pin.key.name }} · {{ item.pin.key.version }}</h1>
-    <p>Kind: {{ item.definition.kind }} · Status: <span class="status">{{ displayStatus(summary) === 'ready' ? 'Ready to release' : displayStatus(summary) }}</span></p>
+    <p>Kind: {{ item.definition.kind }} · Status: <span role="status" class="status" :class="{ good: displayStatus(summary) === 'ready' || item.state === 'released', bad: item.state === 'draft' }">{{ displayStatus(summary) === 'ready' ? 'Ready to release' : displayStatus(summary) }}</span></p>
     <p>Pin digest: <code>{{ item.pin.digest }}</code> · Lock ID: {{ item.lock_id ?? 'none' }} · Evidence digest: {{ item.evidence_digest }}</p>
     <p>Release status: {{ summary.release_blocker?.reason ?? 'No blocker' }}</p>
     <div class="actions" v-if="item.state !== 'draft'">
@@ -81,11 +78,11 @@ function diff(before: string, after: string) {
       <button @click="emit('evidence')">Open evidence report</button>
       <article v-for="group in evidenceCases(item)" :key="group.id">
         <h3>{{ group.key.repo }} / {{ group.key.language }} / {{ group.key.suite }} / {{ group.key.case_id }}</h3>
-        <p v-if="!group.reports.length">Missing</p>
-        <div v-for="(report, index) in group.reports" :key="`${group.id}/${report.commit}/${index}`">
-          <p>{{ report.outcome }} · {{ report.command }} · <a :href="report.repo_url">{{ report.repo_url }}</a> · <code>{{ report.commit }}</code></p>
+        <p v-if="!group.report" role="status" class="status bad">Missing</p>
+        <div v-if="group.report">
+          <p><span role="status" class="status" :class="{ good: group.report.outcome === 'pass', bad: group.report.outcome === 'fail' }">{{ group.report.outcome }}</span> · {{ group.report.command }} · <a :href="group.report.repo_url">{{ group.report.repo_url }}</a> · <code>{{ group.report.commit }}</code></p>
           <ul>
-            <li v-for="artifact in report.artifacts" :key="`${artifact.path}/${artifact.digest}`">
+            <li v-for="artifact in group.report.artifacts" :key="`${artifact.path}/${artifact.digest}`">
               {{ artifact.path }} · <code>{{ artifact.digest }}</code>
             </li>
           </ul>

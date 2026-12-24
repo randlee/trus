@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import type { AppClient } from '@synaptic-canvas/runtime-ui';
 import Home from './contracts/Home.vue';
 import Types from './contracts/Types.vue';
 import TypePage from './contracts/Type.vue';
@@ -9,9 +8,8 @@ import SignIn from './contracts/SignIn.vue';
 import GroupReview from './contracts/GroupReview.vue';
 import { createClient, TrusError } from './contracts/client';
 import { clearSession, displayStatus, readSession, saveSession } from './contracts/state';
-import type { Action, GroupReview as Review, GroupRequest, SessionInfo, StoredType, TypeKey, TypeState, TypeSummary } from './contracts/wire';
+import type { Action, GroupReview as Review, SessionInfo, StoredType, TypeState, TypeSummary } from './contracts/wire';
 
-defineProps<{ client: AppClient }>();
 const api = createClient();
 const page = ref<'home' | 'types' | 'type' | 'evidence' | 'signin'>('home');
 const items = ref<TypeSummary[]>([]);
@@ -33,7 +31,6 @@ const versioned = computed(() => items.value.filter(item => !versionFilter.value
 const stateCounts = computed(() => Object.fromEntries(
   ['draft', 'proposed', 'locked', 'ready', 'released'].map(state => [state, versioned.value.filter(item => displayStatus(item) === state).length]),
 ) as Record<TypeState | 'ready', number>);
-const readyCount = computed(() => versioned.value.filter(item => displayStatus(item) === 'ready').length);
 const releaseSummary = computed(() => {
   const released = versioned.value.filter(item => item.state === 'released');
   return [...new Set(released.map(item => item.pin.key.version))].map(version => {
@@ -41,7 +38,6 @@ const releaseSummary = computed(() => {
     return { version, count: rows.length, latest: Math.max(...rows.map(item => item.released_at ?? 0)) };
   });
 });
-const currentSummaryForDetail = computed(() => currentSummary.value);
 let generation = 0;
 const transitioning = ref(false);
 function invalidate(clearSelection = false) {
@@ -115,7 +111,7 @@ async function openType(name: string, version: string) {
   currentSummary.value = null;
   try {
     const key = { name, version };
-    const summaries = await api.list(version);
+    const summaries = await api.list();
     const summary = summaries.find(item => item.pin.key.name === name && item.pin.key.version === version);
     if (!summary) throw new Error(`Type ${name} ${version} was not found in the current version list.`);
     const [stored, prior] = await Promise.all([
@@ -207,18 +203,18 @@ async function signIn(name: string, password: string) {
     page.value = 'home';
     error.value = '';
   } catch (cause) {
-    fail(cause);
+    if (cause instanceof TrusError && cause.code === 'SESSION_REQUIRED') error.value = 'Name or password was not accepted.';
+    else fail(cause);
   }
 }
 async function signOut() {
   try {
     await api.signOut();
-  } catch (cause) {
-    fail(cause);
-  } finally {
-    invalidate(true);
     session.value = undefined;
     clearSession();
+    invalidate(true);
+  } catch (cause) {
+    fail(cause);
   }
 }
 watch(session, value => {
@@ -250,7 +246,7 @@ onMounted(load);
       :items="visible"
       :versions="versions"
       :state-counts="stateCounts"
-      :ready-count="readyCount"
+      :ready-count="stateCounts.ready"
       :release-summary="releaseSummary"
       :selected="selected"
       :version-filter="versionFilter"
@@ -266,9 +262,9 @@ onMounted(load);
       @review="inspect($event)"
     />
     <Types v-if="page === 'types'" :items="items" :open="openType" :state-filter="stateFilter" @state="setState" @review="inspect" />
-    <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @evidence="openEvidence" @review="inspect" />
+    <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummary" :previous="previous" :open="openType" @evidence="openEvidence" @review="inspect" />
     <Evidence v-if="page === 'evidence'" :item="evidence" :open="openType" />
-    <SignIn v-if="page === 'signin'" :signed-in="session?.name || ''" @submit="signIn" @signout="signOut" />
+    <SignIn v-if="page === 'signin'" @submit="signIn" />
     <GroupReview :review="snapshot?.review ?? null" :details="snapshot?.details ?? []" :confirm="confirmReview" :cancel="cancelReview" :signed-in="Boolean(session)" :busy="transitioning" />
   </main>
 </template>
@@ -292,8 +288,9 @@ a { color: inherit; text-underline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
 th, td { padding: .55rem; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
 pre { overflow: auto; padding: .75rem; background: var(--tile); color: var(--fg); }
-.error, .blocker { color: #991b1b; }
-.status { text-transform: capitalize; }
+.error, .blocker, .status.bad { color: var(--bad); }
+.status { display: inline-block; padding: 0 .45rem; border-radius: 999px; color: var(--warn); background: var(--warnbg); font-weight: 600; text-transform: capitalize; }
+.status.good { color: var(--ok); background: var(--okbg); }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }
 @media (max-width: 700px) { .columns { grid-template-columns: 1fr; } }
 </style>
