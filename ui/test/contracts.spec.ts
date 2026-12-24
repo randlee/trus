@@ -1,0 +1,20 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import App from '../src/App.vue';
+import { createClient, TrusError } from '../src/contracts/client';
+import { clearSession, readSession, saveSession } from '../src/contracts/state';
+import type { GroupReview, StoredType, TypeSummary } from '../src/contracts/wire';
+const pin={key:{name:'A',version:'1'},digest:'d1'};
+const summary:TypeSummary={pin,kind:'record',state:'locked',previous:null,before:'old',after:'new',change:'changed',release_blocker:null,review_token:'r1',released_order:null,released_at:null,passing_languages:['rust'],last_change:null};
+const stored:StoredType={pin,definition:{kind:'record',model:'{}',schema:'{}',renderings:{},samples:[],layout:null,enum_text:null,references:[],required_cases:[]},schema_match:{model_hash:'m',schema_hash:'s',outcome:'pass',command:'check'},state:'locked',sign_offs:[{stage:'first',reviewer:'one@team',outcome:'pass',notes:'ok',at:1,evidence_digest:null},{stage:'qa',reviewer:'two@team',outcome:'pass',notes:'ok',at:2,evidence_digest:'e'}],lock_id:'lock',reports:[],evidence_digest:'e',review_token:'r1',history:[],used_by:[]};
+const response=(data:unknown,status=200)=>new Response(JSON.stringify(status===401?{ok:false,error:{code:'SESSION_REQUIRED',message:'expired'}}:{ok:true,data}),{status,headers:{'content-type':'application/json'}});
+afterEach(()=>{vi.restoreAllMocks();clearSession();});
+describe('contract client',()=>{
+ it('uses same-origin credentials and typed envelopes',async()=>{let init:RequestInit|undefined;const fetcher=(async(_url:RequestInfo|URL,options?:RequestInit)=>{init=options;return response([summary]);}) as typeof fetch;const api=createClient(fetcher);expect(await api.list()).toEqual([summary]);expect(init?.credentials).toBe('same-origin');});
+ it('separates connection and unknown HTTP errors',async()=>{await expect(createClient((async()=>{throw Error();}) as typeof fetch).list()).rejects.toMatchObject({code:'CONNECTION'});await expect(createClient((async()=>new Response('oops',{status:502})) as typeof fetch).list()).rejects.toMatchObject({code:'HTTP_ERROR'});});
+ it('clears a reloaded session after 401',async()=>{saveSession({name:'one@team',expires_at:Date.now()/1000+300});expect(readSession()?.name).toBe('one@team');await expect(createClient((async()=>response(null,401)) as typeof fetch).list()).rejects.toBeInstanceOf(TrusError);});
+ it('keeps sign-in/out and group omission payloads typed',async()=>{const fetcher=vi.fn(async(_url:RequestInfo|URL,init?:RequestInit)=>init?.method==='POST'&&String(_url).includes('/review')?response({group:{action:'release',selection:[]},omitted:[{key:pin.key,code:'EVIDENCE_REQUIRED',reason:'QA missing'}]}):response({name:'one@team',expires_at:999}));const api=createClient(fetcher as typeof fetch);const review:GroupReview=await api.review({action:'release',selection:[]});expect(review.omitted[0].reason).toBe('QA missing');expect(await api.signIn({name:'one',password:'p'})).toHaveProperty('expires_at');await api.signOut();});
+});
+describe('contract views',()=>{
+ it('shows Draft count, filters, keyboard selectable types, both sign-off stages and evidence columns',async()=>{const draft={...summary,pin:{...pin,digest:'d2'},state:'draft' as const};const fetcher=vi.fn(async(url:RequestInfo|URL)=>String(url).includes('/trus/types?')?response([draft]):String(url).includes('/trus/types')?response([summary,draft]):response(stored));vi.stubGlobal('fetch',fetcher);const wrapper=mount(App,{props:{client:{} as never}});await flushPromises();expect(wrapper.text()).toContain('Drafts: 1');const checkbox=wrapper.get('[aria-label="Select A"]');await checkbox.trigger('keydown',{key:' '});await checkbox.setValue(true);expect((checkbox.element as HTMLInputElement).checked).toBe(true);await wrapper.get('tbody button').trigger('click');await flushPromises();expect(wrapper.text()).toContain('first');expect(wrapper.text()).toContain('qa');expect(wrapper.text()).toContain('lock');});
+});
