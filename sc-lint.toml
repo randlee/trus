@@ -70,6 +70,10 @@ command = ["python3", "-m", "unittest", "discover", "-s", "fixtures/phase-a", "-
 name = "schema-pairs"
 command = ["uv", "run", "--with", "pydantic", "python", "fixtures/phase-a/verify_schema.py"]
 
+[[tool.sc-lint.test]]
+name = "array-fixtures"
+command = ["uv", "run", "--with", "pydantic", "--with", "jsonschema", "python", "fixtures/phase-a/verify_arrays.py"]
+
 [line_counts.exclusions]
 "crates/schema/src/contract_test_support.rs" = "test-only support for dependent crate tests"
 "crates/api-types/src/contract_test_support.rs" = "test-only support for dependent crate tests"
