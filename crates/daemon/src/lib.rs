@@ -54,7 +54,7 @@ pub fn instance_root(config: &AppConfig, app: &AppName) -> Result<PathBuf, Trans
 /// one place that performs this mapping.
 #[must_use]
 pub fn map_store_open(err: service::StoreOpenError) -> sc_runtime::RuntimeError {
-    sc_runtime::RuntimeError::stores_failed(err.code, err.cause, err.recovery, Some(err.detail))
+    sc_runtime::RuntimeError::stores_failed(err.code, err.cause, err.recovery, None)
 }
 
 include!("open/sqlite/sqlite.rs");

@@ -22,10 +22,12 @@ fn invalid(message: &str) -> Fault {
 fn nonempty(s: &str) -> bool {
     !s.trim().is_empty()
 }
+fn lower_hex(s: &str) -> bool {
+    s.bytes()
+        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+}
 fn hash(s: &str) -> bool {
-    s.len() == 64
-        && s.bytes()
-            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    s.len() == 64 && lower_hex(s)
 }
 fn reviewer(s: &str) -> bool {
     s.split_once('@')
@@ -112,10 +114,7 @@ impl<S: ContractStore> Contracts<S> {
                     || url.query().is_some()
                     || url.fragment().is_some()
                     || !matches!(r.commit.len(), 40 | 64)
-                    || !r
-                        .commit
-                        .bytes()
-                        .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+                    || !lower_hex(&r.commit)
                     || r.artifacts
                         .iter()
                         .any(|a| !nonempty(&a.path) || !hash(&a.digest))
@@ -397,6 +396,22 @@ mod tests {
                 })
                 .await,
             );
+        }
+        for digest in ["a".repeat(63), "A".repeat(64), "g".repeat(64)] {
+            let mut r = report.clone();
+            r.artifacts.push(Artifact {
+                path: "artifact".into(),
+                digest,
+            });
+            assert_invalid(
+                app.evidence(EvidenceRequest {
+                    pin: pin_value(),
+                    lock_id: "lock".into(),
+                    evidence: EvidenceInput::Report(r),
+                })
+                .await,
+            );
+            assert_eq!(app.store.calls().len(), count);
         }
         for missing in 0..5 {
             let mut r = report.clone();

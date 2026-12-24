@@ -113,3 +113,29 @@ async fn application_database_preserves_rows_and_rolls_back_failed_transactions(
     );
     assert!(!root.path().join("cron.db").exists());
 }
+
+#[tokio::test]
+async fn failed_store_open_reports_one_cause_and_recovery() {
+    let dir = tempfile::tempdir().unwrap();
+    let blocker = dir.path().join("not-a-directory");
+    std::fs::write(&blocker, b"x").unwrap();
+    let error = service::Stores::open(blocker.join("trus.db"))
+        .await
+        .unwrap_err();
+    let mapped = daemon::map_store_open(error);
+    assert_eq!(mapped.code(), "STORE.CONNECTION");
+    assert!(
+        mapped
+            .message()
+            .contains("failed to create sqlite parent directory")
+    );
+    assert!(mapped.cause().is_none());
+    assert!(!mapped.remediation().is_empty());
+    let line = mapped.to_string();
+    assert_eq!(
+        line.matches("failed to create sqlite parent directory")
+            .count(),
+        1
+    );
+    assert!(line.contains(mapped.remediation()));
+}

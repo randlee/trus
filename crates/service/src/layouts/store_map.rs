@@ -3,8 +3,6 @@
 // Store layouts include this file. The no-database layout does not. The
 // comment is `//` because this file is included after `common.rs`.
 
-pub use schema::redact_url_credentials;
-
 fn store_code_name(code: schema::StoreCode) -> &'static str {
     match code {
         schema::StoreCode::Connection => "STORE.CONNECTION",
@@ -30,12 +28,10 @@ fn store_kind(code: schema::StoreCode) -> ErrorKind {
 fn open_error(err: schema::StoreError) -> StoreOpenError {
     let code = store_code_name(err.code);
     let recovery = err.code.remediation();
-    let detail = err.to_string();
     StoreOpenError {
         code,
         cause: err.message,
         recovery,
-        detail,
     }
 }
 
