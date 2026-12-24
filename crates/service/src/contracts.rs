@@ -43,7 +43,7 @@ fn case(c: &CaseKey) -> bool {
         .into_iter()
         .all(|s| nonempty(s))
 }
-fn group(g: &GroupRequest) -> Result<(), Fault> {
+fn validate_group(g: &GroupRequest) -> Result<(), Fault> {
     if g.selection.is_empty() {
         return Err(invalid("empty selection"));
     }
@@ -150,7 +150,7 @@ impl<S: ContractStore> Contracts<S> {
         group: GroupRequest,
         actor: Actor,
     ) -> Result<Vec<StoredType>, Fault> {
-        group_validate(&group)?;
+        validate_group(&group)?;
         if !nonempty(&actor.name) {
             return Err(Fault {
                 code: ErrorCode::SessionRequired,
@@ -165,9 +165,6 @@ impl<S: ContractStore> Contracts<S> {
             })
             .await
     }
-}
-fn group_validate(g: &GroupRequest) -> Result<(), Fault> {
-    group(g)
 }
 macro_rules! json {
     ($value:expr) => {
@@ -208,7 +205,7 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
                 json!(self.store.get(&v).await?)
             }
             TrusRequest::Review(v) => {
-                group(&v)?;
+                validate_group(&v)?;
                 json!(self.store.review(v).await?)
             }
             TrusRequest::Transition(v) => {
@@ -343,6 +340,12 @@ mod tests {
             app.store.calls().last(),
             Some(&StoreCall::RecordEvidence(qa.clone(), 123))
         );
+        let mut bad_reviewer = qa.clone();
+        if let EvidenceInput::Qa(ref mut review) = bad_reviewer.evidence {
+            review.reviewer = "invalid@@reviewer".into();
+        }
+        assert_invalid(app.evidence(bad_reviewer).await);
+        assert_eq!(app.store.calls().len(), 3);
         let mut bad = qa;
         bad.pin.digest = "x".into();
         assert_invalid(app.evidence(bad).await);
@@ -402,6 +405,25 @@ mod tests {
                 })
                 .await,
             );
+        }
+        for missing in 0..5 {
+            let mut r = report.clone();
+            match missing {
+                0 => r.case.repo.clear(),
+                1 => r.case.language.clear(),
+                2 => r.case.suite.clear(),
+                3 => r.case.case_id.clear(),
+                _ => r.command.clear(),
+            }
+            assert_invalid(
+                app.evidence(EvidenceRequest {
+                    pin: pin_value(),
+                    lock_id: "lock".into(),
+                    evidence: EvidenceInput::Report(r),
+                })
+                .await,
+            );
+            assert_eq!(app.store.calls().len(), count);
         }
         assert_eq!(app.store.calls().len(), count);
     }
