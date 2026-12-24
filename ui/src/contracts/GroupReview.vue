@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import type { GroupReview as Review, StoredType } from './wire';
-defineProps<{ review: Review | null; details: StoredType[];
+import { nextTick, ref, watch } from 'vue';
+const props = defineProps<{ review: Review | null; details: StoredType[];
   confirm: () => void; cancel: () => void; signedIn: boolean; busy: boolean }>();
+const panel = ref<HTMLElement>();
+watch(() => props.review, async review => {
+  if (!review) return;
+  await nextTick();
+  if (props.review === review) panel.value?.focus();
+});
 function signOffs(item: StoredType, review: Review | null) {
   const action = review?.group.action;
   if (!action) return [];
@@ -9,7 +16,7 @@ function signOffs(item: StoredType, review: Review | null) {
 }
 </script>
 <template>
-  <section v-if="review" class="panel" aria-label="Group confirmation">
+  <section v-if="review" ref="panel" class="panel" aria-label="Group confirmation" tabindex="-1">
     <h2>Confirm {{ review.group.action }}</h2>
     <ul><li v-for="item in review.group.selection" :key="item.pin.digest">Selected {{ item.pin.key.name }} · {{ item.pin.key.version }}</li></ul>
     <p v-if="review.group.action === 'lock'">Confirming locks the selected proposed types.</p>
@@ -22,7 +29,10 @@ function signOffs(item: StoredType, review: Review | null) {
       <div v-if="review.group.action === 'release'">
         <h3>Accepted evidence</h3>
         <p>Evidence digest: {{ item.evidence_digest }}</p>
-        <p v-for="report in item.reports" :key="`${report.case.repo}/${report.case.language}/${report.case.suite}/${report.case.case_id}`">{{ report.case.repo }} · {{ report.case.language }} · {{ report.case.suite }} · {{ report.case.case_id }} · {{ report.outcome }} · {{ report.repo_url }} · {{ report.commit }}</p>
+        <div v-for="report in item.reports" :key="`${report.case.repo}/${report.case.language}/${report.case.suite}/${report.case.case_id}`">
+          <p>{{ report.case.repo }} · {{ report.case.language }} · {{ report.case.suite }} · {{ report.case.case_id }} · {{ report.outcome }} · {{ report.repo_url }} · {{ report.commit }}</p>
+          <ul><li v-for="artifact in report.artifacts" :key="`${artifact.path}/${artifact.digest}`">{{ artifact.path }} · {{ artifact.digest }}</li></ul>
+        </div>
       </div>
     </article>
     <ul><li v-for="omission in review.omitted" :key="`${omission.key.name}/${omission.key.version}/${omission.code}`">Omitted {{ omission.key.name }} · {{ omission.key.version }}: {{ omission.reason }}</li></ul>
