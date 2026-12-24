@@ -434,7 +434,6 @@ impl RuntimeStores {
         #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
     ) -> Result<Self, RuntimeError> {
         let built = crate::ops::build(
-            stores.clone(),
             #[cfg(feature = "cron")]
             cron,
         )

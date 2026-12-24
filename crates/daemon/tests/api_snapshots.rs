@@ -11,22 +11,66 @@ fn committed(file: &str) -> String {
 #[test]
 fn committed_openapi_matches_code() {
     let (openapi, _) = snapshots::snapshots().expect("regenerate API snapshots");
+    #[cfg(not(feature = "cron"))]
     assert_eq!(
         committed("openapi.json"),
         openapi,
         "api/openapi.json is stale; run `just api-bless`"
     );
+    #[cfg(feature = "cron")]
+    {
+        // The checked-in document is the default-feature deployment contract.
+        let baseline: Value = serde_json::from_str(&committed("openapi.json")).unwrap();
+        let mut generated: Value = serde_json::from_str(&openapi).unwrap();
+        let paths = generated["paths"].as_object_mut().unwrap();
+        for name in CRON_NAMES {
+            assert!(
+                paths.remove(&format!("/ops/{name}")).is_some(),
+                "missing {name}"
+            );
+        }
+        let schemas = generated["components"]["schemas"].as_object_mut().unwrap();
+        schemas.retain(|name, _| baseline["components"]["schemas"].get(name).is_some());
+        assert_eq!(generated, baseline);
+    }
 }
+
+#[cfg(feature = "cron")]
+const CRON_NAMES: [&str; 6] = [
+    "cron.add",
+    "cron.disable",
+    "cron.enable",
+    "cron.list",
+    "cron.remove",
+    "cron.trigger",
+];
 
 #[test]
 fn committed_tools_match_code() {
     let (_, tools) = snapshots::snapshots().expect("regenerate API snapshots");
     if let Some(tools) = tools {
+        #[cfg(not(feature = "cron"))]
         assert_eq!(
             committed("mcp-tools.json"),
             tools,
             "api/mcp-tools.json is stale; run `just api-bless`"
         );
+        #[cfg(feature = "cron")]
+        {
+            let tools: Vec<Value> = serde_json::from_str(&tools).unwrap();
+            let expected = CRON_NAMES.map(|name| name.replace('.', "_"));
+            assert_eq!(
+                tools
+                    .iter()
+                    .map(|tool| tool["name"].as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                expected
+            );
+            for tool in tools {
+                assert!(!tool["description"].as_str().unwrap().is_empty());
+                assert!(tool["inputSchema"].is_object());
+            }
+        }
     } else {
         assert!(!snapshots::api_dir().join("mcp-tools.json").exists());
     }
@@ -90,8 +134,9 @@ fn no_empty_descriptions() {
         described_schema(name, schema);
     }
     if daemon::MCP_ENABLED {
+        let (_, tools) = snapshots::snapshots().expect("describe MCP tools");
         let tools: Vec<Value> =
-            serde_json::from_str(&committed("mcp-tools.json")).expect("MCP tools");
+            serde_json::from_str(&tools.expect("enabled tools")).expect("MCP tools");
         #[cfg(feature = "cron")]
         assert!(!tools.is_empty());
         #[cfg(not(feature = "cron"))]

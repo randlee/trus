@@ -1,5 +1,4 @@
 //! The application uses one real SQLite database.
-#![cfg(feature = "general-db")]
 
 use sc_runtime_db_sqlite::SharedDb;
 use sc_storage::{

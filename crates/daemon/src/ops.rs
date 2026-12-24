@@ -4,7 +4,6 @@ use sc_command::{Built, OpError, Ops};
 #[cfg(feature = "cron")]
 use sc_command::{ErrorKind, Surfaces};
 use serde_json::{Value, json};
-use service::Stores;
 
 #[cfg(feature = "cron")]
 const fn surfaces() -> Surfaces {
@@ -21,11 +20,9 @@ const fn surfaces() -> Surfaces {
 ///
 /// Returns an operation error if the registration names conflict.
 pub fn build(
-    stores: Stores,
     #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
 ) -> Result<Built<crate::Server>, OpError> {
     registrations(
-        Binding::Live(stores),
         #[cfg(feature = "cron")]
         cron.map(Binding::Live),
     )
@@ -37,7 +34,6 @@ pub fn build(
 /// Returns an operation error if the registration names conflict.
 pub fn describe() -> Result<(utoipa::openapi::OpenApi, Vec<Value>), OpError> {
     let built = registrations(
-        Binding::Describe,
         #[cfg(feature = "cron")]
         Some(Binding::Describe),
     )?;
@@ -59,6 +55,7 @@ pub fn describe() -> Result<(utoipa::openapi::OpenApi, Vec<Value>), OpError> {
     Ok((openapi, tools))
 }
 
+#[cfg(feature = "cron")]
 #[derive(Clone)]
 pub(crate) enum Binding<T> {
     Live(T),
@@ -88,16 +85,18 @@ macro_rules! bind {
 }
 
 fn registrations(
-    _stores: Binding<Stores>,
     #[cfg(feature = "cron")] cron: Option<Binding<crate::cron::Scheduler>>,
 ) -> Result<Built<crate::Server>, OpError> {
     let ops = Ops::new();
     #[cfg(feature = "cron")]
-    if let Some(scheduler) = cron {
-        register_cron(&mut ops, scheduler);
-    }
-    let built = ops.build()?;
-    Ok(built)
+    let ops = {
+        let mut ops = ops;
+        if let Some(scheduler) = cron {
+            register_cron(&mut ops, scheduler);
+        }
+        ops
+    };
+    ops.build()
 }
 
 #[cfg(feature = "cron")]

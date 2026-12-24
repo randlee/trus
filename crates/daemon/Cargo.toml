@@ -14,11 +14,8 @@ name = "daemon"
 
 [features]
 
-default = ["general-db", "mcp"]
+default = ["mcp"]
 
-general-db = []
-ui-desktop = []
-mcp-app = []
 
 mcp = ["dep:rmcp"]
 

@@ -20,7 +20,25 @@ async fn contract_routes_are_described_and_invalid_json_is_input_error() {
     let paths = spec["paths"].as_object().expect("paths");
     assert!(paths.contains_key("/trus/types"));
     assert!(paths.contains_key("/trus/export"));
-    assert!(!paths.keys().any(|path| path.starts_with("/ops/")));
+    let operations: std::collections::BTreeSet<&str> = paths
+        .keys()
+        .filter(|path| path.starts_with("/ops/"))
+        .map(String::as_str)
+        .collect();
+    #[cfg(feature = "cron")]
+    assert_eq!(
+        operations,
+        std::collections::BTreeSet::from([
+            "/ops/cron.add",
+            "/ops/cron.disable",
+            "/ops/cron.enable",
+            "/ops/cron.list",
+            "/ops/cron.remove",
+            "/ops/cron.trigger",
+        ])
+    );
+    #[cfg(not(feature = "cron"))]
+    assert!(operations.is_empty());
 
     let listed: Value = fixture
         .client()

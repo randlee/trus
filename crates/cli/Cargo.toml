@@ -14,9 +14,7 @@ name = "cli"
 
 [features]
 
-default = ["general-db"]
 
-general-db = ["daemon/general-db"]
 cron = ["daemon/cron"]
 
 [dependencies]
