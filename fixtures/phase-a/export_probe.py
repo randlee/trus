@@ -26,14 +26,8 @@ def main() -> int:
     expected = expected_fixture["export_response"]["data"]["definition_json"].encode("utf-8")
     if actual != expected:
         raise SystemExit("exported definition bytes differ from expected fixture")
-    keyed_definition = [
-        "trus-definition-v1",
-        {"name": args.name, "version": args.version},
-        json.loads(actual),
-    ]
-    pin_bytes = json.dumps(
-        keyed_definition, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
+    key = json.dumps({"name": args.name, "version": args.version}, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    pin_bytes = b'["trus-definition-v1",' + key + b"," + actual + b"]"
     if hashlib.sha256(pin_bytes).hexdigest() != args.digest:
         raise SystemExit("exported definition digest does not match the pin")
     return 0

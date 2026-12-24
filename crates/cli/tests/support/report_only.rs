@@ -253,3 +253,31 @@ async fn export_returns_exact_bytes_or_a_typed_error() {
         }
     }
 }
+
+#[test]
+fn output_writer_propagates_write_and_flush_failures() {
+    struct Broken {
+        fail_flush: bool,
+    }
+    impl std::io::Write for Broken {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            if self.fail_flush {
+                Ok(bytes.len())
+            } else {
+                Err(std::io::Error::other("write failed"))
+            }
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            if self.fail_flush {
+                Err(std::io::Error::other("flush failed"))
+            } else {
+                Ok(())
+            }
+        }
+    }
+    assert!(write_response(&mut Broken { fail_flush: false }, "definition", true).is_err());
+    assert!(write_response(&mut Broken { fail_flush: true }, "definition", true).is_err());
+    let mut bytes = Vec::new();
+    write_response(&mut bytes, "definition", true).unwrap();
+    assert_eq!(bytes, b"definition");
+}

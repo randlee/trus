@@ -16,6 +16,26 @@ mod release;
 const NOW: u64 = 1_900_000_123;
 const APPROVER: &str = "fixture-approver";
 
+fn guarded_output(mut command: Command) -> std::process::Output {
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let _ = send.send(command.output());
+    });
+    receive
+        .recv_timeout(std::time::Duration::from_secs(120))
+        .expect("child process hang guard")
+        .expect("child process")
+}
+
+fn python_executable() -> PathBuf {
+    std::env::split_paths(&std::env::var_os("PATH").expect("PATH to resolve Python"))
+        .map(|path| path.join("python3"))
+        .find(|path| path.is_file())
+        .expect("python3 executable")
+        .canonicalize()
+        .expect("absolute Python path")
+}
+
 struct FixedClock;
 impl Clock for FixedClock {
     fn now_seconds(&self) -> u64 {
@@ -82,11 +102,11 @@ impl Running {
             .args(["--json", "--endpoint"])
             .arg(format!("tcp:{}", self.endpoint))
             .args(args);
-        command.env_remove("ATM_IDENTITY").env_remove("ATM_TEAM");
+        command.env_clear().env("HOME", self._temp.path());
         if let Some((identity, team)) = signer {
             command.env("ATM_IDENTITY", identity).env("ATM_TEAM", team);
         }
-        command.output().expect("run real trus CLI")
+        guarded_output(command)
     }
 
     pub(crate) fn write(&self, name: &str, value: &Value) -> PathBuf {
@@ -468,7 +488,10 @@ async fn web_group_transitions_and_locked_export_keep_fixed_audit_bytes() {
             .expect("definition bytes")
             .ends_with('\n')
     );
-    let plain = Command::new(env!("CARGO_BIN_EXE_trus"))
+    let mut plain_command = Command::new(env!("CARGO_BIN_EXE_trus"));
+    plain_command
+        .env_clear()
+        .env("HOME", f._temp.path())
         .current_dir(&f.root)
         .args([
             "--endpoint",
@@ -479,9 +502,8 @@ async fn web_group_transitions_and_locked_export_keep_fixed_audit_bytes() {
             "0.10",
             "--digest",
             &pin.digest,
-        ])
-        .output()
-        .expect("plain CLI export");
+        ]);
+    let plain = guarded_output(plain_command);
     assert!(plain.status.success());
     assert_eq!(
         plain.stdout,
@@ -491,6 +513,17 @@ async fn web_group_transitions_and_locked_export_keep_fixed_audit_bytes() {
             .as_bytes()
     );
     assert!(plain.stderr.is_empty());
+    let key_json = serde_json::json!({"name": pin.key.name, "version": pin.key.version});
+    let frame = format!(
+        "[\"trus-definition-v1\",{},{}]",
+        key_json,
+        std::str::from_utf8(&plain.stdout).expect("UTF-8 definition")
+    );
+    assert_eq!(
+        api_types::contract::sha256_hex(frame.as_bytes()),
+        pin.digest
+    );
+
     let wrong = f.cli(
         &[
             "export",
@@ -504,7 +537,10 @@ async fn web_group_transitions_and_locked_export_keep_fixed_audit_bytes() {
     );
     assert!(!wrong.status.success());
     assert!(wrong.stdout.is_empty());
-    let probe = Command::new("python3")
+    let mut probe_command = Command::new(python_executable());
+    probe_command
+        .env_clear()
+        .env("HOME", f._temp.path())
         .current_dir(&f.root)
         .args([
             "fixtures/phase-a/export_probe.py",
@@ -518,9 +554,8 @@ async fn web_group_transitions_and_locked_export_keep_fixed_audit_bytes() {
             &pin.digest,
             "--expected",
             "ui/test/contract-wire.json",
-        ])
-        .output()
-        .expect("Python export probe");
+        ]);
+    let probe = guarded_output(probe_command);
     assert!(
         probe.status.success(),
         "{}",

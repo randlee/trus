@@ -530,6 +530,14 @@ pub async fn execute(operation: Operation) -> (ExitCode, String) {
         .unwrap_or_else(|error| (ExitCode::from(1), config_error(&error)))
 }
 
+fn write_response(mut output: impl std::io::Write, text: &str, exact: bool) -> std::io::Result<()> {
+    output.write_all(text.as_bytes())?;
+    if !exact && !text.is_empty() {
+        output.write_all(b"\n")?;
+    }
+    output.flush()
+}
+
 /// Runs a report-only command, printing configuration failures to stderr.
 pub async fn run(operation: Operation) -> ExitCode {
     let contract = operation.path.starts_with("/trus/");
@@ -538,10 +546,10 @@ pub async fn run(operation: Operation) -> ExitCode {
         Ok((code, text)) => {
             if contract && code != ExitCode::SUCCESS {
                 eprintln!("{text}");
-            } else if exact_export {
-                print!("{text}");
-            } else if !text.is_empty() {
-                println!("{text}");
+            } else if let Err(error) = write_response(std::io::stdout().lock(), &text, exact_export)
+            {
+                eprintln!("output failed: {error}");
+                return ExitCode::from(1);
             }
             code
         }
@@ -755,7 +763,9 @@ async fn post_request(
 ) -> Result<Reply, sc_config::ConfigError> {
     let result = async {
         let endpoint = resolve(endpoint_flag)?;
-        let client = Client::new(endpoint)?.with_header("x-request-id", &correlation_id())?;
+        let client = Client::new(endpoint)?
+            .with_request_timeout(sc_transport::HANDLER_TIMEOUT)
+            .with_header("x-request-id", &correlation_id())?;
         let reply = if path.starts_with(EXPORT_PATH) {
             client.get(path).await
         } else {

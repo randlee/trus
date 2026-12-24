@@ -1,5 +1,16 @@
 use std::process::Command;
 
+fn guarded_output(mut command: Command) -> std::process::Output {
+    let (send, receive) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let _ = send.send(command.output());
+    });
+    receive
+        .recv_timeout(std::time::Duration::from_secs(120))
+        .expect("child process hang guard")
+        .expect("child process")
+}
+
 use serde_json::{Value, json};
 
 #[test]
@@ -17,15 +28,14 @@ fn local_contract_failures_keep_stdout_empty_and_use_exit_two() {
     .unwrap();
     for json_mode in [false, true] {
         let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
-        let result = command
+        command
             .current_dir(cwd.path())
-            .env_remove("ATM_IDENTITY")
-            .env_remove("ATM_TEAM")
+            .env_clear()
+            .env("HOME", cwd.path())
             .args(json_mode.then_some("--json"))
             .args(["--endpoint", "invalid-endpoint", "add", "--review"])
-            .arg(&review)
-            .output()
-            .unwrap();
+            .arg(&review);
+        let result = guarded_output(command);
         assert_eq!(result.status.code(), Some(2));
         assert!(result.stdout.is_empty());
         if json_mode {
@@ -43,8 +53,11 @@ fn local_contract_failures_keep_stdout_empty_and_use_exit_two() {
 #[test]
 fn contract_local_endpoint_errors_preserve_scaffold_diagnostic() {
     let cwd = tempfile::tempdir().unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_trus"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
+    command
         .current_dir(cwd.path())
+        .env_clear()
+        .env("HOME", cwd.path())
         .args([
             "--json",
             "--endpoint",
@@ -53,9 +66,8 @@ fn contract_local_endpoint_errors_preserve_scaffold_diagnostic() {
             "Rust::Type",
             "--version",
             "0.10",
-        ])
-        .output()
-        .unwrap();
+        ]);
+    let result = guarded_output(command);
     assert_eq!(result.status.code(), Some(1));
     assert!(result.stdout.is_empty());
     assert!(String::from_utf8_lossy(&result.stderr).starts_with("TRANSPORT.INVALID_ENDPOINT:"));
@@ -154,15 +166,19 @@ async fn contract_binary_sends_drop_as_post_and_export_as_get() {
         let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
         command
             .current_dir(cwd.path())
+            .env_clear()
+            .env("HOME", cwd.path())
             .args(["--endpoint", &endpoint])
             .args(args);
         let client = tokio::task::spawn_blocking(move || command.output());
         tokio::pin!(client);
-        let result = tokio::select! {
-            biased;
-            () = server => client.await.unwrap().unwrap(),
-            result = &mut client => panic!("CLI exited before its HTTP request completed: {result:?}"),
-        };
+        let result = tokio::time::timeout(std::time::Duration::from_secs(120), async {
+            tokio::select! {
+                biased;
+                () = server => client.await.unwrap().unwrap(),
+                result = &mut client => panic!("CLI exited before its HTTP request completed: {result:?}"),
+            }
+        }).await.expect("binary test hang guard");
         assert_eq!(result.stdout, stdout.as_bytes());
         assert_eq!(result.stderr, stderr.as_bytes());
         assert_eq!(result.status.code(), Some(i32::from(status != 200)));
@@ -195,4 +211,59 @@ async fn report_only_does_not_create_daemon_artifacts() {
     assert!(text.starts_with("DAEMON.NOT_RUNNING"), "{text}");
     assert!(!socket.exists());
     assert!(!dir.path().join("daemon.lock").exists());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn closed_stdout_fails_without_a_success_exit() {
+    use std::os::fd::OwnedFd;
+    use std::os::unix::net::UnixStream;
+    use std::process::Stdio;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+        .await
+        .unwrap();
+    let endpoint = format!("tcp:{}", listener.local_addr().unwrap());
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).unwrap();
+    let digest = fixture["export_query"]["digest"].as_str().unwrap();
+    let body = fixture["export_response"].to_string();
+    let (reader, writer) = UnixStream::pair().unwrap();
+    drop(reader);
+    let cwd = tempfile::tempdir().unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
+    command
+        .env_clear()
+        .env("HOME", cwd.path())
+        .current_dir(cwd.path())
+        .args([
+            "--endpoint",
+            &endpoint,
+            "export",
+            "Rust::Type",
+            "--version",
+            "0.10",
+            "--digest",
+            digest,
+        ])
+        .stdout(Stdio::from(OwnedFd::from(writer)));
+    let server = async {
+        let (mut stream, _) = listener.accept().await.unwrap();
+        let mut buf = [0; 4096];
+        let _ = stream.read(&mut buf).await.unwrap();
+        let response = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        stream.write_all(response.as_bytes()).await.unwrap();
+    };
+    let client = tokio::task::spawn_blocking(move || guarded_output(command));
+    let (_, output) = tokio::time::timeout(std::time::Duration::from_secs(120), async {
+        tokio::join!(server, client)
+    })
+    .await
+    .expect("binary test hang guard");
+    let output = output.unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("output failed"));
 }
