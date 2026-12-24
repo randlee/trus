@@ -124,6 +124,23 @@ async fn contract_binary_sends_drop_as_post_and_export_as_get() {
             ],
             format!("GET {export_path} HTTP/1.1"),
             None,
+            json!({"version":"1","ok":false,"data":null,"error":{"code":"INPUT.INVALID","message":"invalid input"}}),
+            409,
+            String::new(),
+            "{\"ok\":false,\"error\":{\"code\":\"INPUT_INVALID\",\"message\":\"invalid input\"}}\n",
+        ),
+        (
+            vec![
+                "export",
+                "Rust::Type",
+                "--version",
+                "0.10",
+                "--digest",
+                digest,
+                "--json",
+            ],
+            format!("GET {export_path} HTTP/1.1"),
+            None,
             f["fault_response"].clone(),
             409,
             String::new(),
@@ -145,6 +162,7 @@ async fn contract_binary_sends_drop_as_post_and_export_as_get() {
                 if line == "\r\n" {
                     break;
                 }
+                assert!(!line.to_ascii_lowercase().starts_with("x-request-id:"));
                 if let Some(header) = line.to_ascii_lowercase().strip_prefix("content-length:") {
                     length = header.trim().parse().unwrap();
                 }
@@ -181,7 +199,14 @@ async fn contract_binary_sends_drop_as_post_and_export_as_get() {
         }).await.expect("binary test hang guard");
         assert_eq!(result.stdout, stdout.as_bytes());
         assert_eq!(result.stderr, stderr.as_bytes());
-        assert_eq!(result.status.code(), Some(i32::from(status != 200)));
+        assert_eq!(
+            result.status.code(),
+            Some(if stderr.contains("INPUT_INVALID") {
+                2
+            } else {
+                i32::from(status != 200)
+            })
+        );
     }
 }
 
@@ -302,4 +327,33 @@ fn authored_typo_is_rejected_before_cli_transport() {
         let error: Value = serde_json::from_slice(&result.stderr).unwrap();
         assert_eq!(error["error"]["code"], "INPUT_INVALID");
     }
+}
+
+#[test]
+fn missing_daemon_via_normal_entry_point_reports_recovery() {
+    let dir = tempfile::tempdir().unwrap();
+    let binary = dir
+        .path()
+        .join(if cfg!(windows) { "trus.exe" } else { "trus" });
+    std::fs::copy(env!("CARGO_BIN_EXE_trus"), &binary).unwrap();
+    let mut command = Command::new(binary);
+    command
+        .env_clear()
+        .env("HOME", dir.path())
+        .current_dir(dir.path())
+        .args(["--json", "daemon", "start"]);
+    let output = guarded_output(command);
+    assert_eq!(output.status.code(), Some(1));
+    let body: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(body["error"]["code"], "DAEMON.EXEC_FAILED");
+    assert!(
+        body["error"]["details"]["path"]
+            .as_str()
+            .unwrap()
+            .contains("trus-daemon")
+    );
+    assert_eq!(
+        body["error"]["suggested_action"],
+        "build the sibling daemon binary and run daemon start again"
+    );
 }
