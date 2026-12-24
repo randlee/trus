@@ -157,23 +157,6 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
         .cloned()
         .collect();
     let token = review_token(&p, state, lock_id.as_deref(), &evidence, &qa);
-    let mut used_by = Vec::new();
-    for candidate in tx.select::<TypeRow>(&Query::new(Filter::all())).await? {
-        let definition: Definition = parse!(&candidate.0[4]);
-        if (candidate.0[0] != k.name || candidate.0[1] != k.version)
-            && definition.references.contains(&k)
-        {
-            used_by.push(Pin {
-                key: TypeKey {
-                    name: candidate.0[0].clone(),
-                    version: candidate.0[1].clone(),
-                },
-                digest: candidate.0[3].clone(),
-            });
-        }
-    }
-    used_by.sort_by(|a, b| a.key.cmp(&b.key));
-
     Ok(StoredType {
         pin: p,
         definition: parse!(&row.0[4]),
@@ -185,8 +168,27 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
         evidence_digest: evidence,
         review_token: token,
         history,
-        used_by,
+        used_by: vec![],
     })
+}
+async fn used_by<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<Vec<Pin>, StorageError> {
+    let mut used_by = Vec::new();
+    for candidate in tx.select::<TypeRow>(&Query::new(Filter::all())).await? {
+        let definition: Definition = parse!(&candidate.0[4]);
+        if (candidate.0[0] != k.name || candidate.0[1] != k.version)
+            && definition.references.contains(k)
+        {
+            used_by.push(Pin {
+                key: TypeKey {
+                    name: candidate.0[0].clone(),
+                    version: candidate.0[1].clone(),
+                },
+                digest: candidate.0[3].clone(),
+            });
+        }
+    }
+    used_by.sort_by(|a, b| a.key.cmp(&b.key));
+    Ok(used_by)
 }
 async fn history<T: Tx>(tx: &mut T, k: &TypeKey, entry: HistoryEntry) -> Result<(), StorageError> {
     let n = tx.count::<HistoryRow>(&filter(k)).await?;
@@ -250,7 +252,9 @@ impl ContractStore for Store {
             let k = k.clone();
             Box::pin(async move {
                 let row = row_for(tx, &k).await?;
-                load(tx, &row).await
+                let mut stored = load(tx, &row).await?;
+                stored.used_by = used_by(tx, &k).await?;
+                Ok(stored)
             })
         })
         .await
@@ -485,7 +489,9 @@ impl ContractStore for Store {
                     }
                     state(&mut row, next);
                     tx.upsert(&row).await?;
-                    result.push(load(tx, &row).await?);
+                    let mut stored = load(tx, &row).await?;
+                    stored.used_by = used_by(tx, &selected.pin.key).await?;
+                    result.push(stored);
                 }
                 Ok(result)
             })

@@ -736,3 +736,50 @@ async fn stored_empty_required_cases_cannot_release_even_with_passing_qa() {
         ErrorCode::EvidenceRequired
     );
 }
+
+#[tokio::test]
+async fn drop_removes_unlocked_types_and_children_but_refuses_locked() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let draft = store.put_draft(sample("Draft", "1")).await.unwrap();
+    sign(&store, &draft, "a@team", Outcome::Fail).await.unwrap();
+    let proposed = store.put_draft(sample("Proposed", "1")).await.unwrap();
+    sign(&store, &proposed, "a@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let locked = store.put_draft(sample("Locked", "1")).await.unwrap();
+    sign(&store, &locked, "a@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let row = store.get(&locked.key).await.unwrap();
+    advance(&store, Action::Lock, &row).await.unwrap();
+    assert_eq!(
+        store.drop_unlocked(&locked.key).await.unwrap_err().code,
+        ErrorCode::StateConflict
+    );
+    for p in [draft, proposed] {
+        store.drop_unlocked(&p.key).await.unwrap();
+        assert_eq!(
+            store.get(&p.key).await.unwrap_err().code,
+            ErrorCode::NotFound
+        );
+        let db = Connection::open(&path).unwrap();
+        for table in ["contract_types", "sign_offs", "reports", "history"] {
+            let n: i64 = db
+                .query_row(
+                    &format!("SELECT count(*) FROM {table} WHERE name=?1 AND version=?2"),
+                    params![p.key.name, p.key.version],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 0, "{table}");
+        }
+    }
+    assert_eq!(
+        store.get(&locked.key).await.unwrap().state,
+        TypeState::Locked
+    );
+}
