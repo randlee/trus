@@ -1,0 +1,9 @@
+{
+  "items": {
+    "maximum": 255,
+    "minimum": 0,
+    "type": "integer"
+  },
+  "title": "ByteArray",
+  "type": "array"
+}
