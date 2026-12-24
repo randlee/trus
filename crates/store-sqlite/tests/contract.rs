@@ -3,7 +3,7 @@ use rusqlite::{Connection, params};
 #[tokio::test]
 async fn migrated_released_rows_reject_direct_mutation() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("widgets.db");
+    let path = dir.path().join("trus.db");
     let _store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
@@ -407,14 +407,15 @@ async fn upgrades_legacy_widget_database() {
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
-    assert_eq!(
-        store_sqlite::get_widget(&store, "legacy")
-            .await
-            .unwrap()
-            .unwrap()
-            .name,
-        "retained"
-    );
+    let mut conn = sqlx::SqliteConnection::connect_with(&options)
+        .await
+        .unwrap();
+    let name: String = sqlx::query_scalar("SELECT name FROM widgets WHERE id = 'legacy'")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    assert_eq!(name, "retained");
+    conn.close().await.unwrap();
     assert!(store.put_draft(sample("A", "1")).await.is_ok());
 }
 

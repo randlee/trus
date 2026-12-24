@@ -4,14 +4,14 @@ owner_package = "trus-schema"
 owner_crate_path = "schema"
 name = "trus-schema"
 [public]
-facade = "schema::EngineStore"
+facade = "schema::contract::ContractStore"
 [implementation]
 type = "marker"
-module = "schema"
+module = "schema::contract"
 visibility = "public"
 constructor = "none"
 [composition]
-roots = ["EngineStore"]
+roots = ["ContractStore"]
 [dependencies]
 allowed_dependencies = []
 allowed_dependents = ["trus-api-types", "trus-service", "trus-store-sqlite"]

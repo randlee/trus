@@ -1,22 +1,21 @@
 use std::collections::BTreeMap;
 use std::path::Path;
-use std::sync::Mutex;
 
-use schema::{
-    EngineMembership, EngineStore, Membership, MembershipError, OpenConfig, RowRecord, StoreCode,
-    StoreError, TableName, WidgetId, WidgetRow, check_read_limit, check_write_limit,
-};
+use schema::{EngineMembership, Membership, MembershipError, StoreCode, StoreError};
 
 mod common;
 
 #[test]
 fn membership_describes_shared_and_engine_sided_names() {
     let membership = Membership::try_new(
-        vec!["widgets".to_owned()],
+        vec!["contract_types".to_owned()],
         BTreeMap::from([
             (
                 "sqlite".into(),
-                EngineMembership::new(vec!["local_notes".into()], vec!["widgets.host_id".into()]),
+                EngineMembership::new(
+                    vec!["local_notes".into()],
+                    vec!["contract_types.host_id".into()],
+                ),
             ),
             (
                 "postgres".into(),
@@ -29,10 +28,10 @@ fn membership_describes_shared_and_engine_sided_names() {
         ]),
     )
     .expect("asymmetric membership");
-    assert_eq!(membership.shared(), &["widgets".to_owned()]);
+    assert_eq!(membership.shared(), &["contract_types".to_owned()]);
     let sqlite = membership.only_in().get("sqlite").expect("sqlite side");
     assert_eq!(sqlite.tables(), &["local_notes".to_owned()]);
-    assert_eq!(sqlite.columns(), &["widgets.host_id".to_owned()]);
+    assert_eq!(sqlite.columns(), &["contract_types.host_id".to_owned()]);
     let postgres = membership.only_in().get("postgres").expect("postgres side");
     assert_eq!(postgres.tables(), &["remote_audit".to_owned()]);
     assert!(postgres.columns().is_empty());
@@ -56,14 +55,14 @@ fn membership_rejects_a_shared_table_listed_as_one_sided() {
     let mut only_in = BTreeMap::new();
     only_in.insert(
         "sqlite".to_owned(),
-        EngineMembership::new(vec!["widgets".to_owned()], Vec::new()),
+        EngineMembership::new(vec!["contract_types".to_owned()], Vec::new()),
     );
-    let err = Membership::try_new(vec!["widgets".to_owned()], only_in).expect_err("overlap");
+    let err = Membership::try_new(vec!["contract_types".to_owned()], only_in).expect_err("overlap");
     assert_eq!(
         err,
         MembershipError::SharedTable {
             engine: "sqlite".into(),
-            table: "widgets".into()
+            table: "contract_types".into()
         }
     );
 }
@@ -77,10 +76,14 @@ fn membership_errors_have_structured_categories() {
         }
     );
     assert_eq!(
-        Membership::try_new(vec!["widgets".into(), "widgets".into()], BTreeMap::new()).unwrap_err(),
+        Membership::try_new(
+            vec!["contract_types".into(), "contract_types".into()],
+            BTreeMap::new()
+        )
+        .unwrap_err(),
         MembershipError::DuplicateName {
             scope: "shared".into(),
-            name: "widgets".into()
+            name: "contract_types".into()
         }
     );
     let invalid_engine = BTreeMap::from([(
@@ -95,8 +98,8 @@ fn membership_errors_have_structured_categories() {
     );
     for (column, expected) in [
         (
-            "widgets.a.b",
-            MembershipError::InvalidColumn("widgets.a.b".into()),
+            "contract_types.a.b",
+            MembershipError::InvalidColumn("contract_types.a.b".into()),
         ),
         (
             "missing.id",
@@ -111,7 +114,7 @@ fn membership_errors_have_structured_categories() {
             EngineMembership::new(Vec::new(), vec![column.into()]),
         )]);
         assert_eq!(
-            Membership::try_new(vec!["widgets".into()], sides).unwrap_err(),
+            Membership::try_new(vec!["contract_types".into()], sides).unwrap_err(),
             expected
         );
     }
@@ -130,53 +133,6 @@ fn store_error_display_includes_the_code_and_has_no_source() {
     let retry = StoreError::new(StoreCode::Unavailable, "sqlite pool acquire timed out");
     assert!(retry.code.is_retryable());
     assert!(retry.to_string().starts_with("Unavailable:"));
-}
-
-#[test]
-fn widget_row_id_is_a_newtype() {
-    let row = WidgetRow {
-        id: WidgetId::from_column("w1"),
-        name: "bolt".to_owned(),
-    };
-    assert_eq!(row.id.as_str(), "w1");
-    assert_eq!(row.name, "bolt");
-    let bytes = serde_json::to_vec(&row).expect("json");
-    let loaded: WidgetRow = serde_json::from_slice(&bytes).expect("row");
-    assert_eq!(loaded, row);
-}
-
-#[test]
-fn payload_encoding_round_trips_through_the_stub() {
-    let payload = pairing_payload();
-    let value: serde_json::Value = serde_json::from_slice(&payload).expect("object");
-    assert!(value["note"].is_null());
-    assert_eq!(value["big"], "9007199254740993");
-    assert_eq!(value["blob"], "Ymlu");
-    assert_eq!(value["at"], "2026-10-26T15:04:05Z");
-    assert_eq!(value["ok"], true);
-    let encoded = serde_json::to_vec(&value).expect("encode");
-    assert_eq!(encoded, payload);
-}
-
-#[test]
-fn pairing_limits_reject_unbounded_batches() {
-    let row = RowRecord {
-        table: TableName::widgets(),
-        payload: br#"{"id":"w1","name":"bolt"}"#.to_vec(),
-    };
-    let too_many = vec![row; schema::MAX_PAIRING_ROWS + 1];
-    let err = check_write_limit(&too_many).expect_err("rows");
-    assert_eq!(err.code, StoreCode::Query);
-    let huge = RowRecord {
-        table: TableName::widgets(),
-        payload: vec![b'x'; schema::MAX_ROW_PAYLOAD_BYTES + 1],
-    };
-    let err = check_write_limit(std::slice::from_ref(&huge)).expect_err("bytes");
-    assert_eq!(err.code, StoreCode::Query);
-    let widgets = TableName::widgets();
-    let err = check_read_limit(&widgets, schema::MAX_PAIRING_ROWS + 1).expect_err("read");
-    assert_eq!(err.code, StoreCode::Query);
-    assert!(check_read_limit(&widgets, schema::MAX_PAIRING_ROWS).is_ok());
 }
 
 #[test]
@@ -253,256 +209,14 @@ fn lines_without_checkout_exclude(text: &str) -> Vec<&str> {
     lines
 }
 
-fn pairing_payload() -> Vec<u8> {
-    br#"{"at":"2026-10-26T15:04:05Z","big":"9007199254740993","blob":"Ymlu","note":null,"ok":true}"#
-        .to_vec()
-}
-
-#[derive(Debug)]
-struct EngineStub {
-    engine: &'static str,
-    url: String,
-    rows: Mutex<Vec<RowRecord>>,
-}
-
-impl EngineStub {
-    fn open(engine: &'static str, cfg: &OpenConfig) -> Result<Self, StoreError> {
-        let url = match &cfg.target {
-            schema::StoreTarget::SqlitePath(path) => path.display().to_string(),
-            schema::StoreTarget::PostgresUrl(url) | schema::StoreTarget::MysqlUrl(url) => {
-                schema::redact_url_credentials(url)
-            }
-            _ => return Err(StoreError::new(StoreCode::Connection, "unknown target")),
-        };
-        if url.is_empty() {
-            return Err(StoreError::new(
-                StoreCode::Connection,
-                format!("{engine} url is empty"),
-            ));
-        }
-        Ok(Self {
-            engine,
-            url,
-            rows: Mutex::new(Vec::new()),
-        })
-    }
-
-    fn read_rows(&self, table: &TableName) -> Result<Vec<RowRecord>, StoreError> {
-        let rows: Vec<RowRecord> = self
-            .rows
-            .lock()
-            .unwrap_or_else(|err| err.into_inner())
-            .iter()
-            .filter(|row| &row.table == table)
-            .cloned()
-            .collect();
-        check_read_limit(table, rows.len())?;
-        Ok(rows)
-    }
-
-    fn write_rows(&self, table: &TableName, rows: &[RowRecord]) -> Result<(), StoreError> {
-        check_write_limit(rows)?;
-        if rows.iter().any(|row| &row.table != table) {
-            return Err(StoreError::new(
-                StoreCode::Query,
-                format!("{} row table does not match {table}", self.engine),
-            ));
-        }
-        let mut guard = self.rows.lock().unwrap_or_else(|err| err.into_inner());
-        guard.extend(rows.iter().cloned());
-        Ok(())
-    }
-}
-
-#[derive(Debug)]
-struct PostgresStub(EngineStub);
-
-#[derive(Debug)]
-struct MysqlStub(EngineStub);
-
-impl EngineStore for PostgresStub {
-    fn open(
-        cfg: &OpenConfig,
-    ) -> impl std::future::Future<Output = Result<Self, StoreError>> + Send {
-        let opened = EngineStub::open("postgres", cfg);
-        async move { opened.map(Self) }
-    }
-
-    fn read_rows(
-        &self,
-        table: &TableName,
-    ) -> impl std::future::Future<Output = Result<Vec<RowRecord>, StoreError>> + Send {
-        let rows = self.0.read_rows(table);
-        async move { rows }
-    }
-
-    fn write_rows(
-        &self,
-        table: &TableName,
-        rows: &[RowRecord],
-    ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send {
-        let written = self.0.write_rows(table, rows);
-        async move { written }
-    }
-}
-
-impl EngineStore for MysqlStub {
-    fn open(
-        cfg: &OpenConfig,
-    ) -> impl std::future::Future<Output = Result<Self, StoreError>> + Send {
-        let opened = EngineStub::open("mysql", cfg);
-        async move { opened.map(Self) }
-    }
-
-    fn read_rows(
-        &self,
-        table: &TableName,
-    ) -> impl std::future::Future<Output = Result<Vec<RowRecord>, StoreError>> + Send {
-        let rows = self.0.read_rows(table);
-        async move { rows }
-    }
-
-    fn write_rows(
-        &self,
-        table: &TableName,
-        rows: &[RowRecord],
-    ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send {
-        let written = self.0.write_rows(table, rows);
-        async move { written }
-    }
-}
-
-/// A consumer-written trait for one engine. It is not [`EngineStore`].
-trait MysqlOnly {
-    fn engine(&self) -> &'static str;
-}
-
-impl MysqlOnly for MysqlStub {
-    fn engine(&self) -> &'static str {
-        self.0.engine
-    }
-}
-
-async fn round_trip<S>(store: &S, table: &TableName, payload: Vec<u8>)
-where
-    S: EngineStore,
-{
-    let row = RowRecord {
-        table: table.clone(),
-        payload,
-    };
-    store
-        .write_rows(table, std::slice::from_ref(&row))
-        .await
-        .expect("write");
-    let got = store.read_rows(table).await.expect("read");
-    assert_eq!(got, vec![row]);
-}
-
-#[tokio::test]
-async fn postgres_and_mysql_stubs_implement_engine_store() {
-    let postgres = PostgresStub::open(&OpenConfig::postgres("postgres://paired.example/widgets"))
-        .await
-        .expect("postgres open");
-    let mysql = MysqlStub::open(&OpenConfig::mysql("mysql://paired.example/widgets"))
-        .await
-        .expect("mysql open");
-    let widgets = TableName::widgets();
-    round_trip(&postgres, &widgets, pairing_payload()).await;
-    round_trip(&mysql, &widgets, br#"{"id":"w1","name":"bolt"}"#.to_vec()).await;
-    assert_eq!(mysql.engine(), "mysql");
-    assert_eq!(postgres.0.url, "postgres://paired.example/widgets");
-}
-
-#[tokio::test]
-async fn stub_open_rejects_an_empty_url() {
-    let err = PostgresStub::open(&OpenConfig::postgres(String::new()))
-        .await
-        .expect_err("empty url");
-    assert_eq!(err.code, StoreCode::Connection);
-    assert!(err.to_string().starts_with("Connection:"));
-    assert!(std::error::Error::source(&err).is_none());
-}
-
-#[tokio::test]
-async fn stub_rejects_an_oversized_write() {
-    let store = PostgresStub::open(&OpenConfig::postgres("postgres://paired.example/widgets"))
-        .await
-        .expect("open");
-    let row = RowRecord {
-        table: TableName::widgets(),
-        payload: vec![b'x'; schema::MAX_ROW_PAYLOAD_BYTES + 1],
-    };
-    let err = store
-        .write_rows(&TableName::widgets(), &[row])
-        .await
-        .expect_err("limit");
-    assert_eq!(err.code, StoreCode::Query);
-}
-
-async fn mismatched_batch_leaves_stub_unchanged<S>(store: &S)
-where
-    S: EngineStore,
-{
-    let kept = RowRecord {
-        table: TableName::widgets(),
-        payload: br#"{"id":"kept","name":"bolt"}"#.to_vec(),
-    };
-    store
-        .write_rows(&TableName::widgets(), std::slice::from_ref(&kept))
-        .await
-        .expect("seed");
-    let accepted = RowRecord {
-        table: TableName::widgets(),
-        payload: br#"{"id":"new","name":"nut"}"#.to_vec(),
-    };
-    let rejected = RowRecord {
-        table: TableName::new("other").expect("table"),
-        payload: br#"{"id":"bad","name":"nope"}"#.to_vec(),
-    };
-    let err = store
-        .write_rows(&TableName::widgets(), &[accepted, rejected])
-        .await
-        .expect_err("table mismatch");
-    assert_eq!(err.code, StoreCode::Query);
-    let rows = store.read_rows(&TableName::widgets()).await.expect("read");
-    assert_eq!(rows, vec![kept]);
-    let other = store
-        .read_rows(&TableName::new("other").expect("table"))
-        .await
-        .expect("other");
-    assert!(other.is_empty());
-}
-
-#[tokio::test]
-async fn stub_write_rejects_a_later_table_mismatch_without_partial_rows() {
-    let postgres = PostgresStub::open(&OpenConfig::postgres("postgres://paired.example/widgets"))
-        .await
-        .expect("postgres open");
-    let mysql = MysqlStub::open(&OpenConfig::mysql("mysql://paired.example/widgets"))
-        .await
-        .expect("mysql open");
-    mismatched_batch_leaves_stub_unchanged(&postgres).await;
-    mismatched_batch_leaves_stub_unchanged(&mysql).await;
-}
-
-#[test]
-fn require_widgets_rejects_other_tables() {
-    let table = TableName::new("other").unwrap();
-    let error = table.require_widgets().expect_err("other table");
-    assert_eq!(error.code, StoreCode::NotFound);
-    assert_eq!(error.message, "unknown table other");
-    assert!(TableName::widgets().require_widgets().is_ok());
-}
-
 #[test]
 fn redact_url_credentials_masks_password() {
     for input in [
-        "connect postgres://widget_user:super-secret-password@127.0.0.1:5432/widgets failed",
-        "connect mysql://widget_user:super-secret-password@127.0.0.1:3306/widgets failed",
+        "connect postgres://contract_user:super-secret-password@127.0.0.1:5432/contract_types failed",
+        "connect mysql://contract_user:super-secret-password@127.0.0.1:3306/contract_types failed",
     ] {
         let output = schema::redact_url_credentials(input);
         assert!(!output.contains("super-secret-password"));
-        assert!(output.contains("widget_user:***@127.0.0.1"));
+        assert!(output.contains("contract_user:***@127.0.0.1"));
     }
 }

@@ -7,7 +7,7 @@ mod tbls;
 #[tokio::test]
 async fn membership_matches_migrated_schema() {
     let root = tempfile::tempdir().expect("temporary SQLite directory");
-    let path = root.path().join("widgets.db");
+    let path = root.path().join("trus.db");
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("open migrated SQLite store");
@@ -36,7 +36,7 @@ async fn snapshot_is_location_independent() {
 #[tokio::test]
 async fn tbls_tables_and_columns_have_descriptions() {
     let root = tempfile::tempdir().expect("temporary directory");
-    let path = root.path().join("widgets.db");
+    let path = root.path().join("trus.db");
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("migrated store");
@@ -44,19 +44,19 @@ async fn tbls_tables_and_columns_have_descriptions() {
     assert_eq!(tbls::description_errors(&json), Vec::<String>::new());
     let mut missing: serde_json::Value = serde_json::from_str(&json).expect("tbls JSON");
     let tables = missing["tables"].as_array_mut().expect("tables");
-    let widgets = tables
+    let contracts = tables
         .iter_mut()
-        .find(|table| table["name"] == "widgets")
-        .expect("widgets table");
-    widgets["comment"] = serde_json::json!("");
-    let columns = widgets["columns"].as_array_mut().expect("columns");
+        .find(|table| table["name"] == "contract_types")
+        .expect("contract_types table");
+    contracts["comment"] = serde_json::json!("");
+    let columns = contracts["columns"].as_array_mut().expect("columns");
     columns
         .iter_mut()
-        .find(|column| column["name"] == "id")
-        .expect("id")["comment"] = serde_json::Value::Null;
+        .find(|column| column["name"] == "name")
+        .expect("name")["comment"] = serde_json::Value::Null;
     assert_eq!(
         tbls::description_errors(&missing.to_string()),
-        ["table widgets", "column widgets.id"]
+        ["table contract_types", "column contract_types.name"]
     );
     drop(store);
 }
@@ -65,7 +65,7 @@ async fn tbls_tables_and_columns_have_descriptions() {
 async fn schema_check_fails_on_unblessed_migration() {
     use sqlx::Connection;
     let root = tempfile::tempdir().expect("temporary directory");
-    let path = root.path().join("widgets.db");
+    let path = root.path().join("trus.db");
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("migrated store");
