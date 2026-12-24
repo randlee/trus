@@ -1,0 +1,90 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "wave 2 diff cf0319a687d92fd21b0f2a73a74bcf2042aa50d3..da33efe2e7370965f284582706a13774f623f147",
+    "crates/",
+    "ui/",
+    "fixtures/phase-a/",
+    "scripts/",
+    "sc-lint.toml",
+    ".github/workflows/ci.yml",
+    "docs/user/"
+  ],
+  "frozen_head": "da33efe2e7370965f284582706a13774f623f147",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1452,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 880,
+      "limit": 880
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.171",
+      "severity": "important",
+      "location": "crates/store-sqlite/src/contract.rs:97-105",
+      "summary": "Wave 2 fix drops the cause of every genuine storage fault; nothing returns or logs it",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.172",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:15",
+      "summary": "Browser still replaces every 401 message with a fixed \"Sign in again.\"",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.173",
+      "severity": "minor",
+      "location": "ui/src/contracts/GroupReview.vue:25",
+      "summary": "Release confirmation lists accepted reports without their artifact paths and digests",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.174",
+      "severity": "minor",
+      "location": "ui/src/App.vue:268",
+      "summary": "Group confirmation still renders at the end of the page, away from the action buttons",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.175",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:85-92",
+      "summary": "ContractList still duplicates ContractSuccess<Vec<T>> after the X-B-7 fix",
+      "net_line_delta": -9,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -6
+}

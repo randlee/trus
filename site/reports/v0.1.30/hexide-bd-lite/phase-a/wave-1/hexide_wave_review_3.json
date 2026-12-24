@@ -31,7 +31,7 @@
       "location": "crates/store-sqlite/migrations/0002_contracts.sql:2",
       "summary": "All four tables keep SQLite's implicit rowid, a second unique identity that no trigger checks. INSERT OR REPLACE naming the rowid of a released row, with a different name, deletes the released row: the BEFORE INSERT guard only looks up NEW.name/NEW.version, and REPLACE does not fire delete triggers while recursive_triggers is off (the default). Reproduced by running this migration file in an in-memory sqlite3 database: with A/1 released at rowid 2, `INSERT OR REPLACE INTO contract_types(rowid,name,version,...) VALUES (2,'Z','1',...)` succeeded and A/1 was gone; the same statement on reports removed A/1's report. Released permanence is this adapter's core guarantee.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.100",
@@ -39,7 +39,7 @@
       "location": "crates/store-sqlite/src/contract.rs:572",
       "summary": "Release compares the requested pin with the stored pin column but never recomputes the digest from the stored definition; only export does (lines 272-279). The guards do not cover locked rows, so a locked definition altered by plain SQL can still be released. The release then freezes it: every export fails PIN_MISMATCH, and the triggers refuse any repair. The existing test stored_empty_required_cases_cannot_release_even_with_passing_qa edits a locked definition this way, and release is refused only because the edit emptied required_cases.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.101",
@@ -47,7 +47,7 @@
       "location": "crates/schema/src/contract.rs:77",
       "summary": "The submission types do not reject unknown members, and layout, enum_text and Sample.expected are Option, so serde treats a misspelled name as absent. A file with `enum_txt` or `layuot` is accepted, the data is discarded by the CLI (it re-serializes the typed AddRequest) and by the daemon, and the pin is computed without it. A release then makes the loss permanent, with no error value for the author. CronAdd and CronJob in api-types already use deny_unknown_fields.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 47f5e6a"
     },
     {
       "id": "trs-phase-a.102",
@@ -63,7 +63,7 @@
       "location": "crates/store-sqlite/src/lib.rs:65",
       "summary": "A failure to create the database directory is built as STO.INVALID, which map_storage_error turns into StoreCode::Query. The operator with an unwritable path gets STORE.QUERY and the recovery `fix the table, the payload, or the batch size`. StoreCode::Connection is documented as the opening failure and its recovery names the path and permissions; the next open steps in this function already use it. open_failure_preserves_storage_classification asserts the wrong code.",
       "net_line_delta": -4,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.104",
@@ -71,7 +71,7 @@
       "location": "crates/store-sqlite/src/contract.rs:454",
       "summary": "Numbers are stored as text and unreadable values are silently skipped: here, and at lines 143 (unwrap_or(u64::MAX)), 709, 717, 719 and 757. A bad released_order is left out of the maximum, so the next release can reuse its order, and the catalogue then picks a wrong previous version or none. Sign-off times (line 129) already return an invalid-storage error for the same case.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.105",
@@ -87,7 +87,7 @@
       "location": "crates/store-sqlite/src/contract.rs:740",
       "summary": "The rule `this required case has a passing report` is written here and again in release_ready (lines 524-528). If one changes, the catalogue's passing languages and the release gate disagree.",
       "net_line_delta": -3,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.107",
@@ -103,7 +103,7 @@
       "location": "crates/store-sqlite/src/contract.rs:208",
       "summary": "Stage and outcome are stored as JSON text including the quote characters (\"first\"), while state is stored bare (draft). `SELECT ... WHERE stage='qa'` returns nothing on real data. The direct-SQL guard test inserts bare 'first' and 'pass', which load() could not read back, so it does not exercise rows as the store writes them. The encoding becomes permanent for released rows.",
       "net_line_delta": -4,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.109",
@@ -135,7 +135,7 @@
       "location": "crates/store-sqlite/src/contract.rs:754",
       "summary": "No Rust test asserts release_blocker, passing_languages, change, released_at or last_change as computed here; a search of crates/*/tests finds only previous, released_order and after. The daemon-backed smoke.spec.ts checks before and after only, and contracts.spec.ts uses hand-written summaries. The web `Ready to release` state depends on release_blocker, so an error in its calculation would go unnoticed by these tests.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.113",
@@ -143,7 +143,7 @@
       "location": "crates/store-sqlite/tests/contract.rs:55",
       "summary": "The guard test never stores a history row before release, so it only tries a history INSERT. The released_history_update and released_history_delete triggers are never exercised; removing either would pass the suite.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.114",
@@ -151,7 +151,7 @@
       "location": "crates/schema/tests/support/store_helpers.rs:3",
       "summary": "No test declares this module, so Cargo never compiles its 93 lines. They support live Postgres/MySQL databases that do not exist here.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 3f53f59"
     },
     {
       "id": "trs-phase-a.115",
@@ -159,7 +159,7 @@
       "location": "crates/schema/tests/pairing.rs:159",
       "summary": "workspace.template.toml is not in the repository, so workspace_manifests_match_except_the_checkout_exclude always returns early and passes. checkout_exclude_compare_ignores_line_endings only tests its helper. Both belong to the project template, not to trus.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 3f53f59"
     }
   ],
   "net_line_delta": -209

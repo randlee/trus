@@ -54,7 +54,7 @@
       "location": "boundaries/trus-api-types.toml:7,14",
       "summary": "The api-types boundary still names the deleted Widget as its facade and composition root.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 0a2bfad"
     },
     {
       "id": "trs-phase-a.59",
@@ -62,7 +62,7 @@
       "location": "store-sqlite/contract.rs:272-277",
       "summary": "Export rebuilds the definition-pin preimage by hand, so the pin framing is defined in both schema and store-sqlite.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.60",
@@ -70,7 +70,7 @@
       "location": "store-sqlite/contract.rs:81-91,510-521",
       "summary": "Contract error codes cross the store as string literals and fall back to UNAVAILABLE on any unmatched text.",
       "net_line_delta": -10,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.61",
@@ -86,7 +86,7 @@
       "location": "ui/client.ts:16-17",
       "summary": "The browser decoder neither maps the legacy INPUT.INVALID code nor maps unrecognised error responses to UNAVAILABLE, though the record requires both of CLI and browser.",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.63",
@@ -102,7 +102,7 @@
       "location": "boundaries/trus-cli.toml:16-18",
       "summary": "No automated gate stops the CLI from taking a normal dependency on service or daemon.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 0a2bfad"
     },
     {
       "id": "trs-phase-a.65",
@@ -118,7 +118,7 @@
       "location": "daemon/mcp.rs:45-80",
       "summary": "The mcp-app feature serves a widget view through a crate::view module that does not exist, so it cannot compile.",
       "net_line_delta": -32,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.67",
@@ -126,7 +126,7 @@
       "location": "daemon/Cargo.toml:17-20",
       "summary": "The general-db and ui-desktop features gate no production code after the widget delete operations were removed.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.68",
@@ -134,7 +134,7 @@
       "location": "daemon/ops.rs:23-32,90-91",
       "summary": "Operation registration still takes the stores although no registered operation reads them.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.69",
@@ -142,7 +142,7 @@
       "location": "cli/lib.rs:365-378,426-431",
       "summary": "The digest format and the schema-match hash binding are each implemented twice, in cli and in service.",
       "net_line_delta": -10,
-      "outcome": "open"
+      "outcome": "fixed 4ab5da0"
     },
     {
       "id": "trs-phase-a.70",
@@ -150,7 +150,7 @@
       "location": "store-sqlite/contract.rs:226-234",
       "summary": "State names are hand-written in the adapter beside the serde names that the same file uses to read them back.",
       "net_line_delta": -7,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.71",
@@ -158,7 +158,7 @@
       "location": "schema/lib.rs:43-94",
       "summary": "Public Postgres and MySQL store targets and constructors remain with no engine, consumer or record.",
       "net_line_delta": -28,
-      "outcome": "open"
+      "outcome": "fixed 3f53f59"
     },
     {
       "id": "trs-phase-a.72",
@@ -166,7 +166,7 @@
       "location": "daemon/routes.rs:76-141",
       "summary": "The daemon redeclares the response envelope that api-types already owns as TrusResponse, with a list branch that serializes identically to the other.",
       "net_line_delta": -3,
-      "outcome": "open"
+      "outcome": "fixed 1c81d91"
     },
     {
       "id": "trs-phase-a.73",
@@ -182,7 +182,7 @@
       "location": "ui/App.vue:31-37",
       "summary": "The \"ready to release\" rule is written four times across App.vue and Home.vue.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     }
   ],
   "net_line_delta": -96
