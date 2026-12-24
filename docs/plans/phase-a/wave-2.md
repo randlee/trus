@@ -28,7 +28,7 @@ pub enum ExportResult {
 pub enum CoreError {
     InvalidRequest, ConfigInvalid, TypeMissing, SampleMissing, CandidateMissing,
     CandidateConflict, PinMismatch, StalePin, RuleViolation, SampleLabelMismatch,
-    OwnerApprovalRequired, Model(ModelError), Storage(StoreError),
+    OwnerApprovalRequired, Model(ModelError), Storage(ContractStoreError),
 }
 pub enum ModelError { InvalidInput, InvalidOutput, WireMismatch, Canonicalization, RuntimeUnavailable }
 pub enum OriginalInput { Sample(String), Json(Vec<u8>) }
@@ -62,7 +62,7 @@ External error codes match these stable names: `INPUT.INVALID`, `CONFIG.INVALID`
 
 ## CLI and wheel
 
-REQ-TRS-0003 and REQ-TRS-0005, ADR-TRS-0002, ANC-005, ANC-010 and ANC-015. CLI owns `crates/cli/`. Strut owns the wheel sprint: `crates/wheel/`, top-level Python packaging and wheel parity tests, plus Wave 2 Cargo.toml, Cargo.lock and Justfile.
+REQ-TRS-0003 and REQ-TRS-0005, ADR-TRS-0002, ANC-005, ANC-010 and ANC-015. CLI owns `crates/cli/`. Strut owns the wheel sprint: `crates/wheel/`, top-level Python packaging and wheel parity tests, plus Justfile for wheel tooling. Cargo.toml and Cargo.lock have a single active owner as work proceeds: service first, then CLI, then wheel, then cleanup. Each sprint leaves both files consistent before passing ownership forward.
 
 ```text
 trus add <type> --definition <path>
@@ -76,7 +76,7 @@ trus drop
 
 The `add` input is an owner proposal: one JSON definition file containing `kind`, UTF-8 `model` source as a string, `layout`, optional `enum_text`, and `samples` as named records with validity and raw JSON text. The positional type is the authoritative entry key. Keep this command contract pending Rand's input-format decision.
 
-Use an absolute interpreter selected from project configuration, or explicitly for one invocation. Supply released model source to the installed private module adapter only after the service verifies the pin. Emit a stable missing-interpreter or missing-module error when a model-dependent operation needs Python. Leave scratch commands out. The named sample and file are mutually exclusive. Keep the core check single-value with the approved syntax. Record a separate batch-interface decision before freezing the public CLI, with any batch work outside this first cut until settled. Do not accept a scratch JSON envelope from stdin as the public interface.
+Use an absolute interpreter selected from project configuration, or explicitly for one invocation. Supply released model source to the installed private adapter via `python -I -m trus.model` only after the service verifies the pin. Python isolation ignores PYTHONPATH, so the selected interpreter must have the wheel installed. Before wheel packaging, CLI tests may cover parsing, config and store-only operations, plus an explicitly missing interpreter or an isolated empty environment. Successful model execution and missing-module parity on an installed package belong to the wheel parity test. Emit a stable missing-interpreter or missing-module error when a model-dependent operation needs Python. Leave scratch commands out. The named sample and file are mutually exclusive. Keep the core check single-value with the approved syntax. Record a separate batch-interface decision before freezing the public CLI, with any batch work outside this first cut until settled. Do not accept a scratch JSON envelope from stdin as the public interface.
 
 The wheel binds the shared Rust application and supplies the same Python model implementation in-process. Validate parity on an installed artifact using the same fixed success and error fixtures. No new daemon/MCP operations are in this core cut.
 
@@ -84,8 +84,19 @@ CLI: adapt only the isolated interpreter launch and startup-error mapping from `
 
 ## Synthetic pilot
 
-REQ-TRS-0001 and REQ-TRS-0006, ANC-003, ANC-004 and ANC-013. Own `fixtures/pilot/`. Ship ten synthetic definitions and samples specified in the [pilot coverage map](intake.md#synthetic-pilot-coverage). Each data file identifies one type and its fixtures; a named manifest enumerates the input order. After service::run_core and the CLI are available, load them through the CLI authoring path and confirm both labels. The pilot owns `fixtures/pilot/verify.py`; run `cargo build -p trus-cli --bin trus` and `python3 fixtures/pilot/verify.py target/debug/trus`. The verifier creates an isolated temporary project and database, runs the supported commands and checks expected results. The C form of the optional `scan_setup` member is an owner proposal: an explicit fixed-width `has_band: u8` followed by an inline `band` slot, with 0 requiring zero-filled slot bytes and 1 carrying the value. JSON omission maps to 0. The layout records the discriminator, value slot and padding. Keep the final representation pending Rand's decision. Published SQLite is the runtime contract source. The fixture recipe is used to establish the synthetic initial release and prove data-driven addition, with no code from private sources.
+REQ-TRS-0001 and REQ-TRS-0006, ANC-003, ANC-004 and ANC-013. Own `fixtures/pilot/`. Ship ten synthetic definitions and samples specified in the [pilot coverage map](intake.md#synthetic-pilot-coverage). Each data file identifies one type and its fixtures; a named manifest enumerates the input order. After the CLI and wheel are available, load the pilot through the CLI authoring path and confirm both labels. The pilot owns `fixtures/pilot/verify.py` and accepts explicit CLI and model-interpreter paths. Build and install the wheel and run this from the repository root:
+
+```sh
+pilot_tmp="$(mktemp -d)"
+cargo build -p trus-cli --bin trus
+uv build --wheel --out-dir "$pilot_tmp/dist" python
+uv venv --python 3.11.16 "$pilot_tmp/venv"
+uv pip install --python "$pilot_tmp/venv/bin/python" "$pilot_tmp"/dist/trus-*.whl
+"$pilot_tmp/venv/bin/python" fixtures/pilot/verify.py target/debug/trus "$pilot_tmp/venv/bin/python"
+```
+
+The verifier passes that absolute interpreter path to the CLI for model-dependent operations. The verifier creates an isolated temporary project and database, runs the supported commands and checks expected results. The C form of the optional `scan_setup` member is an owner proposal: an explicit fixed-width `has_band: u8` followed by an inline `band` slot, with 0 requiring zero-filled slot bytes and 1 carrying the value. JSON omission maps to 0. The layout records the discriminator, value slot and padding. Keep the final representation pending Rand's decision. Published SQLite is the runtime contract source. The fixture recipe is used to establish the synthetic initial release and prove data-driven addition, with no code from private sources.
 
 ## Retire the scaffold sample
 
-After the CLI, wheel and pilot checks pass, Strut owns the final sequential cleanup. Remove widget-only definitions, store migration, CLI/daemon operations, UI sample and generated Widget-only snapshots. Keep the runtime, web shell and MCP plumbing. Use a separate SQLite project database and migration history for the published contract, containing only the PRD version, entry, sample and rule tables plus any SQLite internal migration bookkeeping. No released contract predates the cut. The cleanup sprint holds exclusive access to the affected integration paths while it runs. Validate `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`, `just build-cli`, `just build-daemon` and the table inventory of the resulting contract database.
+After the CLI, wheel and pilot checks pass, Strut owns the final sequential cleanup. Remove widget-only definitions, store migration, CLI/daemon operations, UI sample and generated Widget-only snapshots. Keep the runtime, web shell and MCP plumbing. Verify that the separate contract database from Wave 1 still contains only the PRD application tables and any migration bookkeeping. Remove widget references in config/default.json, README.md and the API types boundary along with the sample code. No released contract predates the cut. The cleanup sprint holds exclusive access to the affected integration paths while it runs. Validate `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`, `just build-cli`, `just build-daemon` and the table inventory of the resulting contract database.
