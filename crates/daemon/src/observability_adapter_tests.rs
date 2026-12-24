@@ -1,3 +1,5 @@
+#![cfg(test)]
+
 use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, mpsc};
