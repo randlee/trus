@@ -15,10 +15,10 @@ use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, Stream
 /// Binds MCP to the application-owned composition root.
 pub(crate) fn runtime_service(
     state: crate::composition::RuntimeStores,
-) -> StreamableHttpService<WidgetServer, LocalSessionManager> {
+) -> StreamableHttpService<ToolServer, LocalSessionManager> {
     let tools = state.tools;
     StreamableHttpService::new(
-        move || Ok(WidgetServer::new(tools.clone())),
+        move || Ok(ToolServer::new(tools.clone())),
         Arc::new(LocalSessionManager::default()),
         StreamableHttpServerConfig::default()
             .with_legacy_session_mode(false)
@@ -28,11 +28,11 @@ pub(crate) fn runtime_service(
 
 /// Host for the native tool router.
 #[derive(Clone)]
-pub struct WidgetServer {
+pub struct ToolServer {
     tool_router: ToolRouter<Self>,
 }
 
-impl WidgetServer {
+impl ToolServer {
     /// Hosts a set of registered tools.
     pub fn new(tool_router: ToolRouter<Self>) -> Self {
         Self { tool_router }
@@ -40,7 +40,7 @@ impl WidgetServer {
 }
 
 #[rmcp::tool_handler(router = self.tool_router)]
-impl ServerHandler for WidgetServer {
+impl ServerHandler for ToolServer {
     fn get_info(&self) -> rmcp::model::ServerConfig {
         let capabilities = rmcp::model::ServerCapabilities::builder()
             .enable_tools()
@@ -57,7 +57,7 @@ mod tests {
 
     #[test]
     fn initialize_advertises_tools_without_resources() {
-        let server = WidgetServer::new(ToolRouter::new());
+        let server = ToolServer::new(ToolRouter::new());
         let info = server.get_info();
         assert_eq!(info.server_info.name, crate::APP_NAME);
         assert_eq!(info.server_info.version, env!("CARGO_PKG_VERSION"));

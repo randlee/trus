@@ -61,7 +61,7 @@ impl Project {
         let mut config: daemon::AppConfig = serde_json::from_value(defaults)?;
         config.daemon.transport.instance_root = Some(instance.path().to_path_buf());
         let app = sc_transport::AppName::new(daemon::APP_NAME)?;
-        let stores = daemon::open_stores(daemon::store_targets(&config, &app)?).await?;
+        let stores = daemon::open_stores(daemon::database_path(&config, &app)?).await?;
         #[cfg(feature = "cron")]
         let cron = daemon::cron::open(
             &config.cron,

@@ -74,18 +74,6 @@ impl std::fmt::Display for StartupError {
 
 impl std::error::Error for StartupError {}
 
-impl From<StartupError> for sc_command::OpError {
-    fn from(error: StartupError) -> Self {
-        let mut result =
-            Self::from_code(sc_command::ErrorKind::Unavailable, error.code, error.cause)
-                .with_suggestion(error.recovery);
-        if let Some(secondary) = error.secondary {
-            result = result.with_details(serde_json::json!({"secondary": secondary}));
-        }
-        result
-    }
-}
-
 fn runtime_error(error: &RuntimeError) -> StartupError {
     let cause = match error.cause() {
         Some(cause) => format!("{}: {cause}", error.message()),
@@ -109,8 +97,8 @@ pub async fn run(
     shutdown: CancellationToken,
     on_bound: impl FnOnce(sc_transport::Endpoint) + Send + 'static,
 ) -> Result<(), StartupError> {
-    let targets =
-        crate::store_targets(config, transport_name).map_err(|error| transport_error(&error))?;
+    let path =
+        crate::database_path(config, transport_name).map_err(|error| transport_error(&error))?;
     let approver_config = config
         .approver_name
         .clone()
@@ -137,7 +125,7 @@ pub async fn run(
             .logger(observability.logger())
             .shutdown_on(shutdown)
             .stores(move || async move {
-                let stores = crate::open_stores(targets).await?;
+                let stores = crate::open_stores(path).await?;
                 #[cfg(feature = "cron")]
                 let cron = crate::cron::open(&cron_config, stores.sqlite_database(), cron_logger)?;
                 let state = RuntimeStores::new_with_contracts(
@@ -258,7 +246,7 @@ pub async fn start(
 
 fn finish_startup(
     result: Result<(), StartupError>,
-    shutdown: Result<(), crate::observability::ObservabilityShutdown>,
+    shutdown: Result<(), crate::observability::ObservabilityError>,
 ) -> Result<(), StartupError> {
     let shutdown = shutdown.map_err(|error| {
         StartupError::new(
@@ -275,18 +263,6 @@ fn finish_startup(
         (Err(primary), Ok(())) => Err(primary),
         (Ok(()), shutdown) => shutdown,
     }
-}
-
-/// Resolves the startup endpoint without creating the instance directory.
-///
-/// # Errors
-/// Returns the same agent-formatted startup errors as the daemon process.
-pub fn endpoint(endpoint_flag: Option<String>) -> Result<sc_transport::Endpoint, StartupError> {
-    endpoint_in(
-        Path::new("config"),
-        std::env::vars_os().collect(),
-        endpoint_flag,
-    )
 }
 
 fn load_config(
@@ -316,22 +292,6 @@ fn load_config(
         config.approver_password_hash = Some(password_hash);
     }
     Ok(config)
-}
-
-fn endpoint_in(
-    config_dir: &Path,
-    environment: Vec<(std::ffi::OsString, std::ffi::OsString)>,
-    endpoint_flag: Option<String>,
-) -> Result<sc_transport::Endpoint, StartupError> {
-    let config = load_config(config_dir, environment)?;
-    let app =
-        sc_transport::AppName::new(crate::APP_NAME).map_err(|error| transport_error(&error))?;
-    sc_transport::resolve_endpoint_from_env(
-        &app,
-        endpoint_flag.as_deref().map(std::ffi::OsStr::new),
-        &config.daemon.transport,
-    )
-    .map_err(|error| transport_error(&error))
 }
 
 fn resolve_ui_dir(config: &mut crate::AppConfig, config_dir: &Path) -> Result<(), StartupError> {
@@ -560,7 +520,7 @@ mod startup_tests {
     fn startup_error_preserves_cron_and_observability_failures() {
         let mut primary = super::StartupError::new("RUNTIME.LOCK_HELD", "lock held", "retry");
         primary.secondary = Some("CRON.WORKER_FAILED worker failure — inspect cron".into());
-        let shutdown = crate::observability::ObservabilityShutdown("sink failure".into());
+        let shutdown = crate::observability::ObservabilityError("sink failure".into());
         let error = super::finish_startup(Err(primary), Err(shutdown)).expect_err("startup failed");
         assert_eq!(error.code, "RUNTIME.LOCK_HELD");
         assert_eq!(error.cause, "lock held");
@@ -577,28 +537,11 @@ mod startup_tests {
             secondary.contains("DAEMON.OBSERVABILITY_SHUTDOWN sink failure"),
             "{secondary}"
         );
-        let operation: sc_command::OpError = error.into();
-        let details = operation
-            .details
-            .as_deref()
-            .expect("desktop sees secondary failures");
-        assert!(
-            details["secondary"]
-                .as_str()
-                .unwrap()
-                .contains("CRON.WORKER_FAILED")
-        );
-        assert!(
-            details["secondary"]
-                .as_str()
-                .unwrap()
-                .contains("DAEMON.OBSERVABILITY_SHUTDOWN")
-        );
     }
 
     #[test]
     fn observability_shutdown_failure_remains_visible_with_or_without_primary() {
-        let shutdown = || crate::observability::ObservabilityShutdown("sink failure".into());
+        let shutdown = || crate::observability::ObservabilityError("sink failure".into());
         let primary = super::StartupError::new("RUNTIME.LOCK_HELD", "lock held", "retry");
         let combined = super::finish_startup(Err(primary), Err(shutdown())).unwrap_err();
         assert_eq!(combined.code, "RUNTIME.LOCK_HELD");
@@ -717,19 +660,6 @@ mod startup_tests {
     }
 
     #[test]
-    fn startup_error_becomes_an_operation_error_without_losing_fields() {
-        let error = super::StartupError::new(
-            "RUNTIME.LOCK_HELD",
-            "instance locked",
-            "stop the other daemon",
-        );
-        let operation: sc_command::OpError = error.into();
-        assert_eq!(operation.code.as_str(), "RUNTIME.LOCK_HELD");
-        assert_eq!(operation.message, "instance locked");
-        assert_eq!(operation.suggested_action(), Some("stop the other daemon"));
-    }
-
-    #[test]
     fn ui_dir_relative_resolves_against_config_file() {
         let mut ui = std::path::PathBuf::from("../ui/dist");
         resolve_ui_path(
@@ -842,19 +772,6 @@ mod startup_tests {
             config.approver_password_hash.as_deref(),
             Some("$argon2id$fixture")
         );
-    }
-
-    #[test]
-    fn endpoint_resolution_does_not_create_instance_directory() {
-        let root = tempfile::tempdir().expect("temporary config directory");
-        let mut config: serde_json::Value =
-            serde_json::from_str(include_str!("../../../config/default.json")).expect("config");
-        config["instance_root"] = serde_json::json!(root.path().join("not-created"));
-        std::fs::write(root.path().join("default.json"), config.to_string()).expect("config");
-        let resolved = super::endpoint_in(root.path(), Vec::new(), Some("tcp:127.0.0.1:0".into()))
-            .expect("endpoint resolution");
-        assert_eq!(resolved.to_string(), "tcp:127.0.0.1:0");
-        assert!(!root.path().join("not-created").exists());
     }
 
     #[cfg(feature = "cron")]

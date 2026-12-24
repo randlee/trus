@@ -49,8 +49,8 @@ use std::net::IpAddr;
 
 use api_types::contract::{
     AddRequest, ContractApplication, ErrorCode, EvidenceRequest, ExportDocument, Fault,
-    FirstReview, GroupRequest, GroupReview, Json as Data, Pin, SessionInfo, SignInRequest,
-    StoredType, TrusRequest, TypeKey, TypeSummary,
+    FirstReview, GroupRequest, GroupReview, Pin, SessionInfo, SignInRequest, StoredType,
+    TrusRequest, TrusResponse, TypeKey, TypeSummary,
 };
 use axum::{
     Json,
@@ -111,11 +111,7 @@ fn fault_response(error: Fault) -> Response {
         | ErrorCode::EvidenceRequired
         | ErrorCode::DependencyUnreleased => StatusCode::CONFLICT,
     };
-    (status, Json(ContractFailure { ok: false, error })).into_response()
-}
-
-fn success<T>(data: T) -> Json<ContractSuccess<T>> {
-    Json(ContractSuccess { ok: true, data })
+    (status, Json(TrusResponse::<()>::Error(error))).into_response()
 }
 
 fn bad_input(message: String) -> Response {
@@ -131,8 +127,7 @@ async fn dispatch<A: ContractApplication>(
     actor: Option<api_types::contract::Actor>,
 ) -> Response {
     match state.application.handle(request, actor).await {
-        Ok(Data::Array(data)) => Json(ContractList { ok: true, data }).into_response(),
-        Ok(data) => success(data).into_response(),
+        Ok(data) => Json(TrusResponse::Ok(data)).into_response(),
         Err(error) => fault_response(error),
     }
 }
@@ -336,7 +331,9 @@ fn set_cookie<T: serde::Serialize>(data: T, value: &str, age: u64, secure: bool)
         "trus_session={value}; HttpOnly; SameSite=Strict; Path=/trus; Max-Age={age}{secure}"
     );
     match HeaderValue::from_str(&cookie) {
-        Ok(cookie) => ([(header::SET_COOKIE, cookie)], success(data)).into_response(),
+        Ok(cookie) => {
+            ([(header::SET_COOKIE, cookie)], Json(TrusResponse::Ok(data))).into_response()
+        }
         Err(_) => fault_response(Fault {
             code: ErrorCode::Unavailable,
             message: "session cookie unavailable".into(),
