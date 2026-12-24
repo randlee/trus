@@ -68,11 +68,11 @@ command = ["python3", "-m", "unittest", "discover", "-s", "fixtures/phase-a", "-
 
 [[tool.sc-lint.test]]
 name = "schema-pairs"
-command = ["uv", "run", "--with", "pydantic", "python", "fixtures/phase-a/verify_schema.py"]
+command = ["uv", "run", "--with", "pydantic==2.14.4", "python", "fixtures/phase-a/verify_schema.py"]
 
 [[tool.sc-lint.test]]
 name = "array-fixtures"
-command = ["uv", "run", "--with", "pydantic", "--with", "jsonschema", "python", "fixtures/phase-a/verify_arrays.py"]
+command = ["uv", "run", "--with", "pydantic==2.14.4", "--with", "jsonschema==4.26.0", "python", "fixtures/phase-a/verify_arrays.py"]
 
 [line_counts.exclusions]
 "crates/schema/src/contract_test_support.rs" = "test-only support for dependent crate tests"
