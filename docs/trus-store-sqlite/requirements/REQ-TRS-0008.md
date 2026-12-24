@@ -16,7 +16,7 @@
 
 **MUST statements:**
 
-- Read the exact stored type/version for a locked or released export, checking the supplied digest before returning data.
+- Return the exact stored type/version only if it is locked or released and matches the supplied digest.
 - Return the stored model, schema, renderings and samples without regeneration.
 
 ### Rationale

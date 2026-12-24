@@ -18,7 +18,7 @@
 
 - Require a signed-in web session for lock, unlock and release. Refuse those actions when the session is absent or invalid.
 - Review the selected locked types and accepted evidence and QA before attempting release.
-- Recheck the displayed group and release gates in the same transaction, releasing all selected types or none.
+- Release the entire selection in one transaction only if the displayed group and every release gate pass recheck in that transaction.
 - Require each referenced type/version to be already released or included in the group.
 
 ### Rationale

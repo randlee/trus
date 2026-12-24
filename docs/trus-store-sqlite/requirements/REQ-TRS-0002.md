@@ -17,7 +17,7 @@
 **MUST statements:**
 
 - Use SQLite with one row per type and version label and proposed, locked and released states.
-- Allow edits or drop only while proposed and allow unlock only before release.
+- Allow edits or drop only while proposed and allow unlock only from locked back to proposed.
 - Record each group state transition, authenticated name and time atomically.
 - Guard released definitions, evidence and reviews against changes and duplicate release.
 
