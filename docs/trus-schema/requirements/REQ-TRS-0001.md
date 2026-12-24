@@ -17,8 +17,6 @@
 **MUST statements:**
 
 - Store each contract's language-neutral name, kind, Pydantic source, labeled JSON samples, C layout and applicable enum text in the project database.
-- Derive JSON Schema from the model on export.
-- Publish one 64-bit layout per type with fixed-width member types, size, alignment and offsets and with enum representation and value numbers.
 - Record emitted enum text, accepted alternatives and whether a parser accepts more alternatives.
 - Leave consumer parsing, production type generation, source-host workflows and unspecified input policy with the consumer.
 
@@ -30,5 +28,5 @@ Phase A implements the behavior traced to ANC-001, ANC-002, ANC-003, ANC-004, AN
 
 **Acceptance Criteria:**
 
-- [ ] Load representative enumerated and nested fixtures and check exported layout and derived schema against fixed expectations.
-- [ ] Verify an invalid fixture stays labeled invalid and an additional schema is derived without storing it.
+- [ ] Verify storage retains the language-neutral name, kind, model, sample text and labels, C layout and enum-text data for a fixed definition.
+- [ ] Verify emitted and alternate enum text and the unlisted-parser flag are present, and that the tool leaves consumer-only work outside its supported operations.

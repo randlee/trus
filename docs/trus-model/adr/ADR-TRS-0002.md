@@ -15,7 +15,7 @@
 
 ### Context
 
-Sources: REQ-TRS-0003, REQ-TRS-0005; ANC-005, ANC-015; scratch 4f00d08 and e294213.
+Sources: REQ-TRS-0003, REQ-TRS-0005 and REQ-TRS-0010; ANC-005, ANC-015; scratch 4f00d08 and e294213.
 
 ### Decision
 

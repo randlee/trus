@@ -15,7 +15,7 @@
 
 ### Context
 
-Sources: REQ-TRS-0002; ANC-011; scratch e4d94b0.
+Sources: REQ-TRS-0002 and REQ-TRS-0008; ANC-011; scratch e4d94b0.
 
 ### Decision
 

@@ -14,6 +14,8 @@ The [PRD](../../prds/trus-lock-on-interop-types.md) is the source for this propo
 
 ## Proposed wave split
 
+Waves 1 and 2 use normal review mode. This core is a new implementation with no reduction targets, so aggressive review would refuse an empty reduce list.
+
 - Wave 0 installed and verified the pinned sc-runtime scaffold with SQLite, MCP and web enabled.
 - Wave 1 proves the contract foundation with controlled fixtures. Separate work covers the SQLite version and candidate operations, Pydantic model execution and schema derivation, and data-defined rules and payload shapes. Shared items get explicit dependency edges.
 - Wave 2 delivers the usable core through the Rust CLI and Python wheel. Load the synthetic pilot types in trus. Exercise candidate edits, `drop`, release, exports and pin failures against one database. Gate release on sample labels and rules, and retain compatibility evidence for Rand's approval when older samples change.

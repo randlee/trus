@@ -4,7 +4,7 @@ Wave 2 makes the first ten definitions usable. Beads reuse Wave 1 interfaces and
 
 ## Application operations
 
-REQ-TRS-0003, REQ-TRS-0004 and REQ-TRS-0005, ADR-TRS-0001 and ADR-TRS-0002, ANC-005, ANC-008, ANC-010 and ANC-015. Owner `crates/service/`.
+REQ-TRS-0003, REQ-TRS-0004, REQ-TRS-0005, REQ-TRS-0007, REQ-TRS-0008, REQ-TRS-0009 and REQ-TRS-0010. ADR-TRS-0001 and ADR-TRS-0002. ANC-001, ANC-003, ANC-004, ANC-005, ANC-008, ANC-010, ANC-012 and ANC-015. Owner `crates/service/`.
 
 ```rust
 pub type TypeName = String;
@@ -70,7 +70,7 @@ External error codes match these stable names: `INPUT.INVALID`, `CONFIG.INVALID`
 
 ## CLI and wheel
 
-REQ-TRS-0003 and REQ-TRS-0005, ADR-TRS-0002, ANC-005, ANC-010 and ANC-015. CLI owns `crates/cli/`. Strut owns the wheel sprint: `crates/wheel/`, top-level Python packaging and wheel parity tests, plus Justfile for wheel tooling. Cargo.toml and Cargo.lock have a single active owner as work proceeds: service first, then CLI, then wheel, then cleanup. Each sprint leaves both files consistent before passing ownership forward.
+REQ-TRS-0003, REQ-TRS-0005 and REQ-TRS-0010, ADR-TRS-0002, ANC-005, ANC-010 and ANC-015. CLI owns `crates/cli/`. Strut owns the wheel sprint: `crates/wheel/`, top-level Python packaging and wheel parity tests, plus Justfile for wheel tooling. Cargo.toml and Cargo.lock have a single active owner as work proceeds: service first, then CLI, then wheel, then cleanup. Each sprint leaves both files consistent before passing ownership forward.
 
 ```text
 trus add <type> --definition <path>
@@ -92,7 +92,7 @@ CLI: adapt only the isolated interpreter launch and startup-error mapping from `
 
 ## Synthetic pilot
 
-REQ-TRS-0001 and REQ-TRS-0006, ANC-003, ANC-004 and ANC-013. Own `fixtures/pilot/`. Ship ten synthetic definitions and samples specified in the [pilot coverage map](intake.md#synthetic-pilot-coverage). Each data file identifies one type and its fixtures; a named manifest enumerates the input order. After the CLI and wheel are available, load the pilot through the CLI authoring path and confirm both labels. The pilot owns `fixtures/pilot/verify.py` and accepts explicit CLI and model-interpreter paths. Build and install the wheel and run this from the repository root:
+REQ-TRS-0001, REQ-TRS-0006 and REQ-TRS-0007, ANC-003, ANC-004 and ANC-013. Own `fixtures/pilot/`. Ship ten synthetic definitions and samples specified in the [pilot coverage map](intake.md#synthetic-pilot-coverage). Each data file identifies one type and its fixtures; a named manifest enumerates the input order. After the CLI and wheel are available, load the pilot through the CLI authoring path and confirm both labels. The pilot owns `fixtures/pilot/verify.py` and accepts explicit CLI and model-interpreter paths. Build and install the wheel and run this from the repository root:
 
 ```sh
 pilot_tmp="$(mktemp -d)"
@@ -106,5 +106,7 @@ uv pip install --python "$pilot_tmp/venv/bin/python" "$pilot_tmp"/dist/trus-*.wh
 The verifier passes that absolute interpreter path to the CLI for model-dependent operations. The verifier creates an isolated temporary project and database, runs the supported commands and checks expected results. The C form of the optional `scan_setup` member is an owner proposal: an explicit fixed-width `has_band: u8` followed by an inline `band` slot, with 0 requiring zero-filled slot bytes and 1 carrying the value. JSON omission maps to 0. The layout records the discriminator, value slot and padding. Keep the final representation pending Rand's decision. Published SQLite is the runtime contract source. The fixture recipe is used to establish the synthetic initial release and prove data-driven addition, with no code from private sources.
 
 ## Retire the scaffold sample
+
+REQ-TRS-0002, REQ-TRS-0005 and REQ-TRS-0010. ANC-010, ANC-011 and ANC-015.
 
 After the CLI, wheel and pilot checks pass, Strut owns the final sequential cleanup. Remove widget-only definitions, store migration, CLI/daemon operations, UI sample and generated Widget-only snapshots. Keep the runtime, web shell and MCP plumbing. Verify that the separate contract database from Wave 1 still contains only the PRD application tables and any migration bookkeeping. Remove widget references in config/default.json, README.md and the API types boundary along with the sample code. No released contract predates the cut. The cleanup sprint holds exclusive access to the affected integration paths while it runs. Validate `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`, `just build-cli`, `just build-daemon` and the table inventory of the resulting contract database.

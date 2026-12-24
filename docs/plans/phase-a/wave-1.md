@@ -4,7 +4,7 @@ Wave 1 proves storage and model behavior before publishing command interfaces. N
 
 ## Schema
 
-REQ-TRS-0001 and REQ-TRS-0002, ANC-003, ANC-004 and ANC-011. Own `crates/schema/`.
+REQ-TRS-0001, REQ-TRS-0002 and REQ-TRS-0007, ANC-003, ANC-004 and ANC-011. Own `crates/schema/`.
 
 ```rust
 pub struct ContractVersion {
@@ -52,7 +52,7 @@ Use these owned JSON shapes. Layout is a tagged object. Struct layout has `kind:
 
 ## SQLite
 
-REQ-TRS-0002 and ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-sqlite/` including migrations and store integration tests. Trestle also owns root Cargo.toml and Cargo.lock for this wave, including SHA-256 and Rust RFC 8785 dependencies. The schema sprint uses its existing serde dependencies.
+REQ-TRS-0002, REQ-TRS-0008 and ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-sqlite/` including migrations and store integration tests. Trestle also owns root Cargo.toml and Cargo.lock for this wave, including SHA-256 and Rust RFC 8785 dependencies. The schema sprint uses its existing serde dependencies.
 
 ```rust
 pub struct ContractStore { /* private SharedDb handle */ }
@@ -73,7 +73,7 @@ Start by cherry-picking adaptable test material from `e4d94b0f8ebbb9186dde5c01d8
 
 ## Python model
 
-REQ-TRS-0003 and ADR-TRS-0002, ANC-003, ANC-005 and ANC-015. Own `python/trus/model/` and its fixed fixtures, plus `python/model-requirements.txt`. Pin Python 3.11.16 and the runtime dependencies, including Pydantic 2.14.4, pydantic-core 2.50.5, rfc8785 0.1.4, annotated-types 0.8.0, typing-extensions 4.16.0 and typing-inspection 0.4.5. The wheel reuses the runtime versions. Lintel also owns `python/trus/model/__main__.py`, the private entry point that the CLI runs as `python -I -m trus.model` once the package is installed. Unit tests exercise its dispatcher in the model environment. Installed isolation and CLI-to-Python parity are checked in the wheel sprint.
+REQ-TRS-0003, REQ-TRS-0007 and ADR-TRS-0002, ANC-003, ANC-005 and ANC-015. Own `python/trus/model/` and its fixed fixtures, plus `python/model-requirements.txt`. Pin Python 3.11.16 and the runtime dependencies, including Pydantic 2.14.4, pydantic-core 2.50.5, rfc8785 0.1.4, annotated-types 0.8.0, typing-extensions 4.16.0 and typing-inspection 0.4.5. The wheel reuses the runtime versions. Lintel also owns `python/trus/model/__main__.py`, the private entry point that the CLI runs as `python -I -m trus.model` once the package is installed. Unit tests exercise its dispatcher in the model environment. Installed isolation and CLI-to-Python parity are checked in the wheel sprint.
 
 ```python
 class CheckResult(Enum):
