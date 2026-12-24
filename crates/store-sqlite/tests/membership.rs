@@ -7,7 +7,7 @@ mod tbls;
 #[tokio::test]
 async fn membership_matches_migrated_schema() {
     let root = tempfile::tempdir().expect("temporary SQLite directory");
-    let path = root.path().join("widgets.db");
+    let path = root.path().join("trus.db");
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("open migrated SQLite store");
@@ -36,18 +36,27 @@ async fn snapshot_is_location_independent() {
 #[tokio::test]
 async fn tbls_tables_and_columns_have_descriptions() {
     let root = tempfile::tempdir().expect("temporary directory");
-    let path = root.path().join("widgets.db");
+    let path = root.path().join("trus.db");
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("migrated store");
     let json = tbls::tbls_json("sqlite", &format!("sqlite://{}", path.display()));
     assert_eq!(tbls::description_errors(&json), Vec::<String>::new());
     let mut missing: serde_json::Value = serde_json::from_str(&json).expect("tbls JSON");
-    missing["tables"][0]["comment"] = serde_json::json!("");
-    missing["tables"][0]["columns"][0]["comment"] = serde_json::Value::Null;
+    let tables = missing["tables"].as_array_mut().expect("tables");
+    let contracts = tables
+        .iter_mut()
+        .find(|table| table["name"] == "contract_types")
+        .expect("contract_types table");
+    contracts["comment"] = serde_json::json!("");
+    let columns = contracts["columns"].as_array_mut().expect("columns");
+    columns
+        .iter_mut()
+        .find(|column| column["name"] == "name")
+        .expect("name")["comment"] = serde_json::Value::Null;
     assert_eq!(
         tbls::description_errors(&missing.to_string()),
-        ["table widgets", "column widgets.id"]
+        ["table contract_types", "column contract_types.name"]
     );
     drop(store);
 }
@@ -56,7 +65,7 @@ async fn tbls_tables_and_columns_have_descriptions() {
 async fn schema_check_fails_on_unblessed_migration() {
     use sqlx::Connection;
     let root = tempfile::tempdir().expect("temporary directory");
-    let path = root.path().join("widgets.db");
+    let path = root.path().join("trus.db");
     let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("migrated store");
@@ -71,8 +80,13 @@ async fn schema_check_fails_on_unblessed_migration() {
         migrations.join("0001_widgets.sql"),
     )
     .expect("original migration");
+    std::fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/migrations/0002_contracts.sql"),
+        migrations.join("0002_contracts.sql"),
+    )
+    .expect("contract migration");
     std::fs::write(
-        migrations.join("0002_planted.sql"),
+        migrations.join("0003_planted.sql"),
         "CREATE TABLE planted (id TEXT NOT NULL);\n",
     )
     .expect("planted migration");
@@ -103,7 +117,7 @@ fn disagreements_reports_planted_mismatch() {
         .map(String::from)
         .into_iter()
         .collect();
-    let correct = tbls::configured_membership();
+    let correct = Membership::try_new(vec!["widgets".into()], BTreeMap::new()).expect("membership");
     assert!(tbls::disagreements(&correct, "sqlite", &actual).is_empty());
     let incorrect =
         Membership::try_new(vec!["missing".into()], BTreeMap::new()).expect("membership");

@@ -1,41 +1,21 @@
 # trus
-A versioned, immutable contract for JSON and C interop types that every consuming library must pass.
 
-The runtime scaffold below uses sc-runtime v0.7.1 with SQLite, MCP and web enabled. Its Widget example verifies the scaffold while the trus contract core is planned.
+Trus records versioned JSON and C interop type definitions, review history, and release evidence. Definitions are addressed by exact name, version, and digest; released versions are immutable.
 
+## Run and verify
 
-## Verify the scaffold
+The daemon serves the web application, readiness endpoint, contract HTTP API, OpenAPI description, and MCP endpoint. Configure `approver_name` and the Argon2id `approver_password_hash` in the daemon configuration to enable web approval sessions. The default configuration leaves approval disabled.
 
-Run `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`,
-`just build-cli`, and `just build-daemon`. The parity test uses the
-executable named by `SC_UI_NODE`.
+Run `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`, `just build-cli`, and `just build-daemon`. The UI parity test uses the executable named by `SC_UI_NODE`.
 
-## Operations and API documentation
+## API and generated types
 
-Register each shared operation in `crates/daemon/src/ops.rs` and declare its
-dotted name and request type in `crates/api-types`. The HTTP path, MCP tool and
-CLI command derive their names from that constant. Change the operation's
-`Surfaces` to omit HTTP or MCP. Add HTTP-only or MCP-only extensions to the
-native router for that presentation.
-
-`just setup` generates the OpenAPI and enabled MCP tool snapshots.
-After changing a route, tool or schema, run `just api-bless` and commit the
-files in `api/`. Run `just api-check` to compare them with the current code.
-Set `POSTGRES_DATABASE_URL` or `MYSQL_DATABASE_URL` to run live
-response-schema tests for the corresponding layout.
+Contract routes are implemented in `crates/daemon/src/routes.rs` and the application boundary in `crates/api-types/src/contract.rs`. `trus add`, `trus export`, and the other contract CLI commands use those same request shapes. Refresh `api/openapi.json` and `api/mcp-tools.json` with `just api-bless`, then regenerate UI types with `npm --prefix ui run generate:types`.
 
 ## SQLite schema
 
-SQLite opens and migrates the application file using the SQL in
-`crates/store-sqlite/migrations/`. The migration connection closes before
-the shared SQLite writer opens that file. Widget operations and cron keep
-using the shared runtime database adapter.
+SQLite opens and migrates the application database using SQL in `crates/store-sqlite/migrations/`. Contract types, sign-offs, reports, and history use the same database as daemon readiness and the optional cron scheduler. Refresh the schema snapshot with `just schema-bless`; `just schema-check` compares it with the migrated database.
 
-Set `SC_TBLS` to the tbls executable when running the schema membership
-tests. They compare the live migrated schema with `crates/schema/membership.toml`.
+## Cargo packages
 
-## Cargo package names
-
-Cargo package names use `<project-name>-<crate-directory>`. For example,
-`cargo test -p widget-app-api-types` selects the package in
-`crates/api-types`. Use `api_types` in Rust imports.
+Cargo package names use `<project-name>-<crate-directory>`. For example, `cargo test -p trus-api-types` selects `crates/api-types`; Rust imports use `api_types`.

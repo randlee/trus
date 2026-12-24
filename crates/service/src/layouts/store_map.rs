@@ -51,33 +51,3 @@ fn store_query(err: schema::StoreError) -> OpError {
             "retryable": retryable,
         }))
 }
-
-fn text_row(row: schema::WidgetRow) -> Result<RowText, OpError> {
-    let id = WidgetId::parse(row.id.as_str()).map_err(|_| {
-        widget_error(
-            ErrorKind::Internal,
-            "STORE.QUERY",
-            "the stored id is not a widget id",
-            STORE_RECOVERY,
-        )
-    })?;
-    let name = WidgetName::try_from(row.name).map_err(|_| {
-        widget_error(
-            ErrorKind::Internal,
-            "STORE.QUERY",
-            "the stored name is longer than the widget name limit",
-            STORE_RECOVERY,
-        )
-    })?;
-    Ok(RowText { id, name })
-}
-
-#[cfg(test)]
-#[test]
-fn stored_blank_widget_name_can_be_read() {
-    let row = schema::WidgetRow {
-        id: schema::WidgetId::from_column("legacy"),
-        name: " ".to_owned(),
-    };
-    assert_eq!(text_row(row).expect("read legacy row").name.as_str(), " ");
-}

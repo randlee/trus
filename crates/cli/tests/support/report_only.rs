@@ -19,10 +19,12 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
         "--json".into(),
         "--endpoint".into(),
         endpoint.into(),
-        "widget".into(),
-        "get".into(),
-        "--id".into(),
-        "absent".into(),
+        "export".into(),
+        "Rust::Type".into(),
+        "--version".into(),
+        "0.10".into(),
+        "--digest".into(),
+        "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6".into(),
     ];
     let command = parse(&args).expect("parse");
     let Command::Op(command) = command else {
@@ -34,12 +36,9 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
         assert_eq!(flag, Some(endpoint));
         assert_eq!(
             path,
-            sc_command::op_path(api_types::WIDGET_GET.as_str()).unwrap()
+            "/trus/export?name=Rust::Type&version=0.10&digest=07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
         );
-        assert_eq!(
-            serde_json::to_value(body).expect("request"),
-            serde_json::json!({"id":"absent"})
-        );
+        assert!(body.is_null());
         assert!(json);
         Ok(Reply::Report(ExitCode::from(1), report))
     })
@@ -71,4 +70,186 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
             .and_then(|name| name.to_str())
             .is_some_and(|name| name == format!("{APP_NAME}-daemon"))
     );
+}
+
+fn contract_fixture() -> Value {
+    serde_json::from_str(include_str!("../../../../ui/test/contract-wire.json")).unwrap()
+}
+
+async fn submission(
+    args: &[String],
+    identity: Option<&str>,
+    team: Option<&str>,
+    expected_path: &str,
+    expected: &Value,
+) {
+    let Command::Op(op) = parse_with_identity(args, identity, team).unwrap() else {
+        panic!("expected operation");
+    };
+    let pin = contract_fixture()["show_response"]["data"]["pin"].clone();
+    let payload = if expected_path == "/trus/types" {
+        &pin
+    } else {
+        &expected["key"]
+    };
+    let (status, stdout) = execute_inner(op, async |_, path, body, flag| {
+        assert_eq!(path, expected_path);
+        assert_eq!(body, expected);
+        assert!(!flag);
+        Ok(Reply::Value(json!({"ok": true, "data": payload})))
+    })
+    .await
+    .unwrap();
+    assert_eq!(status, ExitCode::SUCCESS);
+    assert_eq!(stdout, payload.to_string());
+}
+
+#[tokio::test]
+async fn definition_outcomes_and_drop_keep_the_exact_request() {
+    let f = contract_fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("definition.json");
+    let args = ["add", "Rust::Type", "--definition", path.to_str().unwrap()].map(String::from);
+    let mut body = f["add_request"].clone();
+    for outcome in ["pass", "fail", "skip"] {
+        body["schema_match"]["outcome"] = json!(outcome);
+        std::fs::write(&path, body.to_string()).unwrap();
+        submission(&args, None, None, "/trus/types", &body).await;
+    }
+    for field in ["model_hash", "schema_hash"] {
+        let mut mismatched = body.clone();
+        mismatched["schema_match"][field] = json!("0".repeat(64));
+        std::fs::write(&path, mismatched.to_string()).unwrap();
+        assert_eq!(parse(&args).unwrap_err().code, CONTRACT_INPUT_INVALID);
+    }
+    std::fs::write(&path, "{").unwrap();
+    assert_eq!(parse(&args).unwrap_err().exit_code, 2);
+    let args = ["drop", "Rust::Type", "--version", "0.10"].map(String::from);
+    submission(&args, None, None, "/trus/types/drop", &f["drop_request"]).await;
+    for command in ["lock", "unlock", "release"] {
+        assert!(parse(&[command.into()]).is_err());
+    }
+}
+
+#[tokio::test]
+async fn signoffs_inject_identity_before_transport_and_reports_do_not_need_it() {
+    let f = contract_fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("submission.json");
+    for (flag, fixture, response_path) in [
+        ("--review", "first_review", "/trus/types/review"),
+        ("--evidence", "qa_request", "/trus/evidence"),
+        ("--evidence", "report_request", "/trus/evidence"),
+    ] {
+        let expected = f[fixture].clone();
+        let mut input = expected.clone();
+        let args = ["add", flag, path.to_str().unwrap()].map(String::from);
+        std::fs::write(&path, input.to_string()).unwrap();
+        if fixture == "report_request" {
+            submission(&args, None, None, response_path, &expected).await;
+            continue;
+        }
+        assert_eq!(
+            parse(&args).unwrap_err().cause,
+            "sign-off file must omit reviewer"
+        );
+        let reviewer = if fixture == "first_review" {
+            input.as_object_mut().unwrap().remove("reviewer")
+        } else {
+            input["evidence"]["data"]
+                .as_object_mut()
+                .unwrap()
+                .remove("reviewer")
+        };
+        let reviewer = reviewer.as_ref().and_then(Value::as_str).unwrap();
+        let (identity, team) = reviewer.split_once('@').unwrap();
+        std::fs::write(&path, input.to_string()).unwrap();
+        submission(&args, Some(identity), Some(team), response_path, &expected).await;
+        for invalid in [None, Some(""), Some("bad@part"), Some("é")] {
+            for (first, second, variable) in [
+                (invalid, Some(team), "ATM_IDENTITY"),
+                (Some(identity), invalid, "ATM_TEAM"),
+            ] {
+                let error = parse_with_identity(&args, first, second).unwrap_err();
+                assert_eq!(error.exit_code, 2);
+                assert!(error.cause.contains(variable));
+            }
+        }
+        let mut conflict = args.to_vec();
+        conflict.extend(["--definition".into(), path.to_str().unwrap().into()]);
+        assert_eq!(parse(&conflict).unwrap_err().code, CONTRACT_INPUT_INVALID);
+    }
+}
+
+#[tokio::test]
+async fn export_returns_exact_bytes_or_a_typed_error() {
+    let f = contract_fixture();
+    let digest = f["export_query"]["digest"].as_str().unwrap();
+    let args = [
+        "export",
+        "Rust::Type",
+        "--version",
+        "0.10",
+        "--digest",
+        digest,
+    ];
+    let exported = f["export_response"]["data"]["definition_json"]
+        .as_str()
+        .unwrap();
+    let preimage =
+        format!(r#"["trus-definition-v1",{{"name":"Rust::Type","version":"0.10"}},{exported}]"#);
+    assert_eq!(sha256_hex(preimage.as_bytes()), digest);
+
+    for (mode, response, status, text) in [
+        (None, &f["export_response"], 0, exported.to_owned()),
+        (
+            Some("--json"),
+            &f["export_response"],
+            0,
+            f["export_response"].to_string(),
+        ),
+        (
+            None,
+            &f["fault_response"],
+            1,
+            "PIN_MISMATCH: pin does not match".into(),
+        ),
+        (
+            None,
+            &f["legacy_input_fault"],
+            2,
+            "INPUT_INVALID: invalid input".into(),
+        ),
+        (
+            None,
+            &f["unknown_fault"],
+            1,
+            "UNAVAILABLE: unexpected daemon response".into(),
+        ),
+    ] {
+        let args: Vec<_> = args.into_iter().chain(mode).map(String::from).collect();
+        let Command::Op(op) = parse(&args).unwrap() else {
+            panic!("expected operation")
+        };
+        let (code, output) = execute_inner(op, async |_, path, body, json| {
+            assert_eq!(
+                path,
+                format!("/trus/export?name=Rust::Type&version=0.10&digest={digest}")
+            );
+            assert!(body.is_null());
+            assert_eq!(json, mode.is_some());
+            Ok(Reply::Value(response.clone()))
+        })
+        .await
+        .unwrap();
+        assert_eq!(code, ExitCode::from(status));
+        if mode.is_some() {
+            assert_eq!(
+                serde_json::from_str::<Value>(&output).unwrap(),
+                serde_json::from_str::<Value>(&text).unwrap()
+            );
+        } else {
+            assert_eq!(output, text);
+        }
+    }
 }

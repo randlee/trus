@@ -29,8 +29,8 @@ name = "sc-runtime"
 command = ["sc-lint", "lint", "sc-runtime", "--root", ".", "--config", "sc-lint.toml"]
 
 [tool.sc-lint.lint_profiles]
-full = ["fmt", "clippy", "sc-boundary", "sc-portability", "sc-runtime"]
-default = ["fmt", "clippy", "sc-boundary", "sc-portability", "sc-runtime"]
+full = ["fmt", "clippy", "sc-boundary", "sc-portability", "sc-runtime", "crate-line-limits"]
+default = ["fmt", "clippy", "sc-boundary", "sc-portability", "sc-runtime", "crate-line-limits"]
 
 [[tool.sc-lint.test]]
 name = "schema-stale"
@@ -49,3 +49,20 @@ command = ["npm", "--prefix", "ui", "run", "check:types"]
 [[tool.sc-lint.test]]
 name = "parity"
 command = ["cargo", "test", "-p", "trus-daemon", "--test", "parity"]
+
+# Remove this consumer check once the pinned released sc-lint enforces per-crate budgets and coverage.
+[[tool.sc-lint.lint]]
+name = "crate-line-limits"
+command = ["python3", "scripts/check_crate_line_limits.py"]
+
+[line_counts.exclusions]
+"crates/schema/src/contract_test_support.rs" = "test-only support for dependent crate tests"
+"crates/api-types/src/contract_test_support.rs" = "test-only support for dependent crate tests"
+
+[line_counts.crate_budgets]
+api-types = 185
+cli = 750
+daemon = 1570
+schema = 715
+service = 320
+store-sqlite = 875

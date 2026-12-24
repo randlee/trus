@@ -12,6 +12,10 @@ pub struct AppConfig {
     /// Reserved cron configuration for the scheduler integration.
     #[serde(default)]
     pub cron: serde_json::Value,
+    /// Optional web approver identity from operator configuration.
+    pub approver_name: Option<String>,
+    /// Argon2id PHC password hash from operator configuration.
+    pub approver_password_hash: Option<String>,
 }
 
 /// SQLite file this layout opens.

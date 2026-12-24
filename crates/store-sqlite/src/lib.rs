@@ -1,21 +1,19 @@
-//! SQLite widget store backed by the application's shared database.
+//! SQLite contract store backed by the application's shared database.
 
 use sc_runtime_db_sqlite::{
     SharedDb, SharedReadPoolConfig, SqliteObservability, SqliteObservabilityEvent,
 };
+use sc_storage::StorageError;
 #[cfg(test)]
 use sc_storage::StorageErrorKind;
-use sc_storage::{
-    Dir, Filter, Query, Reader, StorageError, StorageValue, Transactional, Tx, Writer,
-};
-use schema::{EngineStore, RowRecord, StoreTarget, TableName, check_read_limit, check_write_limit};
+use schema::StoreTarget;
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 #[cfg(test)]
 use std::path::PathBuf;
 use std::sync::Arc;
 
 #[doc(inline)]
-pub use schema::{OpenConfig, StoreCode, StoreError, WidgetId, WidgetRow};
+pub use schema::{OpenConfig, StoreCode, StoreError};
 
 #[derive(Debug, Clone)]
 pub struct Store {
@@ -32,61 +30,20 @@ impl SqliteObservability for LogSqlite {
     }
 }
 
-impl EngineStore for Store {
-    fn open(
-        cfg: &OpenConfig,
-    ) -> impl std::future::Future<Output = Result<Self, StoreError>> + Send {
-        Self::connect(cfg)
-    }
-    async fn read_rows(&self, table: &TableName) -> Result<Vec<RowRecord>, StoreError> {
-        table.require_widgets()?;
-        self.read_widget_rows().await
-    }
-    async fn write_rows(&self, table: &TableName, rows: &[RowRecord]) -> Result<(), StoreError> {
-        table.require_widgets()?;
-        check_write_limit(rows)?;
-        self.write_widget_rows(rows).await
-    }
-}
-
-/// Opens the application SQLite database and applies its widget schema.
+/// Opens the application SQLite database and applies its migrations.
 pub async fn open(config: &OpenConfig) -> Result<Store, StoreError> {
     Store::connect(config).await
 }
-/// Inserts a widget with a new identifier.
-pub async fn insert_widget(store: &Store, name: &str) -> Result<WidgetRow, StoreError> {
-    let row = WidgetRow {
-        id: WidgetId::from_column(uuid::Uuid::new_v4().simple().to_string()),
-        name: name.to_owned(),
-    };
-    Writer::<WidgetRow>::insert(&store.db, &row)
-        .await
-        .map_err(StoreError::from)?;
-    Ok(row)
-}
-
-/// Reads a widget by identifier.
-pub async fn get_widget(
-    store: &Store,
-    id: impl AsRef<str>,
-) -> Result<Option<WidgetRow>, StoreError> {
-    Reader::<WidgetRow>::get(&store.db, &[StorageValue::Text(id.as_ref().to_owned())])
-        .await
-        .map_err(StoreError::from)
-}
-
-/// Deletes a widget by identifier.
-pub async fn delete_widget(store: &Store, id: &str) -> Result<bool, StoreError> {
-    Writer::<WidgetRow>::delete(&store.db, &[StorageValue::Text(id.to_owned())])
-        .await
-        .map_err(StoreError::from)
-}
-
-/// Checks that the widget table can be queried.
+/// Checks that the contract table is readable.
 pub async fn probe(store: &Store) -> Result<(), StoreError> {
-    Reader::<WidgetRow>::count(&store.db, &Filter::all())
+    store
+        .db
+        .read_snapshot_async(std::time::Duration::from_secs(1), |snapshot| {
+            snapshot
+                .query("SELECT 1 FROM contract_types LIMIT 1", &[])
+                .map(|_| ())
+        })
         .await
-        .map(|_| ())
         .map_err(StoreError::from)
 }
 
@@ -146,51 +103,6 @@ impl Store {
             path: path.clone(),
         })
     }
-    async fn read_widget_rows(&self) -> Result<Vec<RowRecord>, StoreError> {
-        let query = Query::new(Filter::all())
-            .order("id", Dir::Asc)
-            .limit(u64::try_from(schema::MAX_PAIRING_ROWS + 1).expect("pairing limit fits u64"));
-        let rows = Reader::<WidgetRow>::select(&self.db, &query)
-            .await
-            .map_err(StoreError::from)?;
-        check_read_limit(&TableName::widgets(), rows.len())?;
-        rows.into_iter()
-            .map(|row| schema::widget_record_from_columns(row.id.to_string(), row.name))
-            .collect()
-    }
-    async fn write_widget_rows(&self, rows: &[RowRecord]) -> Result<(), StoreError> {
-        let widgets = rows
-            .iter()
-            .map(|row| {
-                if row.table != TableName::widgets() {
-                    return Err(StoreError::new(
-                        StoreCode::Query,
-                        "row table does not match the destination table",
-                    ));
-                }
-                schema::widget_from_payload(&row.payload)
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        self.db
-            .transaction(|tx| {
-                let widgets = widgets.clone();
-                Box::pin(async move {
-                    for widget in &widgets {
-                        tx.upsert(widget).await?;
-                    }
-                    Ok(())
-                })
-            })
-            .await
-            .map_err(StoreError::from)
-    }
-    #[cfg(test)]
-    async fn count_widgets(&self) -> Result<i64, StoreError> {
-        Reader::<WidgetRow>::count(&self.db, &sc_storage::Filter::all())
-            .await
-            .map(|n| n as i64)
-            .map_err(StoreError::from)
-    }
     #[cfg(test)]
     async fn journal_mode(&self) -> Result<String, StoreError> {
         let db = rusqlite::Connection::open(&self.path)
@@ -202,17 +114,10 @@ impl Store {
 
 #[cfg(test)]
 mod tests {
-    mod contract {
-        include!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../schema/tests/support/engine_store_contract.rs"
-        ));
-    }
     use super::*;
-    use schema::MAX_PAIRING_ROWS;
 
     fn db_url(dir: &std::path::Path) -> String {
-        dir.join("widgets.db").to_string_lossy().into_owned()
+        dir.join("trus.db").to_string_lossy().into_owned()
     }
 
     async fn empty() -> (tempfile::TempDir, Store) {
@@ -224,100 +129,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn engine_store_contract() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        contract::run::<Store>(&OpenConfig::sqlite(db_url(dir.path()))).await;
-    }
-
-    #[tokio::test]
-    async fn delete_widget_removes_only_the_requested_row_and_is_idempotent() {
-        let (_dir, store) = empty().await;
-        let first = insert_widget(&store, "first").await.expect("first");
-        let second = insert_widget(&store, "second").await.expect("second");
-        assert!(
-            delete_widget(&store, first.id.as_str())
-                .await
-                .expect("delete")
-        );
-        assert!(
-            get_widget(&store, first.id.as_str())
-                .await
-                .expect("get")
-                .is_none()
-        );
-        assert!(
-            get_widget(&store, second.id.as_str())
-                .await
-                .expect("get")
-                .is_some()
-        );
-        assert!(
-            !delete_widget(&store, first.id.as_str())
-                .await
-                .expect("delete again")
-        );
-    }
-
-    #[tokio::test]
     async fn empty_database_migrates_and_uses_wal() {
         let (_dir, store) = empty().await;
         let mode = store.journal_mode().await.expect("journal");
         assert_eq!(mode, "wal");
-        assert_eq!(store.count_widgets().await.expect("count"), 0);
-    }
-
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn concurrent_inserts_do_not_lock() {
-        let (_dir, store) = empty().await;
-        let start = Arc::new(tokio::sync::Barrier::new(101));
-        let mut tasks = tokio::task::JoinSet::new();
-        for index in 0..100 {
-            let store = store.clone();
-            let start = Arc::clone(&start);
-            tasks.spawn(async move {
-                start.wait().await;
-                insert_widget(&store, &format!("widget-{index}")).await
-            });
-        }
-        start.wait().await;
-        while let Some(result) = tasks.join_next().await {
-            assert!(!result.expect("task").expect("insert").id.is_empty());
-        }
-        assert_eq!(store.count_widgets().await.expect("count"), 100);
-    }
-
-    #[tokio::test]
-    async fn read_widget_rows_accepts_the_limit_and_rejects_one_more() {
-        let (_dir, store) = empty().await;
-        let mut connection = rusqlite::Connection::open(&store.path).expect("seed connection");
-        let transaction = connection.transaction().expect("seed transaction");
-        for id in 0..MAX_PAIRING_ROWS {
-            transaction
-                .execute(
-                    "INSERT INTO widgets (id, name) VALUES (?1, ?2)",
-                    rusqlite::params![format!("widget-{id:05}"), "bounded"],
-                )
-                .expect("seed row");
-        }
-        transaction.commit().expect("commit seed rows");
-
-        let rows = store
-            .read_rows(&TableName::widgets())
-            .await
-            .expect("exact limit");
-        assert_eq!(rows.len(), MAX_PAIRING_ROWS);
-
+        let connection = rusqlite::Connection::open(&store.path).expect("probe test database");
         connection
-            .execute(
-                "INSERT INTO widgets (id, name) VALUES (?1, ?2)",
-                rusqlite::params!["widget-overflow", "bounded"],
-            )
-            .expect("seed overflow row");
-        let error = store
-            .read_rows(&TableName::widgets())
+            .execute("DROP TABLE widgets", [])
+            .expect("remove the legacy table");
+        probe(&store)
             .await
-            .expect_err("limit plus one");
-        assert_eq!(error.code, StoreCode::Query);
+            .expect("read contract table without legacy table");
     }
 
     #[test]
@@ -343,7 +165,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let blocker = dir.path().join("not-a-directory");
         std::fs::write(&blocker, b"x").expect("blocker");
-        let path = blocker.join("widgets.db");
+        let path = blocker.join("trus.db");
         let cause = SharedDb::new(&path, Arc::new(LogSqlite), SharedReadPoolConfig::default())
             .expect_err("producer rejects blocked parent");
         assert_eq!(cause.kind(), StorageErrorKind::Other);
@@ -357,3 +179,5 @@ mod tests {
         assert!(!err.code.is_retryable());
     }
 }
+
+mod contract;

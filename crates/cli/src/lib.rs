@@ -6,19 +6,23 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use api_types::{CreateWidget, GetWidget};
-#[cfg(feature = "general-db")]
-use api_types::{DeleteRow, DeleteWidget};
+use api_types::contract::{
+    AddRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview, Pin, TrusResponse,
+    TypeKey, sha256_hex, valid_signer_part, validate_key,
+};
 use clap::{CommandFactory, Parser, Subcommand};
 use sc_command::{Envelope, ErrorKind, OpError};
 use sc_transport::{Client, Endpoint, TransportConfig, TransportError};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Generated application name. cargo-generate fills this from `--name`.
 pub const APP_NAME: &str = "trus";
 
 /// Stable code for argv that does not match a command.
 pub const CODE_USAGE: &str = "CLI.USAGE";
+
+const CONTRACT_INPUT_INVALID: &str = "INPUT_INVALID";
+const EXPORT_PATH: &str = "/trus/export";
 
 /// Stable code when `daemon start` cannot exec the sibling daemon binary.
 pub const CODE_DAEMON_EXEC: &str = "DAEMON.EXEC_FAILED";
@@ -83,6 +87,26 @@ impl ParseError {
             .then(|| Envelope::failure(api_types::input_error(&self.cause)))
     }
 
+    /// Render a type-release input fault, if this is one.
+    pub fn contract_report(&self, json: bool) -> Option<String> {
+        (self.code == CONTRACT_INPUT_INVALID).then(|| {
+            fault_text(
+                Fault {
+                    code: ErrorCode::InputInvalid,
+                    message: self.cause.clone(),
+                },
+                json,
+            )
+        })
+    }
+
+    fn contract_input(cause: impl Into<String>) -> Self {
+        Self {
+            code: CONTRACT_INPUT_INVALID,
+            ..Self::usage(cause)
+        }
+    }
+
     fn usage(cause: impl Into<String>) -> Self {
         Self {
             code: CODE_USAGE,
@@ -144,23 +168,35 @@ struct CliArgs {
 
 #[derive(Subcommand, Debug)]
 enum CliCommand {
+    /// Submit a definition, first review, or evidence file.
+    Add {
+        #[arg(requires = "definition", conflicts_with_all = ["review", "evidence"])]
+        name: Option<String>,
+        #[arg(long, requires = "name", conflicts_with_all = ["review", "evidence"])]
+        definition: Option<PathBuf>,
+        #[arg(long, conflicts_with = "evidence")]
+        review: Option<PathBuf>,
+        #[arg(long)]
+        evidence: Option<PathBuf>,
+    },
+    /// Drop an unlocked type version.
+    Drop {
+        name: String,
+        #[arg(long)]
+        version: String,
+    },
+    /// Export the canonical bytes of a pinned type version.
+    Export {
+        name: String,
+        #[arg(long)]
+        version: String,
+        #[arg(long)]
+        digest: String,
+    },
     /// Daemon process commands.
     Daemon {
         #[command(subcommand)]
         action: DaemonAction,
-    },
-    /// Widget commands.
-    #[command(name = word(api_types::WIDGET_CREATE, true))]
-    Widget {
-        #[command(subcommand)]
-        action: WidgetAction,
-    },
-    /// General database commands. Absent when the feature is off.
-    #[cfg(feature = "general-db")]
-    #[command(name = word(api_types::DELETE_ROW, true))]
-    Delete {
-        #[command(subcommand)]
-        action: DeleteAction,
     },
     /// Cron schedule commands.
     #[cfg(feature = "cron")]
@@ -175,28 +211,6 @@ enum CliCommand {
 enum DaemonAction {
     /// Replace this process with the daemon binary.
     Start,
-}
-
-#[derive(Subcommand, Debug)]
-enum WidgetAction {
-    /// Create one widget.
-    #[command(name = word(api_types::WIDGET_CREATE, false))]
-    Create(CreateWidget),
-    /// Get one widget by id.
-    #[command(name = word(api_types::WIDGET_GET, false))]
-    Get(GetWidget),
-    /// Delete one widget.
-    #[cfg(feature = "general-db")]
-    #[command(name = word(api_types::WIDGET_DELETE, false))]
-    Delete(DeleteWidget),
-}
-
-#[cfg(feature = "general-db")]
-#[derive(Subcommand, Debug)]
-enum DeleteAction {
-    /// Delete one row by table and id.
-    #[command(name = word(api_types::DELETE_ROW, false))]
-    Row(DeleteRow),
 }
 
 #[cfg(feature = "cron")]
@@ -222,6 +236,7 @@ enum CronAction {
     Trigger(api_types::CronId),
 }
 
+#[cfg(feature = "cron")]
 fn word(name: sc_command::OpName, group: bool) -> &'static str {
     let name = name.as_str();
     name.split_once('.')
@@ -248,50 +263,242 @@ struct CliConfig {
 /// Returns [`ParseError`] with code [`CODE_USAGE`] when the arguments do not
 /// match a command.
 pub fn parse(args: &[String]) -> Result<Command, ParseError> {
+    parse_with_identity(args, None, None)
+}
+
+/// Parse arguments with the two supplied reviewer identity parts.
+pub fn parse_with_identity(
+    args: &[String],
+    identity: Option<&str>,
+    team: Option<&str>,
+) -> Result<Command, ParseError> {
     let parsed =
         CliArgs::try_parse_from(std::iter::once(APP_NAME.to_owned()).chain(args.iter().cloned()))
-            .map_err(ParseError::from_clap)?;
-    let (op, body) = match parsed.command {
+            .map_err(|error| {
+            let mut error = ParseError::from_clap(error);
+            let mut args = args.iter();
+            let command = loop {
+                match args.next().map(String::as_str) {
+                    Some("--endpoint") => {
+                        args.next();
+                    }
+                    Some(flag) if flag.starts_with('-') => {}
+                    command => break command,
+                }
+            };
+            if error.help.is_none() && matches!(command, Some("add" | "drop" | "export")) {
+                error.code = CONTRACT_INPUT_INVALID;
+            }
+            error
+        })?;
+    let local_op = |path: String, body: Value| {
+        Ok(Command::Op(Operation {
+            path,
+            body,
+            endpoint: parsed.endpoint,
+            json: parsed.json,
+        }))
+    };
+    match parsed.command {
+        CliCommand::Add {
+            name,
+            definition,
+            review,
+            evidence,
+        } => {
+            let (path, body) = contract_add(name, definition, review, evidence, identity, team)?;
+            local_op(path.into(), body)
+        }
+        CliCommand::Drop { name, version } => {
+            let key = TypeKey { name, version };
+            validate_key(&key).map_err(|fault| ParseError::contract_input(fault.message))?;
+            local_op("/trus/types/drop".into(), json!(key))
+        }
+        CliCommand::Export {
+            name,
+            version,
+            digest,
+        } => {
+            let pin = Pin {
+                key: TypeKey { name, version },
+                digest,
+            };
+            validate_pin(&pin)?;
+            local_op(
+                format!(
+                    "{EXPORT_PATH}?name={}&version={}&digest={}",
+                    pin.key.name, pin.key.version, pin.digest
+                ),
+                Value::Null,
+            )
+        }
         CliCommand::Daemon {
             action: DaemonAction::Start,
-        } => {
-            return Ok(Command::DaemonStart { json: parsed.json });
-        }
-        CliCommand::Widget { action } => match action {
-            WidgetAction::Create(request) => {
-                (api_types::WIDGET_CREATE, serde_json::to_value(request))
-            }
-            WidgetAction::Get(request) => (api_types::WIDGET_GET, serde_json::to_value(request)),
-            #[cfg(feature = "general-db")]
-            WidgetAction::Delete(request) => {
-                (api_types::WIDGET_DELETE, serde_json::to_value(request))
-            }
-        },
-        #[cfg(feature = "general-db")]
-        CliCommand::Delete {
-            action: DeleteAction::Row(request),
-        } => (api_types::DELETE_ROW, serde_json::to_value(request)),
+        } => Ok(Command::DaemonStart { json: parsed.json }),
         #[cfg(feature = "cron")]
-        CliCommand::Cron { action } => match action {
-            CronAction::Add(request) => (api_types::CRON_ADD, serde_json::to_value(request)),
-            CronAction::List(request) => (api_types::CRON_LIST, serde_json::to_value(request)),
-            CronAction::Remove(request) => (api_types::CRON_REMOVE, serde_json::to_value(request)),
-            CronAction::Enable(request) => (api_types::CRON_ENABLE, serde_json::to_value(request)),
-            CronAction::Disable(request) => {
-                (api_types::CRON_DISABLE, serde_json::to_value(request))
+        CliCommand::Cron { action } => {
+            let (op, body) = match action {
+                CronAction::Add(request) => (api_types::CRON_ADD, serde_json::to_value(request)),
+                CronAction::List(request) => (api_types::CRON_LIST, serde_json::to_value(request)),
+                CronAction::Remove(request) => {
+                    (api_types::CRON_REMOVE, serde_json::to_value(request))
+                }
+                CronAction::Enable(request) => {
+                    (api_types::CRON_ENABLE, serde_json::to_value(request))
+                }
+                CronAction::Disable(request) => {
+                    (api_types::CRON_DISABLE, serde_json::to_value(request))
+                }
+                CronAction::Trigger(request) => {
+                    (api_types::CRON_TRIGGER, serde_json::to_value(request))
+                }
+            };
+            local_op(
+                sc_command::op_path(op.as_str())
+                    .ok_or_else(|| ParseError::usage("invalid operation name"))?,
+                body.map_err(|error| ParseError::usage(error.to_string()))?,
+            )
+        }
+    }
+}
+
+fn validate_pin(pin: &Pin) -> Result<(), ParseError> {
+    validate_key(&pin.key).map_err(|fault| ParseError::contract_input(fault.message))?;
+    let digest = pin.digest.as_bytes();
+    if digest.len() != 64
+        || !digest
+            .iter()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    {
+        return Err(ParseError::contract_input(
+            "digest must be 64 lowercase hexadecimal digits",
+        ));
+    }
+    Ok(())
+}
+
+fn read_submission<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, ParseError> {
+    let bytes = std::fs::read(path)
+        .map_err(|error| ParseError::contract_input(format!("{}: {error}", path.display())))?;
+    serde_json::from_slice(&bytes)
+        .map_err(|error| ParseError::contract_input(format!("{}: {error}", path.display())))
+}
+
+fn with_reviewer(
+    mut fields: Value,
+    identity: Option<&str>,
+    team: Option<&str>,
+) -> Result<Value, ParseError> {
+    let object = fields
+        .as_object_mut()
+        .ok_or_else(|| ParseError::contract_input("sign-off must be a JSON object"))?;
+    if object.contains_key("reviewer") {
+        return Err(ParseError::contract_input(
+            "sign-off file must omit reviewer",
+        ));
+    }
+    let identity = identity
+        .filter(|part| valid_signer_part(part))
+        .ok_or_else(|| ParseError::contract_input("set a valid ATM_IDENTITY"))?;
+    let team = team
+        .filter(|part| valid_signer_part(part))
+        .ok_or_else(|| ParseError::contract_input("set a valid ATM_TEAM"))?;
+    object.insert("reviewer".into(), json!(format!("{identity}@{team}")));
+    Ok(fields)
+}
+
+fn contract_add(
+    name: Option<String>,
+    definition: Option<PathBuf>,
+    review: Option<PathBuf>,
+    evidence: Option<PathBuf>,
+    identity: Option<&str>,
+    team: Option<&str>,
+) -> Result<(&'static str, Value), ParseError> {
+    if let (Some(name), Some(path)) = (name, definition) {
+        let add: AddRequest = read_submission(&path)?;
+        validate_key(&add.key).map_err(|fault| ParseError::contract_input(fault.message))?;
+        if add.key.name != name {
+            return Err(ParseError::contract_input(
+                "type name must match the definition key",
+            ));
+        }
+        if sha256_hex(add.definition.model.as_bytes()) != add.schema_match.model_hash
+            || sha256_hex(add.definition.schema.as_bytes()) != add.schema_match.schema_hash
+        {
+            return Err(ParseError::contract_input(
+                "schema match must bind the exact model and schema hashes",
+            ));
+        }
+        return Ok(("/trus/types", json!(add)));
+    }
+    if let Some(path) = review {
+        let input = with_reviewer(read_submission(&path)?, identity, team)?;
+        let review: FirstReview = serde_json::from_value(input)
+            .map_err(|error| ParseError::contract_input(error.to_string()))?;
+        validate_pin(&review.pin)?;
+        return Ok(("/trus/types/review", json!(review)));
+    }
+    if let Some(path) = evidence {
+        let mut input: Value = read_submission(&path)?;
+        if input["evidence"]["kind"] == "qa" {
+            let data = &mut input["evidence"]["data"];
+            *data = with_reviewer(data.take(), identity, team)?;
+        }
+        let evidence: EvidenceRequest = serde_json::from_value(input)
+            .map_err(|error| ParseError::contract_input(error.to_string()))?;
+        validate_pin(&evidence.pin)?;
+        return Ok(("/trus/evidence", json!(evidence)));
+    }
+    Err(ParseError::contract_input(
+        "provide one definition, review, or evidence submission",
+    ))
+}
+
+fn fault_text(fault: Fault, json: bool) -> String {
+    if json {
+        return serde_json::to_string(&TrusResponse::<Value>::Error(fault)).unwrap_or_default();
+    }
+    let code = serde_json::to_string(&fault.code).unwrap_or_default();
+    format!("{}: {}", code.trim_matches('"'), fault.message)
+}
+
+fn unavailable() -> Fault {
+    Fault {
+        code: ErrorCode::Unavailable,
+        message: "unexpected daemon response".into(),
+    }
+}
+
+fn contract_reply(path: &str, mut body: Value, json: bool) -> (ExitCode, String) {
+    if body["ok"] == false && body["error"]["code"] == "INPUT.INVALID" {
+        body["error"]["code"] = json!("INPUT_INVALID");
+    }
+    let fault = match serde_json::from_value::<TrusResponse<Value>>(body) {
+        Ok(TrusResponse::Ok(data)) => {
+            if path.starts_with(EXPORT_PATH) {
+                let Ok(document) = serde_json::from_value::<ExportDocument>(data.clone()) else {
+                    return (ExitCode::from(1), fault_text(unavailable(), json));
+                };
+                if !json {
+                    return (ExitCode::SUCCESS, document.definition_json);
+                }
             }
-            CronAction::Trigger(request) => {
-                (api_types::CRON_TRIGGER, serde_json::to_value(request))
-            }
-        },
+            let body = if json {
+                serde_json::to_string(&TrusResponse::Ok(data)).unwrap_or_default()
+            } else {
+                data.to_string()
+            };
+            return (ExitCode::SUCCESS, body);
+        }
+        Ok(TrusResponse::Error(fault)) => fault,
+        Err(_) => unavailable(),
     };
-    Ok(Command::Op(Operation {
-        path: sc_command::op_path(op.as_str())
-            .ok_or_else(|| ParseError::usage("invalid operation name"))?,
-        body: body.map_err(|error| ParseError::usage(error.to_string()))?,
-        endpoint: parsed.endpoint,
-        json: parsed.json,
-    }))
+    let code = match fault.code {
+        ErrorCode::InputInvalid => 2,
+        _ => 1,
+    };
+    (ExitCode::from(code), fault_text(fault, json))
 }
 
 /// Maps one transport failure into the CLI envelope error.
@@ -318,16 +525,22 @@ pub fn map_transport(error: &TransportError) -> OpError {
 /// The returned status is non-zero when the command fails. The string is the
 /// JSON envelope when `--json` is set.
 pub async fn execute(operation: Operation) -> (ExitCode, String) {
-    execute_inner(operation, post_widget)
+    execute_inner(operation, post_request)
         .await
         .unwrap_or_else(|error| (ExitCode::from(1), config_error(&error)))
 }
 
 /// Runs a report-only command, printing configuration failures to stderr.
 pub async fn run(operation: Operation) -> ExitCode {
-    match execute_inner(operation, post_widget).await {
+    let contract = operation.path.starts_with("/trus/");
+    let exact_export = operation.path.starts_with(EXPORT_PATH) && !operation.json;
+    match execute_inner(operation, post_request).await {
         Ok((code, text)) => {
-            if !text.is_empty() {
+            if contract && code != ExitCode::SUCCESS {
+                eprintln!("{text}");
+            } else if exact_export {
+                print!("{text}");
+            } else if !text.is_empty() {
                 println!("{text}");
             }
             code
@@ -353,6 +566,7 @@ async fn execute_inner(
     post: impl AsyncFnOnce(Option<&str>, &str, &Value, bool) -> Result<Reply, sc_config::ConfigError>,
 ) -> Result<(ExitCode, String), sc_config::ConfigError> {
     match post(endpoint.as_deref(), &path, &body, json).await? {
+        Reply::Value(value) if path.starts_with("/trus/") => Ok(contract_reply(&path, value, json)),
         Reply::Value(value) => {
             let failed = value.get("ok").and_then(Value::as_bool) != Some(true);
             let text = if json {
@@ -533,7 +747,7 @@ enum Reply {
     Report(ExitCode, String),
 }
 
-async fn post_widget(
+async fn post_request(
     endpoint_flag: Option<&str>,
     path: &str,
     body: &Value,
@@ -542,16 +756,26 @@ async fn post_widget(
     let result = async {
         let endpoint = resolve(endpoint_flag)?;
         let client = Client::new(endpoint)?.with_header("x-request-id", &correlation_id())?;
-        client
-            .post(path, body)
-            .await
-            .map_err(RequestError::Transport)
+        let reply = if path.starts_with(EXPORT_PATH) {
+            client.get(path).await
+        } else {
+            client.post(path, body).await
+        };
+        reply.map_err(RequestError::Transport)
     }
     .await;
     match result {
         Ok(value) => Ok(Reply::Value(value)),
+        Err(RequestError::Transport(TransportError::ResponseDecode { .. }))
+            if path.starts_with("/trus/") =>
+        {
+            Ok(Reply::Report(
+                ExitCode::from(1),
+                fault_text(unavailable(), json),
+            ))
+        }
         Err(RequestError::Transport(error)) => {
-            let (code, text) = transport_report(&error, json);
+            let (code, text) = transport_report(&error, json && !path.starts_with("/trus/"));
             Ok(Reply::Report(code, text))
         }
         Err(RequestError::Config(error)) => Err(error),
@@ -612,6 +836,18 @@ mod tests {
     }
 
     #[test]
+    fn contract_reply_keeps_unknown_data_fields() {
+        let body = serde_json::json!({
+            "ok": true,
+            "data": {"key": {"name": "Rust::Type", "version": "0.10"}, "extra": {"kept": true}}
+        });
+        let (code, text) = contract_reply("/trus/types", body, true);
+        assert_eq!(code, ExitCode::SUCCESS);
+        let printed: Value = serde_json::from_str(&text).expect("reply JSON");
+        assert_eq!(printed["data"]["extra"]["kept"], true);
+    }
+
+    #[test]
     fn daemon_start_records_json() {
         let plain = parse(&["daemon".into(), "start".into()]).expect("parse");
         assert_eq!(plain, Command::DaemonStart { json: false });
@@ -658,28 +894,6 @@ mod tests {
         assert!(error.cause.contains("is missing"));
     }
 
-    #[cfg(not(feature = "general-db"))]
-    #[test]
-    fn general_db_off_omits_delete_commands() {
-        let row = parse(&[
-            "delete".into(),
-            "row".into(),
-            "widgets".into(),
-            "widget-1".into(),
-        ]);
-        assert!(row.is_err(), "delete row is registered with general-db off");
-        let widget = parse(&[
-            "widget".into(),
-            "delete".into(),
-            "--id".into(),
-            "widget-1".into(),
-        ]);
-        assert!(
-            widget.is_err(),
-            "widget delete is registered with general-db off"
-        );
-    }
-
     #[test]
     fn exec_io_error_names_the_path() {
         let path = PathBuf::from("missing-daemon");
@@ -697,44 +911,20 @@ mod operation_tests {
     use super::*;
 
     #[test]
-    fn every_name_constant_has_a_command() {
-        let command = command();
-        let names = [
-            api_types::WIDGET_CREATE,
-            api_types::WIDGET_GET,
-            #[cfg(feature = "general-db")]
-            api_types::WIDGET_DELETE,
-            #[cfg(feature = "general-db")]
-            api_types::DELETE_ROW,
-            #[cfg(feature = "cron")]
-            api_types::CRON_ADD,
-            #[cfg(feature = "cron")]
-            api_types::CRON_LIST,
-            #[cfg(feature = "cron")]
-            api_types::CRON_REMOVE,
-            #[cfg(feature = "cron")]
-            api_types::CRON_ENABLE,
-            #[cfg(feature = "cron")]
-            api_types::CRON_DISABLE,
-            #[cfg(feature = "cron")]
-            api_types::CRON_TRIGGER,
-        ];
-        let actual: std::collections::BTreeSet<_> = command
+    fn scaffold_widget_operations_are_absent_and_contract_commands_are_present() {
+        let command = CliArgs::command();
+        let names: Vec<_> = command
             .get_subcommands()
-            .filter(|group| group.get_name() != "daemon")
-            .flat_map(|group| {
-                group
-                    .get_subcommands()
-                    .map(move |leaf| format!("{}.{}", group.get_name(), leaf.get_name()))
-            })
+            .map(|item| item.get_name())
             .collect();
-        assert_eq!(
-            actual,
-            names
-                .map(|name| name.as_str().to_owned())
-                .into_iter()
-                .collect()
+        assert!(
+            !names
+                .iter()
+                .any(|name| name.contains("widget") || *name == "delete")
         );
+        assert!(names.contains(&"add"));
+        assert!(names.contains(&"drop"));
+        assert!(names.contains(&"export"));
     }
 
     #[cfg(feature = "cron")]
@@ -766,51 +956,5 @@ mod operation_tests {
             serde_json::json!({"secs": 60, "nanos": 0})
         );
         assert_eq!(body["input"], serde_json::json!({}));
-    }
-
-    #[test]
-    fn help_openapi_mcp_descriptions_equal() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../api");
-        let openapi: Value = serde_json::from_slice(
-            &std::fs::read(root.join("openapi.json")).expect("run just api-bless"),
-        )
-        .expect("OpenAPI");
-        let command = command();
-        let group = command
-            .find_subcommand(word(api_types::WIDGET_CREATE, true))
-            .expect("group");
-        let create = group
-            .find_subcommand(word(api_types::WIDGET_CREATE, false))
-            .expect("create");
-        let name = create
-            .get_arguments()
-            .find(|arg| arg.get_long() == Some("name"))
-            .expect("name flag");
-        let help = name
-            .get_long_help()
-            .or_else(|| name.get_help())
-            .expect("name description")
-            .to_string();
-        let description =
-            openapi["components"]["schemas"]["CreateWidget"]["properties"]["name"]["description"]
-                .as_str()
-                .expect("OpenAPI name description");
-        assert_eq!(
-            help.split_whitespace().collect::<Vec<_>>(),
-            description.split_whitespace().collect::<Vec<_>>()
-        );
-        let tools = root.join("mcp-tools.json");
-        if tools.exists() {
-            let tools: Vec<Value> =
-                serde_json::from_slice(&std::fs::read(tools).expect("tools")).expect("MCP tools");
-            let create = tools
-                .iter()
-                .find(|tool| tool["name"] == sc_command::tool_name(&api_types::WIDGET_CREATE))
-                .expect("create tool");
-            assert_eq!(
-                create["inputSchema"]["properties"]["name"]["description"],
-                description
-            );
-        }
     }
 }

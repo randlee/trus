@@ -1,0 +1,74 @@
+<script setup lang="ts">
+import type { Action, TypeState, TypeSummary } from './wire';
+defineProps<{
+  items: TypeSummary[];
+  versions: string[];
+  stateCounts: Record<TypeState | 'ready', number>;
+  readyCount: number;
+  releaseSummary: { version: string; count: number; latest: number }[];
+  selected: string[];
+  versionFilter: string;
+  stateFilter: '' | TypeState | 'ready';
+  toggle: (pin: string) => void;
+  open: (name: string, version: string) => void;
+}>();
+const emit = defineEmits<{
+  version: [value: string];
+  state: [value: '' | TypeState | 'ready'];
+  review: [action: Action];
+}>();
+function time(at: number | undefined) {
+  return at ? new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' }) : 'No release yet';
+}
+</script>
+<template>
+  <section>
+    <h1>Type release history</h1>
+    <div class="toolbar">
+      <label>Version
+        <select aria-label="Version filter" :value="versionFilter" @change="emit('version', ($event.target as HTMLSelectElement).value)">
+          <option value="">All versions</option>
+          <option v-for="version in versions" :key="version" :value="version">{{ version }}</option>
+        </select>
+      </label>
+      <label>Status
+        <select aria-label="Status filter" :value="stateFilter" @change="emit('state', ($event.target as HTMLSelectElement).value as '' | TypeState)">
+          <option value="">All statuses</option>
+          <option value="draft">Draft</option>
+          <option value="proposed">Proposed</option>
+          <option value="ready">Ready to release</option>
+          <option value="locked">Locked</option>
+          <option value="released">Released</option>
+        </select>
+      </label>
+    </div>
+    <p>Ready to release: {{ readyCount }}</p>
+    <table aria-label="Released versions">
+      <thead><tr><th>Released version</th><th>Types released</th><th>Last release</th></tr></thead>
+      <tbody><tr v-for="release in releaseSummary" :key="release.version"><td>{{ release.version }}</td><td>{{ release.count }}</td><td>{{ time(release.latest) }}</td></tr></tbody>
+    </table>
+    <div class="toolbar">
+      <span v-for="state in ['draft', 'proposed', 'locked', 'ready', 'released'] as (TypeState | 'ready')[]" :key="state" class="status">{{ state === 'ready' ? 'Ready to release' : state }} {{ stateCounts[state] }}</span>
+    </div>
+    <table>
+      <thead><tr><th>Type / version</th><th>Status</th><th>Change</th><th>Before</th><th>After</th><th>Blocker</th><th>History</th><th>Select</th></tr></thead>
+      <tbody>
+        <tr v-for="item in items" :key="item.pin.digest">
+          <td><button @click="open(item.pin.key.name, item.pin.key.version)">{{ item.pin.key.name }} · {{ item.pin.key.version }}</button></td>
+          <td class="status">{{ item.state === 'locked' && !item.release_blocker ? 'Ready to release' : item.state }}</td>
+          <td>{{ item.change }}</td>
+          <td>{{ item.before ?? '—' }}</td>
+          <td>{{ item.after }}</td>
+          <td class="blocker">{{ item.release_blocker?.reason ?? '—' }}</td>
+          <td><a :href="`#history-${item.pin.digest}`" @click.prevent="open(item.pin.key.name, item.pin.key.version)">History</a></td>
+          <td><input type="checkbox" :aria-label="`Select ${item.pin.key.name} ${item.pin.key.version}`" :checked="selected.includes(item.pin.digest)" @change="toggle(item.pin.digest)"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div v-if="selected.length" class="actions">
+      <button v-if="items.some(item => selected.includes(item.pin.digest) && item.state !== 'draft')" @click="emit('review', 'lock')">Review lock</button>
+      <button v-if="items.some(item => selected.includes(item.pin.digest) && item.state !== 'draft')" @click="emit('review', 'unlock')">Review unlock</button>
+      <button v-if="items.some(item => selected.includes(item.pin.digest) && item.state !== 'draft')" @click="emit('review', 'release')">Review release</button>
+    </div>
+  </section>
+</template>

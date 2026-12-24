@@ -1,0 +1,18 @@
+{
+  "pin": {
+    "key": {
+      "name": "Rust::Type",
+      "version": "0.10"
+    },
+    "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+  },
+  "lock_id": "lock-1",
+  "evidence": {
+    "kind": "qa",
+    "data": {
+      "evidence_digest": "0325267ee1550f076dc313a0c0632629e66a929a2aac959edcd0fcda36a9c729",
+      "outcome": "pass",
+      "notes": "reproduced"
+    }
+  }
+}

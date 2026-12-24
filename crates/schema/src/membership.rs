@@ -1,12 +1,5 @@
 //! Engine-keyed table membership for paired stores.
 //!
-//! [`EngineStore`](crate::EngineStore) does not read this module. A project
-//! whose engines share one schema uses [`Membership::empty`] and can delete
-//! `membership.toml` plus this module. The adaptor in sprint b-7 is the first
-//! runtime consumer (ADR-RUN-0305 point 5). Until then the `toml` crate
-//! parses the file only in tests, so a generated project does not take a
-//! runtime parser dependency.
-
 use std::collections::BTreeMap;
 
 use crate::valid_identifier;

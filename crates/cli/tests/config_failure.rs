@@ -14,10 +14,12 @@ fn malformed_config_is_stderr_and_missing_config_uses_default_transport() {
             .args([
                 "--endpoint",
                 "invalid-endpoint",
-                "widget",
-                "get",
-                "--id",
-                "item",
+                "export",
+                "Rust::Type",
+                "--version",
+                "0.10",
+                "--digest",
+                "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6",
             ])
             .output()
             .expect("run CLI")
@@ -29,5 +31,6 @@ fn malformed_config_is_stderr_and_missing_config_uses_default_transport() {
     let empty = tempfile::tempdir().expect("empty cwd");
     let result = run(empty.path());
     assert!(!result.status.success());
-    assert!(String::from_utf8_lossy(&result.stdout).contains("TRANSPORT.INVALID_ENDPOINT"));
+    assert!(result.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("TRANSPORT.INVALID_ENDPOINT"));
 }
