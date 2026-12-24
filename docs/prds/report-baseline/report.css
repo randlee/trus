@@ -68,3 +68,4 @@ dialog menu{display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0;paddin
 .summary-detail{margin-bottom:10px}
 .row-status{display:table;margin-top:4px}
 [role=tab][aria-selected=true]{background:var(--okbg);color:var(--ok);border-color:var(--ok);font-weight:600}
+.change-row td,.scroll th{padding-right:10px}

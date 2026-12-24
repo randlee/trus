@@ -17,3 +17,8 @@ The plan branch carries the contracts and design. Integration and implementation
 The contract bead owns shared boundary files and wire definitions. Five boundary beads use the
 same fixed doubles and edit distinct paths. One vertical integration bead owns the single
 submitted-to-released workflow, including its user documentation and end-to-end proof.
+
+The additive contract leaves widget public seams in place while the five boundaries are
+implemented. Proof takes explicit ownership of the three library entry files after those
+boundaries finish and removes the retired compatibility seams. See the owned paths and test
+handoff in the wave brief. The existing SQLite migration remains applied for legacy databases.

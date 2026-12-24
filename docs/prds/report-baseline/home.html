@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>trus: contract report</title><link rel="stylesheet" href="report.css"></head><body><main>
-<div class="head"><span class="brand">trus</span><span class="dim">project: example</span><nav class="nav" aria-label="Project"><a href="types.html">Types</a> · <a href="#rules">Rules</a> · <a href="#versions">Versions</a> · <a href="#style-guide">Style guide</a></nav></div>
+<div class="head"><span class="brand">trus</span><span class="dim">project: example</span><nav class="nav" aria-label="Project"><a href="types.html">Types</a> · <a href="#versions">Versions</a></nav></div>
 <h1 class="visually-hidden">Contract report</h1>
 <div class="controls version-picker"><label>Version<select id="version"><option value="0.2">0.2</option><option value="0.1">0.1</option></select></label><span class="dim">Signed in as <a href="sign-in.html">rand</a> · Preview</span></div>
 <div class="tiles" id="tiles" aria-label="Filter by status">
@@ -25,6 +25,4 @@
 <tr id="released-02" hidden><td>0.2</td><td id="released-version-count"></td><td>Preview session</td></tr>
 <tr><td><a href="home.html?version=0.1&amp;state=Released">0.1</a></td><td>1</td><td>Example history</td></tr>
 </tbody></table></section>
-<section class="card" id="rules"><h3>Rules</h3><p>Canonical enum values use lower snake case. Read aliases and exceptions are stored with the type.</p></section>
-<section class="card" id="style-guide"><h3>Style guide</h3><p>Pin the type name, released version and digest together. Use exact canonical values when writing JSON.</p></section>
 </main><script src="cron-data.js"></script><script src="review.js"></script><script>TrusReview.home();</script></body></html>
