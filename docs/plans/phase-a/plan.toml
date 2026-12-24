@@ -31,7 +31,7 @@ module = "trus-schema"
 records_dir = "docs/trus-schema/requirements"
 paths = ["crates/schema/", "Cargo.toml", "Cargo.lock"]
 records = ["REQ-TRS-0001", "REQ-TRS-0002", "REQ-TRS-0007"]
-delivers = ["schema::ContractVersion", "schema::ContractEntry", "schema::ContractSample", "schema::RuleSpec", "schema::ContractSnapshot", "schema::ContractStorePort", "schema::ContractStoreError", "schema::digest_snapshot"]
+delivers = ["schema::ContractVersion", "schema::ContractEntry", "schema::ContractSample", "schema::RuleSpec", "schema::ContractSnapshot", "schema::ContractStorePort", "schema::ContractStoreError", "schema::ContractStorePort::publish_release", "schema::digest_snapshot"]
 
 [tracks.store]
 wave = 1
@@ -40,7 +40,7 @@ records_dir = "docs/trus-store-sqlite/adr"
 paths = ["crates/store-sqlite/", "Cargo.toml", "Cargo.lock"]
 records = ["REQ-TRS-0002", "ADR-TRS-0001", "REQ-TRS-0008"]
 consumes = ["schema::ContractSnapshot", "schema::ContractStorePort", "schema::digest_snapshot"]
-delivers = ["store_sqlite::ContractStore", "store_sqlite::open_read_only", "store_sqlite::open_read_write"]
+delivers = ["store_sqlite::ContractStore", "store_sqlite::open_read_only", "store_sqlite::open_read_write", "store_sqlite::publish_release"]
 
 [tracks.model]
 wave = 1
@@ -56,7 +56,7 @@ module = "trus-service"
 records_dir = "docs/trus-service/requirements"
 paths = ["crates/service/", "Cargo.toml", "Cargo.lock"]
 records = ["REQ-TRS-0003", "REQ-TRS-0004", "REQ-TRS-0005", "ADR-TRS-0001", "ADR-TRS-0002", "REQ-TRS-0007", "REQ-TRS-0008", "REQ-TRS-0009", "REQ-TRS-0010"]
-consumes = ["schema::ContractSnapshot", "schema::ContractStorePort", "schema::digest_snapshot", "model::check_model"]
+consumes = ["schema::ContractSnapshot", "schema::ContractStorePort", "schema::digest_snapshot", "schema::ContractStorePort::publish_release", "model::check_model"]
 delivers = ["service::run_core", "service::CoreOperation", "service::ProjectSession"]
 
 [tracks.pilot]

@@ -62,7 +62,7 @@ pub type StoreFuture<'a, T> =
     std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, ContractStoreError>> + Send + 'a>>;
 pub enum ContractStoreError {
     VersionMissing, CandidateMissing, CandidateConflict, PinMismatch, InvalidContent,
-    ReadOnly, Storage,
+    ReadOnly, Storage, PublishFailed,
 }
 pub trait ContractStorePort: Send + Sync {
     fn snapshot(&self, version: u64) -> StoreFuture<'_, ContractSnapshot>;
@@ -70,6 +70,7 @@ pub trait ContractStorePort: Send + Sync {
     fn candidate(&self) -> StoreFuture<'_, Option<ContractVersion>>;
     fn write_candidate<'a>(&'a self, snapshot: ContractSnapshot, expected_digest: Option<&'a str>) -> StoreFuture<'a, ()>;
     fn promote<'a>(&'a self, version: u64, reviewed_digest: &'a str) -> StoreFuture<'a, ContractVersion>;
+    fn publish_release<'a>(&'a self, version: u64, digest: &'a str, destination: &'a std::path::Path) -> StoreFuture<'a, ()>;
     fn drop_candidate(&self, version: u64) -> StoreFuture<'_, ()>;
 }
 pub fn digest_snapshot(snapshot: &ContractSnapshot) -> Result<String, ContractStoreError>;
@@ -86,10 +87,12 @@ pub struct ContractStore { /* private reader or owner writer */ }
 impl ContractStore {
     pub async fn open_read_only(path: &std::path::Path) -> Result<Self, ContractStoreError>;
     pub async fn open_read_write(path: &std::path::Path) -> Result<Self, ContractStoreError>;
+    pub async fn publish_release(&self, version: u64, digest: &str, destination: &std::path::Path)
+        -> Result<(), ContractStoreError>;
 }
 ```
 
-Consumers use an existing SQLx SQLite connection configured read-only with creation disabled, outside SharedDb's writer startup. This path runs no migrations, creates no directories, and performs no journal-mode switch. It refuses missing files, and mutation methods return `ReadOnly`. The separate owner working database uses SharedDb with its normal writer and the contract migrations; it never runs the scaffold widget migration. Publish a consistent SQLite backup of the committed release in DELETE journal mode. Close the destination before making it available. Readers receive one immutable file with no WAL or SHM sidecars. Prove published reads from a file on a read-only path, no creation on a missing path, no mutation or sidecars, and owner edits/rollback in the working database.
+Consumers use an existing SQLx SQLite connection configured read-only with creation disabled, outside SharedDb's writer startup. This path runs no migrations, creates no directories, and performs no journal-mode switch. It refuses missing files, and mutation methods return `ReadOnly`. The separate owner working database uses SharedDb with its normal writer and the contract migrations; it never runs the scaffold widget migration. The store sprint implements `publish_release` behind the owner adapter. After a release transaction commits, copy a consistent SQLite snapshot to a temporary file beside the configured destination. The snapshot includes released history only. Strip any candidate rows in the temporary copy and verify its head and content digest against the requested release. Switch the temporary database to DELETE journal mode, close it and atomically rename the file over the destination. Never write to the configured destination in place. Recheck the working database's released head under the same writer serialization used for promotion before replacement, so an older publisher cannot replace a newer release. A missing or mismatched released head fails without replacing the file. A failed write or rename leaves the previous publication intact and returns `PublishFailed`; release state is untouched and the identical version/digest can be published again if it is still the head. Readers receive one immutable file with no WAL or SHM sidecars. The read-only adapter cannot publish. Prove published reads from a file on a read-only path, no creation on a missing path, no mutation or sidecars, owner edits/rollback in the working database, and failed publication followed by retry. Drive publish failure with a fixed failing destination or injected filesystem error.
 
 Use keys scoped by version and enforce at most one active candidate. `candidate()` locates it for add, drop and candidate inspection. A new candidate has the next version following the current released head, or version 1 for an empty project; check that selection inside the store transaction. Replacing a candidate requires the caller's expected content digest, recomputed within the write transaction. Reject stale edits without changing rows. Promotion recomputes the explicitly reviewed digest before recording released state. Keep sample/rule decisions outside storage.
 
@@ -114,8 +117,17 @@ Only run released model source after pin verification in the application; owner 
 
 Cherry-pick adaptable comparison and fixed-case fixtures from trus commit `e29421332c8a7c2526504b6ed469e7f8e41b871f`, `prototypes/cli-python/trus_fixture/__init__.py` and `prototypes/cli-python/check_parity.py`. Move the synthetic model into test fixtures and leave the scratch request envelope behind. Run Wave 1 tests with a freshly built model wheel in the pinned interpreter; Wave 2 CLI tests install the same artifact before the compiled wheel exists.
 
+From the repository root, test the installed Wave 1 model wheel:
+
+```sh
+model_tmp="$(mktemp -d)" && \
+uv build --wheel --out-dir "$model_tmp/dist" python && \
+uv venv --python 3.11.16 "$model_tmp/venv" && \
+uv pip install --python "$model_tmp/venv/bin/python" "$model_tmp"/dist/trus-*.whl && \
+"$model_tmp/venv/bin/python" -m unittest discover -s python/tests/model && \
+just lint
+```
+
 ## First stack layer
 
 Wave 1 starts from the actual integration cut, recorded as the full commit SHA. The stack number is initially 0 (unminted). Trus-lead closes the first wave PR bead once that single PR is open and mergeable, records the single-PR exception, and links both PRs when Wave 2 opens. Wave 0 is already on the integration branch.
-
-Run the model fixtures with `uv venv --python 3.11.16 target/phase-a-model-venv`, then `uv pip install --python target/phase-a-model-venv/bin/python -r python/model-requirements.txt`, then `PYTHONPATH=python target/phase-a-model-venv/bin/python -m unittest discover -s python/tests/model`.
