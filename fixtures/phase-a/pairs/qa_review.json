@@ -1,0 +1,44 @@
+{
+  "key": {
+    "name": "QaReview",
+    "version": "0.1"
+  },
+  "definition": {
+    "kind": "record",
+    "model": "\"\"\"Model for submitted QA of the reports bound to a lock.\"\"\"\n\nfrom typing import Annotated, Literal\n\nfrom pydantic import BaseModel, ConfigDict, StringConstraints\n\n\nclass QaReview(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    reviewer: Annotated[str, StringConstraints(pattern=r\"^[A-Za-z0-9._-]{1,64}@[A-Za-z0-9._-]{1,64}$\")]\n    evidence_digest: Annotated[str, StringConstraints(pattern=r\"^[0-9a-f]{64}$\")]\n    outcome: Literal[\"pass\", \"fail\", \"skip\"]\n    notes: str\n",
+    "schema": "{\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"reviewer\": {\n      \"pattern\": \"^[A-Za-z0-9._-]{1,64}@[A-Za-z0-9._-]{1,64}$\",\n      \"title\": \"Reviewer\",\n      \"type\": \"string\"\n    },\n    \"evidence_digest\": {\n      \"pattern\": \"^[0-9a-f]{64}$\",\n      \"title\": \"Evidence Digest\",\n      \"type\": \"string\"\n    },\n    \"outcome\": {\n      \"enum\": [\n        \"pass\",\n        \"fail\",\n        \"skip\"\n      ],\n      \"title\": \"Outcome\",\n      \"type\": \"string\"\n    },\n    \"notes\": {\n      \"title\": \"Notes\",\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"reviewer\",\n    \"evidence_digest\",\n    \"outcome\",\n    \"notes\"\n  ],\n  \"title\": \"QaReview\",\n  \"type\": \"object\"\n}\n",
+    "renderings": {},
+    "samples": [
+      {
+        "id": "fixture",
+        "valid": true,
+        "input": "{\n  \"reviewer\": \"reviewer@team\",\n  \"evidence_digest\": \"0325267ee1550f076dc313a0c0632629e66a929a2aac959edcd0fcda36a9c729\",\n  \"outcome\": \"pass\",\n  \"notes\": \"reproduced\"\n}",
+        "expected": null,
+        "source": "fixtures/phase-a/evidence/qa.json"
+      }
+    ],
+    "layout": null,
+    "enum_text": null,
+    "references": [],
+    "required_cases": [
+      {
+        "repo": "trus",
+        "language": "python",
+        "suite": "phase-a",
+        "case_id": "qa_review"
+      },
+      {
+        "repo": "trus",
+        "language": "rust",
+        "suite": "phase-a",
+        "case_id": "qa_review"
+      }
+    ]
+  },
+  "schema_match": {
+    "model_hash": "a395bf7985d64758d535d5de73f513a233b80c36cf5bbb8bd56e30f4c0471de1",
+    "schema_hash": "287d519a4ce6dec9fa3d5dc6f7e2d92818743ecadda162a71469f77551064627",
+    "outcome": "pass",
+    "command": "uv run --with pydantic python fixtures/phase-a/verify_schema.py"
+  }
+}

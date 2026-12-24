@@ -1,0 +1,11 @@
+{
+  "pin": {
+    "key": {
+      "name": "Rust::Type",
+      "version": "0.10"
+    },
+    "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+  },
+  "outcome": "pass",
+  "notes": "schema checked"
+}

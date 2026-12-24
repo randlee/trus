@@ -1,0 +1,18 @@
+{
+  "case": {
+    "repo": "consumer",
+    "language": "rust",
+    "suite": "wire",
+    "case_id": "read"
+  },
+  "outcome": "pass",
+  "repo_url": "https://example.invalid/org/consumer.git",
+  "commit": "1111111111111111111111111111111111111111",
+  "command": "cargo test",
+  "artifacts": [
+    {
+      "path": "types.json",
+      "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  ]
+}
