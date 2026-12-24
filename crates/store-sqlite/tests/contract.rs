@@ -14,7 +14,7 @@ async fn migrated_released_rows_reject_direct_mutation() {
     )
     .unwrap();
     db.execute(
-        "INSERT INTO sign_offs VALUES ('A','1','first','reviewer','pass','', '1','')",
+        "INSERT INTO sign_offs VALUES ('A','1','\"first\"','reviewer','\"pass\"','', '1','')",
         [],
     )
     .unwrap();
@@ -29,7 +29,13 @@ async fn migrated_released_rows_reject_direct_mutation() {
     )
     .unwrap();
     db.execute(
-        "INSERT INTO sign_offs VALUES ('B','1','first','other','pass','','1','')",
+        "INSERT INTO sign_offs VALUES ('B','1','\"first\"','other','\"pass\"','','1','')",
+        [],
+    )
+    .unwrap();
+    db.execute("INSERT INTO history VALUES ('A','1','0','{\"action\":\"lock\",\"actor\":\"user\",\"at\":1}')", []).unwrap();
+    db.execute(
+        "INSERT INTO sign_offs VALUES ('A','1', '\"qa\"','qa','\"pass\"','notes','2','digest')",
         [],
     )
     .unwrap();
@@ -45,14 +51,17 @@ async fn migrated_released_rows_reject_direct_mutation() {
         "UPDATE sign_offs SET notes='changed' WHERE name='A'",
         "UPDATE sign_offs SET name='B' WHERE name='A'",
         "UPDATE sign_offs SET name='A' WHERE name='B'",
-        "INSERT INTO sign_offs VALUES ('A','1','first','reviewer','pass','','1','') ON CONFLICT(name,version,stage,reviewer) DO UPDATE SET notes='changed'",
+        "INSERT INTO sign_offs VALUES ('A','1','\"first\"','reviewer','\"pass\"','','1','') ON CONFLICT(name,version,stage,reviewer) DO UPDATE SET notes='changed'",
         "DELETE FROM sign_offs WHERE name='A'",
-        "INSERT OR REPLACE INTO sign_offs VALUES ('A','1','first','reviewer','pass','changed','1','')",
-        "INSERT INTO sign_offs VALUES ('A','1','qa','new','pass','','1','')",
+        "INSERT OR REPLACE INTO sign_offs VALUES ('A','1','\"first\"','reviewer','\"pass\"','changed','1','')",
+        "INSERT INTO sign_offs VALUES ('A','1','\"qa\"','new','\"pass\"','','1','')",
         "UPDATE reports SET data='changed' WHERE name='A'",
         "DELETE FROM reports WHERE name='A'",
         "INSERT OR REPLACE INTO reports VALUES ('A','1','repo','rust','suite','case','changed')",
-        "INSERT INTO history VALUES ('A','1','0','{}')",
+        "INSERT INTO history VALUES ('A','1','1','{}')",
+        "UPDATE history SET data='changed' WHERE name='A'",
+        "DELETE FROM history WHERE name='A'",
+        "INSERT OR REPLACE INTO history VALUES ('A','1','0','changed')",
     ] {
         assert!(db.execute(sql, []).is_err(), "{sql}");
     }
@@ -470,6 +479,19 @@ async fn fixed_point_review_and_mutual_release() {
     let reviewed = store.review(request.clone()).await.unwrap();
     assert!(reviewed.group.selection.is_empty());
     assert_eq!(reviewed.omitted.len(), 2);
+    let catalogue = store.list(None).await.unwrap();
+    let summary = catalogue.iter().find(|s| s.pin.key == a.pin.key).unwrap();
+    assert_eq!(
+        summary.release_blocker.as_ref().unwrap().code,
+        ErrorCode::DependencyUnreleased
+    );
+    assert_eq!(summary.passing_languages, ["rust"]);
+    assert_eq!(summary.change, ChangeKind::Added);
+    assert!(summary.released_at.is_none());
+    assert_eq!(
+        summary.last_change.as_ref().unwrap().action,
+        HistoryAction::Lock
+    );
     assert!(
         reviewed
             .omitted
@@ -540,6 +562,15 @@ async fn release_order_uses_commit_sequence_not_labels() {
     let listed = store.list(None).await.unwrap();
     let newest = listed.iter().find(|v| v.pin.key.version == "0.9").unwrap();
     assert_eq!(newest.previous.as_ref().unwrap().key.version, "0.10");
+    assert_eq!(newest.change, ChangeKind::Unchanged);
+    assert_eq!(newest.released_at, Some(42));
+    assert_eq!(
+        newest.last_change.as_ref().unwrap().action,
+        HistoryAction::Release
+    );
+    assert!(newest.release_blocker.is_none());
+    assert_eq!(newest.passing_languages, ["rust"]);
+
     assert!(
         listed
             .iter()
@@ -782,5 +813,231 @@ async fn drop_removes_unlocked_types_and_children_but_refuses_locked() {
     assert_eq!(
         store.get(&locked.key).await.unwrap().state,
         TypeState::Locked
+    );
+}
+
+#[tokio::test]
+async fn released_rows_have_no_alternate_rowid_identity() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let ready = ready(&store, sample("A", "1")).await;
+    let released = advance(&store, Action::Release, &ready)
+        .await
+        .unwrap()
+        .remove(0);
+    let db = Connection::open(&path).unwrap();
+    for sql in [
+        "INSERT OR REPLACE INTO contract_types(rowid,name,version,state,pin,definition,schema_match,lock_id,released_order,released_at) SELECT rowid,'other',version,'draft',pin,definition,schema_match,lock_id,released_order,released_at FROM contract_types WHERE name='A'",
+        "INSERT OR REPLACE INTO sign_offs(rowid,name,version,stage,reviewer,outcome,notes,at,evidence_digest) SELECT rowid,'other',version,stage,reviewer,outcome,notes,at,evidence_digest FROM sign_offs WHERE name='A' LIMIT 1",
+        "INSERT OR REPLACE INTO reports(rowid,name,version,repo,language,suite,case_id,data) SELECT rowid,'other',version,repo,language,suite,case_id,data FROM reports WHERE name='A'",
+        "INSERT OR REPLACE INTO history(rowid,name,version,sequence,data) SELECT rowid,'other',version,sequence,data FROM history WHERE name='A' LIMIT 1",
+    ] {
+        assert!(
+            db.execute(sql, []).is_err(),
+            "alternate identity accepted: {sql}"
+        );
+    }
+    assert_eq!(store.get(&released.pin.key).await.unwrap(), released);
+}
+
+#[tokio::test]
+async fn release_refuses_tampered_locked_bytes_before_any_group_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let first = ready(&store, sample("A", "1")).await;
+    let second = ready(&store, sample("B", "1")).await;
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET definition=definition || ' ' WHERE name='B'",
+        [],
+    )
+    .unwrap();
+    let result = store
+        .transition(TransitionRequest {
+            group: GroupRequest {
+                action: Action::Release,
+                selection: selection(&[first.clone(), second.clone()]),
+            },
+            actor: Actor {
+                name: "actor".into(),
+            },
+            at: 42,
+        })
+        .await;
+    assert_eq!(result.unwrap_err().code, ErrorCode::PinMismatch);
+    assert_eq!(store.get(&first.pin.key).await.unwrap(), first);
+    assert_eq!(
+        store.get(&second.pin.key).await.unwrap().state,
+        TypeState::Locked
+    );
+}
+
+#[tokio::test]
+async fn upgrades_populated_contract_database_without_changing_bytes() {
+    use sqlx::Connection as _;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("legacy-contract.db");
+    let old = dir.path().join("old-migrations");
+    std::fs::create_dir(&old).unwrap();
+    for name in ["0001_widgets.sql", "0002_contracts.sql"] {
+        std::fs::copy(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("migrations")
+                .join(name),
+            old.join(name),
+        )
+        .unwrap();
+    }
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&path)
+        .create_if_missing(true);
+    let mut connection = sqlx::SqliteConnection::connect_with(&options)
+        .await
+        .unwrap();
+    sqlx::migrate::Migrator::new(old.as_path())
+        .await
+        .unwrap()
+        .run_direct(None, &mut connection, false)
+        .await
+        .unwrap();
+    connection.close().await.unwrap();
+    let db = Connection::open(&path).unwrap();
+    let input = sample("Legacy", "1");
+    let pin = digest(&input.key, &input.definition);
+    db.execute(
+        "INSERT INTO contract_types VALUES (?1,?2,'draft',?3,?4,?5,'lock','7','42')",
+        params![
+            input.key.name,
+            input.key.version,
+            pin,
+            canonical_definition(&input.definition),
+            serde_json::to_string(&input.schema_match).unwrap()
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO sign_offs VALUES ('Legacy','1',?1,'qa@team',?2,'notes','41','evidence')",
+        params![
+            serde_json::to_string(&SignOffStage::Qa).unwrap(),
+            serde_json::to_string(&Outcome::Pass).unwrap()
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO reports VALUES ('Legacy','1','repo','rust','suite','case',?1)",
+        [serde_json::to_string(&CaseReport {
+            case: input.definition.required_cases[0].clone(),
+            outcome: Outcome::Pass,
+            repo_url: "https://example.invalid/repo".into(),
+            commit: "a".repeat(40),
+            command: "test".into(),
+            artifacts: vec![],
+        })
+        .unwrap()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO history VALUES ('Legacy','1','0',?1)",
+        ["{\"action\":\"lock\",\"actor\":\"who\",\"at\":40}"],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE contract_types SET state='released' WHERE name='Legacy'",
+        [],
+    )
+    .unwrap();
+    fn snapshot(db: &Connection) -> Vec<Vec<String>> {
+        ["SELECT name,version,state,pin,definition,schema_match,lock_id,released_order,released_at FROM contract_types", "SELECT name,version,stage,reviewer,outcome,notes,at,evidence_digest FROM sign_offs", "SELECT name,version,repo,language,suite,case_id,data FROM reports", "SELECT name,version,sequence,data FROM history"].into_iter().map(|sql| {
+            let mut statement = db.prepare(sql).unwrap(); let width = statement.column_count();
+            statement.query_row([], |r| (0..width).map(|i| r.get(i)).collect()).unwrap()
+        }).collect()
+    }
+    let before = snapshot(&db);
+    drop(db);
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let restored = store.get(&input.key).await.unwrap();
+    assert_eq!(restored.state, TypeState::Released);
+    assert_eq!(restored.reports[0].repo_url, "https://example.invalid/repo");
+    assert_eq!(restored.sign_offs[0].reviewer, "qa@team");
+    assert_eq!(restored.history[0].actor, "who");
+    assert_eq!(
+        store.export(&restored.pin).await.unwrap().definition_json,
+        canonical_definition(&input.definition)
+    );
+    let db = Connection::open(&path).unwrap();
+    assert_eq!(snapshot(&db), before);
+    for table in ["contract_types", "sign_offs", "reports", "history"] {
+        assert!(db.prepare(&format!("SELECT rowid FROM {table}")).is_err());
+        assert!(
+            db.execute(&format!("DELETE FROM {table} WHERE name='Legacy'"), [])
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn typed_fault_messages_and_invalid_persisted_numbers_are_not_hidden() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("faults.db");
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let missing = store
+        .get(&TypeKey {
+            name: "missing".into(),
+            version: "1".into(),
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    assert_eq!(missing.message, "type not found");
+    let row = ready(&store, sample("A", "1")).await;
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET released_order='bad' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.list(None).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+    assert_eq!(
+        advance(&store, Action::Release, &row)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::Unavailable
+    );
+    db.execute(
+        "UPDATE contract_types SET released_order='', released_at='bad' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.list(None).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+    db.execute(
+        "UPDATE contract_types SET released_at='' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE history SET sequence='bad' WHERE name='A' AND sequence='0'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.get(&row.pin.key).await.unwrap_err().code,
+        ErrorCode::Unavailable
     );
 }

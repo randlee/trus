@@ -1,11 +1,10 @@
 //! Daemon process. Loads config, starts logging, then builds the daemon.
 //!
 //! Early failures print one stderr line, `<code> <cause> — <recovery>`, before
-//! logging exists. `/health` does not check the widget database. `GET /ready`
+//! logging exists. `/health` does not check the contract database. `GET /ready`
 //! does.
 
-// rustc 1.98 needs a deeper query limit to lay out the daemon future when
-// the MySQL store is generated.
+// Allow the nested runtime and application futures to be composed.
 #![recursion_limit = "256"]
 
 #[cfg(test)]

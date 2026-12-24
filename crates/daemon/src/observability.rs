@@ -26,27 +26,16 @@ pub struct LoggingConfig {
     pub enable_console_sink: Option<bool>,
 }
 
-/// Failure while flushing and joining the application logger.
+/// Failure while starting or shutting down the application logger.
 #[derive(Debug)]
-pub struct ObservabilityShutdown(pub(crate) String);
+pub struct ObservabilityError(pub(crate) String);
 
-impl std::fmt::Display for ObservabilityShutdown {
+impl std::fmt::Display for ObservabilityError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.write_str(&self.0)
     }
 }
-impl std::error::Error for ObservabilityShutdown {}
-
-/// Observability failed to start. The cause is the builder error text.
-pub struct ObservabilityStart {
-    cause: String,
-}
-
-impl std::fmt::Display for ObservabilityStart {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.cause)
-    }
-}
+impl std::error::Error for ObservabilityError {}
 
 /// Running logger: file + console sinks under the resolved log root.
 pub struct Observability {
@@ -63,12 +52,12 @@ impl Observability {
     ///
     /// # Errors
     ///
-    /// Returns [`ObservabilityStart`] when service name or logger build fails.
+    /// Returns [`ObservabilityError`] when service name or logger build fails.
     pub fn init(
         app_name: &str,
         logging: &LoggingConfig,
         log_root: PathBuf,
-    ) -> Result<Self, ObservabilityStart> {
+    ) -> Result<Self, ObservabilityError> {
         let service = ServiceName::new(app_name).map_err(observe)?;
         let mut settings = LoggerConfig::default_for(service, log_root);
         if let Some(level) = logging.level {
@@ -101,19 +90,15 @@ impl Observability {
     ///
     /// # Errors
     /// Returns the production logger's sink or drain failure.
-    pub fn shutdown(self) -> Result<(), ObservabilityShutdown> {
+    pub fn shutdown(self) -> Result<(), ObservabilityError> {
         let Self { logger, shared } = self;
         drop(shared);
-        logger
-            .shutdown()
-            .map_err(|error| ObservabilityShutdown(error.to_string()))
+        logger.shutdown().map_err(observe)
     }
 }
 
-fn observe(err: impl std::fmt::Display) -> ObservabilityStart {
-    ObservabilityStart {
-        cause: err.to_string(),
-    }
+fn observe(err: impl std::fmt::Display) -> ObservabilityError {
+    ObservabilityError(err.to_string())
 }
 
 // Application-only orphan-rule bridge. Remove after actual upstream capability:

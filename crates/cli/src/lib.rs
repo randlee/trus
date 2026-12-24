@@ -2,13 +2,17 @@
 
 use std::ffi::OsStr;
 use std::fmt;
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicU64, Ordering};
 
+#[cfg(test)]
+use api_types::contract::sha256_hex;
 use api_types::contract::{
     AddRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview, Pin, TrusResponse,
-    TypeKey, sha256_hex, valid_signer_part, validate_key,
+    TypeKey, valid_signer_part, validate_key, validate_pin as shared_validate_pin,
+    validate_schema_match,
 };
 use clap::{CommandFactory, Parser, Subcommand};
 use sc_command::{Envelope, ErrorKind, OpError};
@@ -363,18 +367,13 @@ pub fn parse_with_identity(
 }
 
 fn validate_pin(pin: &Pin) -> Result<(), ParseError> {
-    validate_key(&pin.key).map_err(|fault| ParseError::contract_input(fault.message))?;
-    let digest = pin.digest.as_bytes();
-    if digest.len() != 64
-        || !digest
-            .iter()
-            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    {
-        return Err(ParseError::contract_input(
-            "digest must be 64 lowercase hexadecimal digits",
-        ));
-    }
-    Ok(())
+    shared_validate_pin(pin).map_err(|fault| {
+        ParseError::contract_input(if fault.message == "invalid digest" {
+            "digest must be 64 lowercase hexadecimal digits".to_owned()
+        } else {
+            fault.message
+        })
+    })
 }
 
 fn read_submission<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, ParseError> {
@@ -423,9 +422,7 @@ fn contract_add(
                 "type name must match the definition key",
             ));
         }
-        if sha256_hex(add.definition.model.as_bytes()) != add.schema_match.model_hash
-            || sha256_hex(add.definition.schema.as_bytes()) != add.schema_match.schema_hash
-        {
+        if validate_schema_match(&add.definition, &add.schema_match).is_err() {
             return Err(ParseError::contract_input(
                 "schema match must bind the exact model and schema hashes",
             ));
@@ -473,6 +470,9 @@ fn unavailable() -> Fault {
 fn contract_reply(path: &str, mut body: Value, json: bool) -> (ExitCode, String) {
     if body["ok"] == false && body["error"]["code"] == "INPUT.INVALID" {
         body["error"]["code"] = json!("INPUT_INVALID");
+        if let Some(object) = body.as_object_mut() {
+            object.remove("data");
+        }
     }
     let fault = match serde_json::from_value::<TrusResponse<Value>>(body) {
         Ok(TrusResponse::Ok(data)) => {
@@ -530,6 +530,14 @@ pub async fn execute(operation: Operation) -> (ExitCode, String) {
         .unwrap_or_else(|error| (ExitCode::from(1), config_error(&error)))
 }
 
+fn write_response(mut output: impl std::io::Write, text: &str, exact: bool) -> std::io::Result<()> {
+    output.write_all(text.as_bytes())?;
+    if !exact && !text.is_empty() {
+        output.write_all(b"\n")?;
+    }
+    output.flush()
+}
+
 /// Runs a report-only command, printing configuration failures to stderr.
 pub async fn run(operation: Operation) -> ExitCode {
     let contract = operation.path.starts_with("/trus/");
@@ -538,10 +546,10 @@ pub async fn run(operation: Operation) -> ExitCode {
         Ok((code, text)) => {
             if contract && code != ExitCode::SUCCESS {
                 eprintln!("{text}");
-            } else if exact_export {
-                print!("{text}");
-            } else if !text.is_empty() {
-                println!("{text}");
+            } else if let Err(error) = write_response(std::io::stdout().lock(), &text, exact_export)
+            {
+                eprintln!("output failed: {error}");
+                return ExitCode::from(1);
             }
             code
         }
@@ -621,15 +629,12 @@ pub struct DaemonStartReport {
 /// fills [`DaemonStartReport::stdout`] with the failure envelope
 /// `{version, ok, data, error}`. The caller writes those strings.
 pub fn exec_daemon(json: bool) -> DaemonStartReport {
-    let path = match prepare_daemon_path() {
-        Ok(path) => path,
-        Err(error) => return error.report(json),
+    let Some(path) = daemon_binary() else {
+        return DaemonExecError::unresolved().report(json);
     };
     let mut command = std::process::Command::new(&path);
     #[cfg(unix)]
     {
-        #[cfg(unix)]
-        use std::os::unix::process::CommandExt;
         let io_error = command.exec();
         DaemonExecError::io(&path, &io_error).report(json)
     }
@@ -650,18 +655,16 @@ pub fn exec_daemon(json: bool) -> DaemonStartReport {
 /// Coded failure when `daemon start` does not replace this process.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct DaemonExecError {
-    code: &'static str,
     cause: String,
-    recovery: &'static str,
     path: Option<String>,
 }
 
 impl fmt::Display for DaemonExecError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&api_types::agent_line(
-            self.code,
+            CODE_DAEMON_EXEC,
             &self.cause,
-            self.recovery,
+            DAEMON_EXEC_RECOVERY,
         ))
     }
 }
@@ -669,27 +672,14 @@ impl fmt::Display for DaemonExecError {
 impl DaemonExecError {
     fn unresolved() -> Self {
         Self {
-            code: CODE_DAEMON_EXEC,
             cause: "could not locate this executable or its directory".to_owned(),
-            recovery: DAEMON_EXEC_RECOVERY,
             path: None,
-        }
-    }
-
-    fn missing(path: &Path) -> Self {
-        Self {
-            code: CODE_DAEMON_EXEC,
-            cause: format!("daemon binary {} is missing", path.display()),
-            recovery: DAEMON_EXEC_RECOVERY,
-            path: Some(path.display().to_string()),
         }
     }
 
     fn io(path: &Path, error: &std::io::Error) -> Self {
         Self {
-            code: CODE_DAEMON_EXEC,
             cause: format!("could not exec {}: {error}", path.display()),
-            recovery: DAEMON_EXEC_RECOVERY,
             path: Some(path.display().to_string()),
         }
     }
@@ -697,9 +687,7 @@ impl DaemonExecError {
     #[cfg(not(unix))]
     fn status(path: &Path, status: &std::process::ExitStatus) -> Self {
         Self {
-            code: CODE_DAEMON_EXEC,
             cause: format!("daemon binary {} exited {status}", path.display()),
-            recovery: DAEMON_EXEC_RECOVERY,
             path: Some(path.display().to_string()),
         }
     }
@@ -725,21 +713,14 @@ impl DaemonExecError {
     }
 }
 
-fn prepare_daemon_path() -> Result<PathBuf, DaemonExecError> {
-    let Some(path) = daemon_binary() else {
-        return Err(DaemonExecError::unresolved());
-    };
-    if path.is_file() {
-        Ok(path)
-    } else {
-        Err(DaemonExecError::missing(&path))
-    }
-}
-
 fn exec_operation(error: &DaemonExecError) -> OpError {
-    OpError::from_code(ErrorKind::Unavailable, error.code, DAEMON_EXEC_MESSAGE)
-        .with_details(serde_json::json!({"path": error.path, "cause": error.cause}))
-        .with_suggestion(error.recovery)
+    OpError::from_code(
+        ErrorKind::Unavailable,
+        CODE_DAEMON_EXEC,
+        DAEMON_EXEC_MESSAGE,
+    )
+    .with_details(serde_json::json!({"path": error.path, "cause": error.cause}))
+    .with_suggestion(DAEMON_EXEC_RECOVERY)
 }
 
 enum Reply {
@@ -755,7 +736,7 @@ async fn post_request(
 ) -> Result<Reply, sc_config::ConfigError> {
     let result = async {
         let endpoint = resolve(endpoint_flag)?;
-        let client = Client::new(endpoint)?.with_header("x-request-id", &correlation_id())?;
+        let client = Client::new(endpoint)?.with_request_timeout(sc_transport::HANDLER_TIMEOUT);
         let reply = if path.starts_with(EXPORT_PATH) {
             client.get(path).await
         } else {
@@ -780,12 +761,6 @@ async fn post_request(
         }
         Err(RequestError::Config(error)) => Err(error),
     }
-}
-
-fn correlation_id() -> String {
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-    let tick = NEXT.fetch_add(1, Ordering::Relaxed);
-    format!("cli-{tick}")
 }
 
 enum RequestError {
@@ -858,7 +833,7 @@ mod tests {
     #[test]
     fn missing_sibling_daemon_is_coded() {
         let path = PathBuf::from(format!("{APP_NAME}-daemon"));
-        let error = DaemonExecError::missing(&path);
+        let error = DaemonExecError::io(&path, &std::io::Error::from(std::io::ErrorKind::NotFound));
         let report = error.report(true);
         assert_eq!(report.code, ExitCode::from(1));
         assert!(report.stderr.starts_with(&format!("{CODE_DAEMON_EXEC} ")));
@@ -874,7 +849,7 @@ mod tests {
         assert_eq!(body["error"]["message"], DAEMON_EXEC_MESSAGE);
         assert_eq!(body["error"]["suggested_action"], DAEMON_EXEC_RECOVERY);
         assert_eq!(body["error"]["details"]["path"], path.display().to_string());
-        let plain = DaemonExecError::missing(&path).report(false);
+        let plain = error.report(false);
         assert!(plain.stdout.is_empty());
         assert_eq!(plain.stderr, report.stderr);
     }
@@ -885,13 +860,6 @@ mod tests {
         let body: Value = serde_json::from_str(&report.stdout).expect("envelope");
         assert!(body["error"]["details"]["path"].is_null());
         assert!(report.stderr.contains("could not locate this executable"));
-    }
-
-    #[test]
-    fn this_process_has_no_sibling_daemon() {
-        let error = prepare_daemon_path().expect_err("sibling daemon");
-        assert_eq!(error.code, CODE_DAEMON_EXEC);
-        assert!(error.cause.contains("is missing"));
     }
 
     #[test]

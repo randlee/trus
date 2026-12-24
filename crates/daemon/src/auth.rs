@@ -49,7 +49,7 @@ pub(crate) fn session_required() -> Fault {
     }
 }
 
-fn unavailable() -> Fault {
+pub(crate) fn unavailable() -> Fault {
     Fault {
         code: ErrorCode::Unavailable,
         message: "approval sessions are unavailable".into(),
@@ -61,7 +61,11 @@ impl WebSessions {
     pub fn new(config: Option<ApproverConfig>, clock: Arc<dyn Clock>) -> Result<Self, Fault> {
         if let Some(config) = &config {
             let hash = PasswordHash::new(&config.password_hash).map_err(|_| unavailable())?;
-            if hash.algorithm.as_str() != "argon2id" || hash.hash.is_none() || hash.salt.is_none() {
+            if config.name.trim().is_empty()
+                || hash.algorithm.as_str() != "argon2id"
+                || hash.hash.is_none()
+                || hash.salt.is_none()
+            {
                 return Err(unavailable());
             }
         }
@@ -106,10 +110,14 @@ impl WebSessions {
     }
 
     /// Revoke a token.
-    pub fn sign_out(&self, token: &SessionToken) {
-        if let Ok(mut active) = self.0.active.lock() {
-            active.remove(token);
-        }
+    pub fn sign_out(&self, token: &SessionToken) -> Result<(), Fault> {
+        let now = self.0.clock.now_seconds();
+        let mut active = self.0.active.lock().map_err(|_| unavailable())?;
+        active.retain(|_, expiry| *expiry > now);
+        active
+            .remove(token)
+            .map(|_| ())
+            .ok_or_else(session_required)
     }
 
     /// Resolve the trusted actor for a live token.
@@ -124,5 +132,34 @@ impl WebSessions {
         Ok(Actor {
             name: config.name.clone(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::panic::{AssertUnwindSafe, catch_unwind};
+
+    struct FixedClock;
+
+    impl Clock for FixedClock {
+        fn now_seconds(&self) -> u64 {
+            100
+        }
+    }
+
+    #[test]
+    fn poisoned_session_store_reports_revocation_failure() {
+        let web = WebSessions::new(None, Arc::new(FixedClock)).unwrap();
+        let token = SessionToken::from_cookie("controlled-test-token");
+        let poisoned = catch_unwind(AssertUnwindSafe(|| {
+            let mut active = web.0.active.lock().unwrap();
+            active.insert(token.clone(), 200);
+            panic!("poison the session lock under test");
+        }));
+        assert!(poisoned.is_err());
+        assert_eq!(web.sign_out(&token).unwrap_err(), unavailable());
+        let poisoned = web.0.active.lock().err().expect("poisoned session lock");
+        assert_eq!(poisoned.get_ref().get(&token), Some(&200));
     }
 }

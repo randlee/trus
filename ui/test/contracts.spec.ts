@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.vue';
 import Home from '../src/contracts/Home.vue';
 import Types from '../src/contracts/Types.vue';
+import TypePage from '../src/contracts/Type.vue';
+import Evidence from '../src/contracts/Evidence.vue';
 import { createClient } from '../src/contracts/client';
 import { clearSession, readSession, saveSession } from '../src/contracts/state';
 import type { GroupReview, StoredType, TypeSummary } from '../src/contracts/wire';
@@ -36,7 +38,11 @@ const stored: StoredType = {
   definition: {
     kind: 'record', model: 'after source', schema: '{"type":"object"}', renderings: { rust: 'struct A;' },
     samples: [{ id: 'case-1', valid: true, input: '{}', expected: '{}', source: 'fixture.json' }],
-    layout: null, enum_text: null, references: [{ name: 'Other', version: '1' }], required_cases: [],
+    layout: { size: 4 }, enum_text: { Alias: 'value' }, references: [{ name: 'Other', version: '1' }],
+    required_cases: [
+      { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' },
+      { repo: 'consumer', language: 'python', suite: 'schema', case_id: 'required' },
+    ],
   },
   schema_match: { model_hash: 'm', schema_hash: 's', outcome: 'pass', command: 'verify' },
   state: 'locked',
@@ -45,12 +51,22 @@ const stored: StoredType = {
     { stage: 'qa', reviewer: 'two@team', outcome: 'pass', notes: 'QA approved', at: 20, evidence_digest: 'evidence-1' },
   ],
   lock_id: 'lock-1', evidence_digest: 'evidence-1', review_token: 'review-1',
-  reports: [{ case: { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' }, outcome: 'pass', repo_url: 'https://example.test/consumer', commit: 'a'.repeat(40), command: 'cargo test', artifacts: [] }],
+  reports: [{ case: { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' }, outcome: 'pass', repo_url: 'https://example.test/consumer', commit: 'a'.repeat(40), command: 'cargo test', artifacts: [{ path: 'target/report.json', digest: 'b'.repeat(64) }] }],
   history: [{ action: 'lock', actor: 'one@team', at: 10 }, { action: 'release', actor: 'two@team', at: 20 }], used_by: [],
 };
 const envelope = (data: unknown, status = 200) => new Response(JSON.stringify(
   status === 401 ? { ok: false, error: { code: 'SESSION_REQUIRED', message: 'expired' } } : { ok: true, data },
 ), { status, headers: { 'content-type': 'application/json' } });
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -70,7 +86,11 @@ describe('HTTP contract client', () => {
     const disconnected = (async () => { throw Error('offline'); }) as typeof fetch;
     const unknown = (async () => new Response('not json', { status: 502 })) as typeof fetch;
     await expect(createClient(disconnected).list()).rejects.toMatchObject({ code: 'CONNECTION' });
-    await expect(createClient(unknown).list()).rejects.toMatchObject({ code: 'HTTP_ERROR' });
+    await expect(createClient(unknown).list()).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    const unknownCode = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'MADE_UP', message: 'unknown' } }), { status: 400 })) as typeof fetch;
+    await expect(createClient(unknownCode).list()).rejects.toMatchObject({ code: 'UNAVAILABLE' });
+    const legacy = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'INPUT.INVALID', message: 'invalid input' } }), { status: 400 })) as typeof fetch;
+    await expect(createClient(legacy).list()).rejects.toMatchObject({ code: 'INPUT_INVALID', message: 'invalid input' });
   });
   it('supports sign in, sign out, review and omission reasons', async () => {
     const review: GroupReview = { group: { action: 'release', selection: [] }, omitted: [{ key, code: 'EVIDENCE_REQUIRED', reason: 'QA missing' }] };
@@ -89,7 +109,11 @@ describe('ContractApp views and actions', () => {
       const path = String(url);
       requests.push({ url: path, init });
       if (path.startsWith('/trus/types')) return envelope([summary, draft, otherVersion]);
-      if (path.startsWith('/trus/type')) return envelope(stored);
+      if (path.startsWith('/trus/type')) {
+        const query = new URL(path, 'http://test').searchParams;
+        const match = [summary, draft, otherVersion].find(item => item.pin.key.name === query.get('name') && item.pin.key.version === query.get('version'));
+        return envelope(match ? { ...stored, pin: match.pin } : stored);
+      }
       if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
       if (path === '/trus/group') return envelope([stored]);
       if (path === '/trus/session') return envelope({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
@@ -100,7 +124,7 @@ describe('ContractApp views and actions', () => {
   }
   it('maps summary fields to columns, filters exact version and provides keyboard selection', async () => {
     mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never }, attachTo: document.body });
+    const wrapper = mount(App, { attachTo: document.body });
     await flushPromises();
     expect(wrapper.text()).toContain('draft 1');
     expect(wrapper.text()).toContain('changed');
@@ -125,14 +149,14 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('draft 1');
     await wrapper.get('[aria-label="Status filter"]').setValue('draft');
     await flushPromises();
-    expect(wrapper.text()).toContain('locked 1');
+    expect(wrapper.text()).toContain('locked 0');
     expect(wrapper.text()).toContain('Ready to release: 1');
   });
   it('shows all deliverables, attribution, cases, references and history', async () => {
     mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
-    await wrapper.get('tbody button').trigger('click');
+    await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.get('button').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Changes');
     expect(wrapper.text()).toContain('Schema');
@@ -141,20 +165,33 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('one@team');
     expect(wrapper.text()).toContain('two@team');
     expect(wrapper.text()).toContain('History');
+    expect(wrapper.text()).toContain('Pin digest:');
+    expect(wrapper.text()).toContain('record');
+    expect(wrapper.text()).toContain('Stored layout');
+    expect(wrapper.text()).toContain('Stored enum text');
+    expect(wrapper.text()).toContain('Schema check');
+    expect(wrapper.text()).toContain('Missing');
+    expect(wrapper.text()).toContain('target/report.json');
     expect(wrapper.text()).not.toContain('\\n');
     const nav = wrapper.get('nav').findAll('button');
     await nav[1].trigger('click');
-    expect(wrapper.text()).toContain('Passing tests');
+    expect(wrapper.text()).toContain('Kind');
+    await wrapper.get('tbody button').trigger('click');
+    await flushPromises();
+    await wrapper.findAll('button').find(button => button.text() === 'Open evidence report')!.trigger('click');
     await nav[2].trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Evidence report');
     expect(wrapper.text()).toContain('cargo test');
     expect(wrapper.text()).toContain('wire');
     expect(wrapper.text()).toContain('a'.repeat(40));
+    expect(wrapper.text()).toContain('target/report.json');
+    expect(wrapper.text()).toContain('b'.repeat(64));
+    expect(wrapper.text()).toContain('QA review');
     await nav[3].trigger('click');
     expect(wrapper.text()).toContain('Name');
   });
-  it('keeps all status-filtered versions on Types and all locked/released evidence', async () => {
+  it('opens evidence for only the selected exact type version', async () => {
     const requests: string[] = [];
     const fetcher = (async (url: RequestInfo | URL) => {
       const path = String(url);
@@ -163,60 +200,203 @@ describe('ContractApp views and actions', () => {
       return envelope(stored);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await wrapper.get('nav').findAll('button')[1].trigger('click');
-    expect(wrapper.text()).toContain('0.1');
-    await wrapper.get('nav').findAll('button')[2].trigger('click');
+    expect(wrapper.findAll('button').filter(button => button.text() === '0.1')).not.toHaveLength(0);
+    await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.findAll('button').find(button => button.text() === '0.10')!.trigger('click');
+    await flushPromises();
+    await wrapper.findAll('button').find(button => button.text() === 'Open evidence report')!.trigger('click');
     await flushPromises();
     expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.10');
-    expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.1');
+    expect(requests).not.toContain('/trus/type?name=Rust%3A%3AType&version=0.1');
     expect(requests.some(path => path.includes('Draft%3A%3AType'))).toBe(false);
   });
   it('shows latest released version and in-progress versions grouped by type name', async () => {
     const releasedOld: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'old' }, state: 'released', released_order: 2, released_at: 100 };
     const releasedLatest: TypeSummary = { ...releasedOld, pin: { ...releasedOld.pin, key: { name: 'Grouped', version: '2.0' }, digest: 'latest' }, released_order: 9, released_at: 200 };
     const inProgress: TypeSummary = { ...releasedOld, pin: { ...releasedOld.pin, key: { name: 'Grouped', version: '3.0' }, digest: 'progress' }, state: 'locked', released_order: null, released_at: null };
-    const wrapper = mount(Types, { props: { items: [releasedOld, releasedLatest, inProgress], open: vi.fn(), stateFilter: '' } });
+    const wrapper = mount(Types, { props: { items: [releasedOld, releasedLatest, inProgress], open: vi.fn(), stateFilter: 'ready' } });
     const row = wrapper.get('tbody tr');
     expect(row.text()).toContain('2.0');
     expect(row.text()).toContain('3.0');
+    expect(row.text()).not.toContain('1.0 · released');
     expect(row.text()).toContain('UTC');
-    expect(row.findAll('td')[2].text()).toBe('2.0');
-    expect(row.findAll('td')[3].text()).toBe('3.0');
+    expect(row.findAll('td')[3].text()).toBe('2.0');
+    expect(row.findAll('td')[4].text()).toContain('3.0');
   });
-  it('shows ready status and one released summary row per version', () => {
+  it('shows ready status and one released summary row per version', async () => {
     const ready = { ...summary, state: 'locked' as const, release_blocker: null };
     const released = { ...summary, pin: { ...pin, key: { name: 'Released', version: '2' }, digest: 'released' }, state: 'released' as const, released_at: 45 };
+    const clear = vi.fn();
+    const selectVisible = vi.fn();
     const wrapper = mount(Home, { props: {
       items: [ready, released], versions: ['0.10', '2'], stateCounts: { draft: 0, proposed: 0, locked: 1, ready: 1, released: 1 },
       readyCount: 1, releaseSummary: [{ version: '2', count: 1, latest: 45 }], selected: [], versionFilter: '', stateFilter: '',
-      toggle: vi.fn(), open: vi.fn(),
+      toggle: vi.fn(), open: vi.fn(), history: vi.fn(), clear, selectVisible,
     } });
     expect(wrapper.text()).toContain('Ready to release');
     expect(wrapper.get('[aria-label="Released versions"]').text()).toContain('2');
     expect(wrapper.get('[aria-label="Released versions"]').text()).toContain('1970');
+    expect(wrapper.text()).toContain('0 selected');
+    expect(wrapper.findAll('table')[1]!.element.compareDocumentPosition(wrapper.get('[aria-label="Selection actions"]').element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    await wrapper.findAll('button').find(button => button.text() === 'Select visible types')!.trigger('click');
+    expect(selectVisible).toHaveBeenCalledWith(['released', 'pin-1']);
+    await wrapper.setProps({ selected: ['pin-1'] });
+    await wrapper.findAll('button').find(button => button.text() === 'Clear selection')!.trigger('click');
+    expect(clear).toHaveBeenCalledOnce();
+  });
+  it('filters Home by name and kind, orders versions stably, and separates history navigation', async () => {
+    const history = vi.fn();
+    const open = vi.fn();
+    const clear = vi.fn();
+    const wrapper = mount(Home, { props: {
+      items: [otherVersion, summary, draft], versions: ['0.1', '0.10'], stateCounts: { draft: 1, proposed: 0, locked: 0, ready: 2, released: 0 },
+      readyCount: 2, releaseSummary: [], selected: [], versionFilter: '', stateFilter: '', toggle: vi.fn(), open, history, clear,
+    } });
+    expect(wrapper.findAll('tbody tr').map(row => row.text())).toEqual([
+      expect.stringContaining('Draft::Type'), expect.stringContaining('Rust::Type'), expect.stringContaining('Rust::Type'),
+    ]);
+    await wrapper.get('[aria-label="Find a type"]').setValue('rust');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    await wrapper.get('[aria-label="Kind filter"]').setValue('record');
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    expect(clear).toHaveBeenCalledTimes(2);
+    await wrapper.get('[aria-label="Find a type"]').setValue('missing');
+    expect(wrapper.text()).toContain('No types match these filters.');
+    await wrapper.get('[aria-label="Find a type"]').setValue('Rust::Type');
+    await wrapper.get('tbody button').trigger('click');
+    expect(open).toHaveBeenCalledWith('Rust::Type', '0.1');
+    await wrapper.get('tbody a').trigger('click');
+    expect(history).toHaveBeenCalledWith('Rust::Type', '0.1');
+  });
+  it('keeps passing languages and change attribution attached to each exact version', () => {
+    const old = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'group-old' }, passing_languages: ['python'] };
+    const current = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '2.0' }, digest: 'group-current' }, passing_languages: ['rust'], last_change: { action: 'release' as const, actor: 'two@team', at: 20 } };
+    const wrapper = mount(Types, { props: { items: [current, old], open: vi.fn(), stateFilter: '' } });
+    const cells = wrapper.get('tbody tr').findAll('td');
+    expect(wrapper.get('thead').text()).toContain('In progress');
+    expect(wrapper.get('thead').text()).toContain('Passing tests');
+    expect(wrapper.get('thead').text()).toContain('Last change');
+    expect(cells[4].text()).toContain('1.0');
+    expect(cells[5].text()).toContain('1.0 · python');
+    expect(cells[5].text()).toContain('2.0 · rust');
+    expect(cells[6].text()).toContain('1.0 · lock by one@team');
+    expect(cells[6].text()).toContain('2.0 · release by two@team');
+  });
+  it('filters Types by kind on the visible version and displays only visible kinds', async () => {
+    const record: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Mixed', version: '1' }, digest: 'mixed-record' }, kind: 'record' };
+    const enumeration: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Mixed', version: '2' }, digest: 'mixed-enum' }, kind: 'enum' };
+    const wrapper = mount(Types, { props: { items: [record, enumeration], open: vi.fn(), stateFilter: '' } });
+    await wrapper.get('[aria-label="Version filter"]').setValue('1');
+    expect(wrapper.get('tbody tr').findAll('td')[1].text()).toBe('record');
+    await wrapper.get('[aria-label="Version filter"]').setValue('2');
+    await wrapper.get('[aria-label="Kind filter"]').setValue('record');
+    expect(wrapper.text()).toContain('No types match these filters.');
+  });
+  it('clears selected pins and pending review when Home name or kind filters change', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    mockFetch();
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(true);
+    await wrapper.get('[aria-label="Find a type"]').setValue('Draft');
+    await flushPromises();
+    expect(wrapper.text()).toContain('0 selected');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
+    await wrapper.get('[aria-label="Find a type"]').setValue('');
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(true);
+    await wrapper.get('[aria-label="Kind filter"]').setValue('record');
+    await flushPromises();
+    expect(wrapper.text()).toContain('0 selected');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
+  });
+  it('shows bounded model, schema and rendering diffs and disables blocked release', () => {
+    const previous = { ...stored, pin: { ...pin, key: { ...key, version: '0.9' } }, definition: { ...stored.definition, model: 'before source', schema: '{"type":"string"}', renderings: { rust: 'struct Before;' } } };
+    const blocked = { ...summary, release_blocker: { key, code: 'EVIDENCE_REQUIRED' as const, reason: 'Required Python case is missing' } };
+    const wrapper = mount(TypePage, { props: { item: stored, summary: blocked, previous, open: vi.fn() } });
+    expect(wrapper.text()).toContain('− before source');
+    expect(wrapper.text()).toContain('+ after source');
+    expect(wrapper.text()).toContain('JSON Schema diff');
+    expect(wrapper.text()).toContain('rust rendering diff');
+    expect(wrapper.text()).toContain('Required Python case is missing');
+    expect(wrapper.findAll('button').find(button => button.text() === 'Release')?.attributes('disabled')).toBeDefined();
+    const longPage = mount(TypePage, { props: {
+      item: { ...stored, definition: { ...stored.definition, model: Array.from({ length: 100 }, (_, index) => `new ${index}`).join('\n') } },
+      summary, previous: { ...previous, definition: { ...previous.definition, model: Array.from({ length: 100 }, (_, index) => `old ${index}`).join('\n') } }, open: vi.fn(),
+    } });
+    expect(longPage.text()).toContain('changed and');
+  });
+  it('finds late model, schema and rendering changes after a long common prefix', () => {
+    const prefix = Array.from({ length: 100 }, (_, index) => `same ${index}`).join('\n');
+    const previous = { ...stored, definition: { ...stored.definition, model: prefix, schema: prefix, renderings: { rust: prefix } } };
+    const item = { ...stored, definition: { ...stored.definition, model: `${prefix}\nmodel-late`, schema: `${prefix}\nschema-late`, renderings: { rust: `${prefix}\nrust-late` } } };
+    const wrapper = mount(TypePage, { props: { item, summary, previous, open: vi.fn() } });
+    expect(wrapper.text()).toContain('+ model-late');
+    expect(wrapper.text()).toContain('+ schema-late');
+    expect(wrapper.text()).toContain('+ rust-late');
+  });
+  it('marks identical definitions as unchanged and keeps both sides of bounded replacements', () => {
+    const identical = mount(TypePage, { props: { item: stored, summary, previous: stored, open: vi.fn() } });
+    expect(identical.text()).toContain('No changes; inputs are identical');
+    const before = Array.from({ length: 100 }, (_, index) => `old ${index}`).join('\n');
+    const after = Array.from({ length: 100 }, (_, index) => `new ${index}`).join('\n');
+    const replaced = mount(TypePage, { props: {
+      item: { ...stored, definition: { ...stored.definition, model: after } }, summary,
+      previous: { ...stored, definition: { ...stored.definition, model: before } }, open: vi.fn(),
+    } });
+    const diff = replaced.get('#changes pre').text();
+    expect(diff).toContain('− old 0');
+    expect(diff).toContain('+ new 0');
+    expect(diff).toContain('changed and');
+    expect(diff.split('\n').length).toBeLessThanOrEqual(80);
+  });
+  it('keeps case reports distinct when slash-delimited labels would collide', () => {
+    const first = { repo: 'a/b', language: 'c', suite: 'd', case_id: 'e' };
+    const second = { repo: 'a', language: 'b/c', suite: 'd', case_id: 'e' };
+    const item = { ...stored, definition: { ...stored.definition, required_cases: [first, second] }, reports: [
+      { ...stored.reports[0]!, case: first, outcome: 'pass' as const },
+      { ...stored.reports[0]!, case: second, outcome: 'fail' as const, commit: 'b'.repeat(40) },
+    ] };
+    const wrapper = mount(Evidence, { props: { item, open: vi.fn() } });
+    const groups = wrapper.findAll('article').filter(group => group.find('h2').exists());
+    expect(groups).toHaveLength(2);
+    expect(groups[0]!.text()).toContain('a/b / c / d / e');
+    expect(groups[0]!.text()).toContain('pass');
+    expect(groups[1]!.text()).toContain('a / b/c / d / e');
+    expect(groups[1]!.text()).toContain('fail');
   });
   it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
     const requests = mockFetch();
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
-    const draftRow = wrapper.get('tr:nth-child(2)');
-    expect(draftRow.text()).toContain('Draft');
-    expect(draftRow.text()).not.toContain('Lock');
-    expect(draftRow.text()).not.toContain('Release');
+    const draftRow = wrapper.get('[aria-label="Select Draft::Type 0.10"]').element.closest('tr')!;
+    expect(draftRow.textContent).toContain('Draft');
+    expect(draftRow.textContent).not.toContain('Lock');
+    expect(draftRow.textContent).not.toContain('Release');
     const checkbox = wrapper.get('[aria-label="Select Rust::Type 0.10"]');
     await checkbox.setValue(true);
-    const lock = wrapper.findAll('button').find(button => button.text() === 'Review lock');
-    expect(lock).toBeDefined();
-    await lock!.trigger('click');
+    const release = wrapper.findAll('button').find(button => button.text() === 'Review release');
+    expect(release).toBeDefined();
+    await release!.trigger('click');
     await flushPromises();
-    const confirm = wrapper.findAll('button').find(button => button.text() === 'Confirm lock');
+    const confirm = wrapper.findAll('button').find(button => button.text() === 'Confirm release');
     expect(confirm).toBeDefined();
-    expect(wrapper.text()).toContain('one@team · pass · first approved');
+    expect(wrapper.text()).toContain('two@team · pass · QA approved');
+    expect(wrapper.text()).toContain('permanently releases');
+    await wrapper.findAll('button').find(button => button.text() === 'Cancel')!.trigger('click');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
+    expect(requests.filter(request => request.url === '/trus/group').length).toBe(0);
     await wrapper.get('[aria-label="Select Draft::Type 0.10"]').setValue(true);
-    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm lock')).toBe(false);
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
     expect(requests.filter(request => request.url === '/trus/group').length).toBe(0);
   });
   it('renders omitted reasons, confirms reviewed group only, and supports signed-in navigation', async () => {
@@ -231,23 +411,31 @@ describe('ContractApp views and actions', () => {
       }
       if (path === '/trus/session') return envelope({ name: 'reviewer@team', expires_at: Date.now() / 1000 + 3600 });
       if (path === '/trus/group') return envelope([stored]);
+      if (path.startsWith('/trus/type')) {
+        const query = new URL(path, 'http://test').searchParams;
+        const match = [summary, otherVersion].find(item => item.pin.key.name === query.get('name') && item.pin.key.version === query.get('version'));
+        return envelope(match ? { ...stored, pin: match.pin } : stored);
+      }
       return envelope(stored);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.get('[aria-label="Select Rust::Type 0.1"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
     await flushPromises();
-    expect(wrapper.text()).toContain('QA sign-off missing');
-    expect(wrapper.get('button[disabled]').text()).toContain('Confirm release');
-    expect(JSON.parse(String(requests.find(request => request.url === '/trus/group/review')?.init?.body)).selection).toHaveLength(2);
-    await wrapper.get('nav').findAll('button')[3].trigger('click');
+    expect(wrapper.text()).toContain('Sign in');
+    expect(requests.some(request => request.url === '/trus/group/review')).toBe(false);
     await wrapper.get('input[autocomplete="username"]').setValue('reviewer@team');
     await wrapper.get('input[autocomplete="current-password"]').setValue('password');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
+    expect(requests.some(request => request.url === '/trus/group/review')).toBe(false);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('QA sign-off missing');
+    expect(JSON.parse(String(requests.find(request => request.url === '/trus/group/review')?.init?.body)).selection).toHaveLength(2);
     expect(wrapper.text()).toContain('Sign out');
     expect(readSession()?.name).toBe('reviewer@team');
     expect(wrapper.findAll('button').find(button => button.text() === 'Confirm release')?.attributes('disabled')).toBeUndefined();
@@ -261,6 +449,7 @@ describe('ContractApp views and actions', () => {
     expect(readSession()).toBeUndefined();
   });
   it('reviews a selected mutual-reference group as one exact group', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
     const requests: { url: string; init?: RequestInit }[] = [];
     const second: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Other', version: '1' }, digest: 'pin-2' } };
     const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
@@ -268,10 +457,15 @@ describe('ContractApp views and actions', () => {
       requests.push({ url: path, init });
       if (path.startsWith('/trus/types')) return envelope([summary, second]);
       if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path.startsWith('/trus/type')) {
+        const query = new URL(path, 'http://test').searchParams;
+        const match = [summary, second].find(item => item.pin.key.name === query.get('name') && item.pin.key.version === query.get('version'));
+        return envelope(match ? { ...stored, pin: match.pin } : stored);
+      }
       return envelope(stored);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.get('[aria-label="Select Other 1"]').setValue(true);
@@ -291,10 +485,11 @@ describe('ContractApp views and actions', () => {
       requests.push({ url: path, init });
       if (path.startsWith('/trus/types')) return envelope([summary]);
       if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path.startsWith('/trus/type')) return envelope(stored);
       return envelope([stored]);
     }) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
@@ -313,11 +508,168 @@ describe('ContractApp views and actions', () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 600 });
     const fetcher = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'SESSION_REQUIRED', message: 'expired' } }), { status: 401 })) as typeof fetch;
     vi.stubGlobal('fetch', fetcher);
-    const wrapper = mount(App, { props: { client: {} as never } });
+    const wrapper = mount(App);
     await flushPromises();
     expect(wrapper.text()).toContain('Sign in again');
     await flushPromises();
     expect(readSession()).toBeUndefined();
     expect(wrapper.text()).toContain('Sign in again');
+  });
+  it('preserves an active session after rejected credentials and an unavailable sign-out', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 600 });
+    let signOuts = 0;
+    const fetcher = (async (_url: RequestInfo | URL, init?: RequestInit) => init?.method === 'POST'
+      ? new Response(JSON.stringify({ ok: false, error: { code: 'SESSION_REQUIRED', message: 'credentials rejected' } }), { status: 401 })
+      : init?.method === 'DELETE' ? ++signOuts === 1 ? new Response('not json', { status: 503 }) : envelope(null, 401) : envelope([summary])) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'one@team')!.trigger('click');
+    await wrapper.get('input[autocomplete="username"]').setValue('one@team');
+    await wrapper.get('input[autocomplete="current-password"]').setValue('wrong');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Name or password was not accepted.');
+    expect(readSession()?.name).toBe('one@team');
+    expect(wrapper.get('nav').text()).toContain('one@team');
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Trus returned HTTP 503.');
+    expect(readSession()?.name).toBe('one@team');
+    expect(wrapper.get('nav').text()).toContain('one@team');
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(readSession()).toBeUndefined();
+    expect(wrapper.get('nav').text()).toContain('Sign in');
+  });
+  it('publishes only the latest completed group snapshot when review requests overlap', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const first = deferred<Response>();
+    let reviews = 0;
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return envelope([summary, otherVersion]);
+      if (path === '/trus/group/review') {
+        reviews += 1;
+        if (reviews === 1) return first.promise;
+        return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      }
+      if (path.startsWith('/trus/type')) {
+        const query = new URL(path, 'http://test').searchParams;
+        const match = [summary, otherVersion].find(item => item.pin.key.name === query.get('name') && item.pin.key.version === query.get('version'))!;
+        return envelope({ ...stored, pin: match.pin });
+      }
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await wrapper.get('[aria-label="Select Rust::Type 0.1"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Selected Rust::Type · 0.1');
+    first.resolve(envelope({
+      group: { action: 'release', selection: [{ pin, review_token: summary.review_token }] },
+      omitted: [],
+    }));
+    await flushPromises();
+    expect(wrapper.text()).toContain('Selected Rust::Type · 0.1');
+    expect(wrapper.text()).toContain('Selected Rust::Type · 0.10');
+  });
+  it('keeps a delayed detail response from replacing a later page', async () => {
+    const delayed = deferred<Response>();
+    const fetcher = (async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return envelope([summary]);
+      if (path.startsWith('/trus/type')) return delayed.promise;
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('tbody button').trigger('click');
+    await flushPromises();
+    await wrapper.get('nav').findAll('button')[1].trigger('click');
+    delayed.resolve(envelope(stored));
+    await flushPromises();
+    expect(wrapper.get('h1').text()).toBe('Types');
+    expect(wrapper.text()).not.toContain('Sign-offs');
+  });
+  it('rejects review details whose exact token differs from the reviewed group', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return envelope([summary]);
+      if (path === '/trus/group/review') {
+        const group = JSON.parse(String(init?.body));
+        group.selection[0].review_token = 'new-review-token';
+        return envelope({ group, omitted: [] });
+      }
+      if (path.startsWith('/trus/type')) return envelope(stored);
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('The reviewed type snapshot no longer matches the selected group.');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
+  });
+  it('keeps the transition guard through navigation until the server request completes', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const transition = deferred<Response>();
+    let transitions = 0;
+    let lists = 0;
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) { lists += 1; return envelope([summary]); }
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') { transitions += 1; return transition.promise; }
+      if (path.startsWith('/trus/type')) return envelope(stored);
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    const confirm = wrapper.findAll('button').find(button => button.text() === 'Confirm release')!;
+    await confirm.trigger('click');
+    expect(confirm.attributes('disabled')).toBeDefined();
+    await wrapper.get('nav').findAll('button')[1]!.trigger('click');
+    expect(wrapper.get('h1').text()).toBe('Types');
+    transition.resolve(envelope([stored]));
+    await flushPromises();
+    expect(transitions).toBe(1);
+    expect(lists).toBe(2);
+    expect(wrapper.get('h1').text()).toBe('Types');
+  });
+  it('clears a failed transition snapshot and reloads current state', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let listCalls = 0;
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) { listCalls += 1; return envelope([summary]); }
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') return new Response(JSON.stringify({ ok: false, error: { code: 'STATE_CONFLICT', message: 'stale group' } }), { status: 409 });
+      if (path.startsWith('/trus/type')) return envelope(stored);
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App);
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    await wrapper.findAll('button').find(button => button.text() === 'Confirm release')!.trigger('click');
+    await flushPromises();
+    expect(listCalls).toBe(2);
+    expect(wrapper.text()).toContain('stale group');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
   });
 });

@@ -4,14 +4,14 @@ owner_package = "trus-api-types"
 owner_crate_path = "api_types"
 name = "trus-api-types"
 [public]
-facade = "api_types::Widget"
+facade = "api_types::contract::TrusRequest"
 [implementation]
 type = "marker"
-module = "api_types"
+module = "api_types::contract"
 visibility = "public"
 constructor = "none"
 [composition]
-roots = ["Widget"]
+roots = ["TrusRequest"]
 [dependencies]
 allowed_dependencies = ["trus-schema"]
 allowed_dependents = ["trus-cli", "trus-daemon", "trus-service"]

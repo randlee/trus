@@ -78,25 +78,53 @@ fn filter(k: &TypeKey) -> Filter {
         .eq("name", val(&k.name))
         .eq("version", val(&k.version))
 }
-fn err(code: &'static str, message: &str) -> StorageError {
-    StorageError::new(StorageErrorKind::Other, code, message, false, "")
+#[derive(Debug)]
+struct PortFault(Fault);
+impl std::fmt::Display for PortFault {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0.message)
+    }
+}
+impl std::error::Error for PortFault {}
+fn err(code: ErrorCode, message: &str) -> StorageError {
+    StorageError::new(StorageErrorKind::Other, "TRUS.FAULT", message, false, "").with_source(
+        PortFault(Fault {
+            code,
+            message: message.into(),
+        }),
+    )
 }
 fn fault(e: StorageError) -> Fault {
-    let code =
-        serde_json::from_value(serde_json::json!(e.code())).unwrap_or(ErrorCode::Unavailable);
-    Fault {
-        code,
-        message: e.to_string(),
+    std::error::Error::source(&e)
+        .and_then(|s| s.downcast_ref::<PortFault>())
+        .map(|f| f.0.clone())
+        .unwrap_or(Fault {
+            code: ErrorCode::Unavailable,
+            message: "storage unavailable".into(),
+        })
+}
+fn number(value: &str) -> Result<Option<u64>, StorageError> {
+    if value.is_empty() {
+        Ok(None)
+    } else {
+        value
+            .parse()
+            .map(Some)
+            .map_err(|_| StorageError::invalid("invalid stored number"))
     }
+}
+fn read_state(row: &TypeRow) -> Result<TypeState, StorageError> {
+    serde_json::from_value(serde_json::json!(row.0[2]))
+        .map_err(|e| StorageError::invalid(e.to_string()))
 }
 async fn row_for<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<TypeRow, StorageError> {
     tx.get::<TypeRow>(&key(k))
         .await?
-        .ok_or_else(|| err("NOT_FOUND", "type not found"))
+        .ok_or_else(|| err(ErrorCode::NotFound, "type not found"))
 }
 fn checked(row: &TypeRow, pin: &Pin) -> Result<(), StorageError> {
     if row.0[3] != pin.digest {
-        return Err(err("PIN_MISMATCH", "pin does not match"));
+        return Err(err(ErrorCode::PinMismatch, "pin does not match"));
     }
     Ok(())
 }
@@ -115,8 +143,7 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
         key: k.clone(),
         digest: row.0[3].clone(),
     };
-    let state: TypeState = serde_json::from_value(serde_json::json!(row.0[2]))
-        .map_err(|e| StorageError::invalid(e.to_string()))?;
+    let state = read_state(row)?;
     let mut sign_offs = Vec::new();
     for s in tx.select::<SignRow>(&Query::new(filter(&k))).await? {
         sign_offs.push(SignOff {
@@ -139,10 +166,21 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
     for r in tx.select::<ReportRow>(&Query::new(filter(&k))).await? {
         reports.push(parse!(&r.0[6]));
     }
-    let mut history_rows = tx.select::<HistoryRow>(&Query::new(filter(&k))).await?;
-    history_rows.sort_by_key(|h| h.0[2].parse::<u64>().unwrap_or(u64::MAX));
+    let mut history_rows = tx
+        .select::<HistoryRow>(&Query::new(filter(&k)))
+        .await?
+        .into_iter()
+        .map(|h| {
+            Ok((
+                number(&h.0[2])?
+                    .ok_or_else(|| StorageError::invalid("missing history sequence"))?,
+                h,
+            ))
+        })
+        .collect::<Result<Vec<_>, StorageError>>()?;
+    history_rows.sort_by_key(|(n, _)| *n);
     let mut history = Vec::new();
-    for h in history_rows {
+    for (_, h) in history_rows {
         history.push(parse!(&h.0[3]));
     }
     let lock_id = if row.0[6].is_empty() {
@@ -223,14 +261,12 @@ async fn clear_stage<T: Tx>(
         .await?;
     Ok(())
 }
-fn state(row: &mut TypeRow, state: TypeState) {
-    row.0[2] = match state {
-        TypeState::Draft => "draft",
-        TypeState::Proposed => "proposed",
-        TypeState::Locked => "locked",
-        TypeState::Released => "released",
-    }
-    .into();
+fn state_text(state: TypeState) -> Result<String, StorageError> {
+    serde_json::to_value(state)
+        .map_err(|e| StorageError::invalid(e.to_string()))?
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| StorageError::invalid("invalid state"))
 }
 
 impl Store {
@@ -266,16 +302,11 @@ impl ContractStore for Store {
             Box::pin(async move {
                 let row = row_for(tx, &p.key).await?;
                 checked(&row, &p)?;
-                if !matches!(row.0[2].as_str(), "locked" | "released") {
-                    return Err(err("STATE_CONFLICT", "not locked"));
+                if !matches!(read_state(&row)?, TypeState::Locked | TypeState::Released) {
+                    return Err(err(ErrorCode::StateConflict, "not locked"));
                 }
-                let preimage = format!(
-                    "[\"trus-definition-v1\",{},{}]",
-                    serde_json::json!(p.key),
-                    row.0[4]
-                );
-                if sha256_hex(preimage.as_bytes()) != p.digest {
-                    return Err(err("PIN_MISMATCH", "stored content differs"));
+                if digest_bytes(&p.key, &row.0[4]) != p.digest {
+                    return Err(err(ErrorCode::PinMismatch, "stored content differs"));
                 }
                 Ok(ExportDocument {
                     definition_json: row.0[4].clone(),
@@ -289,8 +320,8 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 if let Some(old) = tx.get::<TypeRow>(&key(&input.key)).await? {
-                    if !matches!(old.0[2].as_str(), "draft" | "proposed") {
-                        return Err(err("STATE_CONFLICT", "type is locked"));
+                    if !matches!(read_state(&old)?, TypeState::Draft | TypeState::Proposed) {
+                        return Err(err(ErrorCode::StateConflict, "type is locked"));
                     }
                     clear_stage(tx, &input.key, SignOffStage::First).await?;
                 }
@@ -301,7 +332,7 @@ impl ContractStore for Store {
                 tx.upsert(&TypeRow(vec![
                     input.key.name,
                     input.key.version,
-                    "draft".into(),
+                    state_text(TypeState::Draft)?,
                     p.digest.clone(),
                     canonical_definition(&input.definition),
                     serde_json::json!(input.schema_match).to_string(),
@@ -321,8 +352,8 @@ impl ContractStore for Store {
             Box::pin(async move {
                 let mut row = row_for(tx, &input.pin.key).await?;
                 checked(&row, &input.pin)?;
-                if !matches!(row.0[2].as_str(), "draft" | "proposed") {
-                    return Err(err("STATE_CONFLICT", "type is locked"));
+                if !matches!(read_state(&row)?, TypeState::Draft | TypeState::Proposed) {
+                    return Err(err(ErrorCode::StateConflict, "type is locked"));
                 }
                 let stored = load(tx, &row).await?;
                 if stored.state == TypeState::Draft
@@ -330,7 +361,7 @@ impl ContractStore for Store {
                     && (stored.schema_match.outcome != Outcome::Pass
                         || stored.definition.required_cases.is_empty())
                 {
-                    return Err(err("INPUT_INVALID", "draft is not eligible"));
+                    return Err(err(ErrorCode::InputInvalid, "draft is not eligible"));
                 }
                 save_sign(
                     tx,
@@ -356,7 +387,7 @@ impl ContractStore for Store {
                         },
                     )
                     .await?;
-                    state(&mut row, TypeState::Proposed);
+                    row.0[2] = state_text(TypeState::Proposed)?;
                     tx.upsert(&row).await?;
                 }
                 Ok(())
@@ -370,8 +401,8 @@ impl ContractStore for Store {
             let k = k.clone();
             Box::pin(async move {
                 let row = row_for(tx, &k).await?;
-                if !matches!(row.0[2].as_str(), "draft" | "proposed") {
-                    return Err(err("STATE_CONFLICT", "type is locked"));
+                if !matches!(read_state(&row)?, TypeState::Draft | TypeState::Proposed) {
+                    return Err(err(ErrorCode::StateConflict, "type is locked"));
                 }
                 tx.delete_where::<SignRow>(&filter(&k)).await?;
                 tx.delete_where::<ReportRow>(&filter(&k)).await?;
@@ -388,11 +419,11 @@ impl ContractStore for Store {
             Box::pin(async move {
                 let row = row_for(tx, &input.pin.key).await?;
                 checked(&row, &input.pin)?;
-                if row.0[2] != "locked" {
-                    return Err(err("STATE_CONFLICT", "type is not locked"));
+                if read_state(&row)? != TypeState::Locked {
+                    return Err(err(ErrorCode::StateConflict, "type is not locked"));
                 }
                 if row.0[6] != input.lock_id {
-                    return Err(err("STATE_CONFLICT", "lock differs"));
+                    return Err(err(ErrorCode::StateConflict, "lock differs"));
                 }
                 match input.evidence {
                     EvidenceInput::Report(r) => {
@@ -411,7 +442,10 @@ impl ContractStore for Store {
                     EvidenceInput::Qa(q) => {
                         let stored = load(tx, &row).await?;
                         if stored.evidence_digest != q.evidence_digest {
-                            return Err(err("EVIDENCE_REQUIRED", "evidence digest differs"));
+                            return Err(err(
+                                ErrorCode::EvidenceRequired,
+                                "evidence digest differs",
+                            ));
                         }
                         save_sign(
                             tx,
@@ -446,14 +480,23 @@ impl ContractStore for Store {
             Box::pin(async move {
                 let reviewed = preview(tx, request.group.clone()).await?;
                 if let Some(omission) = reviewed.omitted.first() {
-                    return Err(omission_error(omission));
+                    return Err(err(omission.code, &omission.reason));
                 }
-                let rows = tx.select::<TypeRow>(&Query::new(Filter::all())).await?;
-                let mut order = rows
-                    .iter()
-                    .filter_map(|r| r.0[7].parse::<u64>().ok())
-                    .max()
-                    .unwrap_or(0);
+                if request.group.action == Action::Release {
+                    for item in &reviewed.group.selection {
+                        let row = row_for(tx, &item.pin.key).await?;
+                        if digest_bytes(&item.pin.key, &row.0[4]) != item.pin.digest {
+                            return Err(err(ErrorCode::PinMismatch, "stored content differs"));
+                        }
+                    }
+                }
+                let mut order = 0;
+                if request.group.action == Action::Release {
+                    for row in tx.select::<TypeRow>(&Query::new(Filter::all())).await? {
+                        order = order.max(number(&row.0[7])?.unwrap_or(0));
+                        number(&row.0[8])?;
+                    }
+                }
                 let mut result = Vec::new();
                 for selected in reviewed.group.selection {
                     let mut row = row_for(tx, &selected.pin.key).await?;
@@ -487,7 +530,7 @@ impl ContractStore for Store {
                         row.0[7] = order.to_string();
                         row.0[8] = request.at.to_string();
                     }
-                    state(&mut row, next);
+                    row.0[2] = state_text(next)?;
                     tx.upsert(&row).await?;
                     let mut stored = load(tx, &row).await?;
                     stored.used_by = used_by(tx, &selected.pin.key).await?;
@@ -507,25 +550,17 @@ impl ContractStore for Store {
         .await
     }
 }
-fn omission_error(o: &Omission) -> StorageError {
-    let c = match o.code {
-        ErrorCode::NotFound => "NOT_FOUND",
-        ErrorCode::PinMismatch => "PIN_MISMATCH",
-        ErrorCode::StateConflict => "STATE_CONFLICT",
-        ErrorCode::EvidenceRequired => "EVIDENCE_REQUIRED",
-        ErrorCode::DependencyUnreleased => "DEPENDENCY_UNRELEASED",
-        ErrorCode::InputInvalid => "INPUT_INVALID",
-        _ => "UNAVAILABLE",
-    };
-    err(c, &o.reason)
+fn case_passes(s: &StoredType, case: &CaseKey) -> bool {
+    s.reports
+        .iter()
+        .any(|r| &r.case == case && r.outcome == Outcome::Pass)
 }
 fn release_ready(s: &StoredType) -> bool {
     !s.definition.required_cases.is_empty()
-        && s.definition.required_cases.iter().all(|k| {
-            s.reports
-                .iter()
-                .any(|r| &r.case == k && r.outcome == Outcome::Pass)
-        })
+        && s.definition
+            .required_cases
+            .iter()
+            .all(|k| case_passes(s, k))
         && s.sign_offs
             .iter()
             .any(|s| s.stage == SignOffStage::Qa && s.outcome == Outcome::Pass)
@@ -552,7 +587,7 @@ fn preview_loaded(all: &[StoredType], request: GroupRequest) -> Result<GroupRevi
             .iter()
             .any(|s| !seen.insert(s.pin.key.clone()))
     {
-        return Err(err("INPUT_INVALID", "empty or duplicate selection"));
+        return Err(err(ErrorCode::InputInvalid, "empty or duplicate selection"));
     }
     let mut eligible = Vec::new();
     let mut failures = std::collections::BTreeMap::new();
@@ -700,23 +735,25 @@ async fn summaries<T: Tx>(
         )?
         .omitted
     };
+    let metadata = rows
+        .iter()
+        .map(|r| Ok((number(&r.0[7])?, number(&r.0[8])?)))
+        .collect::<Result<Vec<_>, StorageError>>()?;
     let mut output = Vec::new();
     for (idx, s) in all.iter().enumerate() {
         if version.is_some_and(|v| v != s.pin.key.version) {
             continue;
         }
-        let row = &rows[idx];
-        let order = row.0[7].parse::<u64>().ok();
+        let order = metadata[idx].0;
         let prev = all
             .iter()
             .enumerate()
             .filter(|(i, p)| {
                 p.pin.key.name == s.pin.key.name
                     && p.state == TypeState::Released
-                    && order
-                        .is_none_or(|o| rows[*i].0[7].parse::<u64>().ok().is_some_and(|n| n < o))
+                    && order.is_none_or(|o| metadata[*i].0.is_some_and(|n| n < o))
             })
-            .max_by_key(|(i, _)| rows[*i].0[7].parse::<u64>().unwrap_or(0))
+            .max_by_key(|(i, _)| metadata[*i].0.unwrap_or(0))
             .map(|(_, p)| p);
         let before = prev.map(|p| summary(&p.definition));
         let change = match prev {
@@ -734,11 +771,7 @@ async fn summaries<T: Tx>(
                 .required_cases
                 .iter()
                 .filter(|x| x.language == c.language)
-                .all(|x| {
-                    s.reports
-                        .iter()
-                        .any(|r| r.case == *x && r.outcome == Outcome::Pass)
-                })
+                .all(|x| case_passes(s, x))
             {
                 languages.insert(c.language.clone());
             }
@@ -754,7 +787,7 @@ async fn summaries<T: Tx>(
             release_blocker: omissions.iter().find(|o| o.key == s.pin.key).cloned(),
             review_token: s.review_token.clone(),
             released_order: order,
-            released_at: row.0[8].parse().ok(),
+            released_at: metadata[idx].1,
             passing_languages: languages.into_iter().collect(),
             last_change: s.history.last().cloned(),
         });

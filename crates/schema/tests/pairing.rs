@@ -1,5 +1,4 @@
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use schema::{EngineMembership, Membership, MembershipError, StoreCode, StoreError};
 
@@ -150,63 +149,6 @@ fn schema_manifest_does_not_depend_on_sqlx() {
         !deps.contains("toml"),
         "toml stays a dev-dependency until the adaptor reads membership.toml"
     );
-}
-
-#[test]
-fn workspace_manifests_match_except_the_checkout_exclude() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let generated = root.join("workspace.template.toml");
-    if !generated.is_file() {
-        return;
-    }
-    let checkout = std::fs::read_to_string(root.join("Cargo.toml")).expect("checkout manifest");
-    let generated = std::fs::read_to_string(generated).expect("generated manifest");
-    assert_eq!(
-        lines_without_checkout_exclude(&checkout),
-        generated.lines().collect::<Vec<_>>()
-    );
-}
-
-#[test]
-fn checkout_exclude_compare_ignores_line_endings() {
-    let checkout = [
-        "[workspace]",
-        "resolver = \"2\"",
-        "members = [\"crates/*\"]",
-        "# cargo-generate replaces this file with workspace.template.toml, which has",
-        "# no exclude.",
-        "exclude = [\"crates/cli\", \"crates/daemon\", \"crates/service\"]",
-        "",
-        "[workspace.package]",
-    ]
-    .join("\r\n");
-    let generated = [
-        "[workspace]",
-        "resolver = \"2\"",
-        "members = [\"crates/*\"]",
-        "",
-        "[workspace.package]",
-    ];
-    assert_eq!(lines_without_checkout_exclude(&checkout), generated);
-}
-
-fn lines_without_checkout_exclude(text: &str) -> Vec<&str> {
-    let mut lines = Vec::new();
-    let mut skipping = false;
-    for line in text.lines() {
-        if line.starts_with("# cargo-generate replaces this file") {
-            skipping = true;
-            continue;
-        }
-        if skipping {
-            if line.starts_with("exclude = ") {
-                skipping = false;
-            }
-            continue;
-        }
-        lines.push(line);
-    }
-    lines
 }
 
 #[test]

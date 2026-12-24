@@ -126,12 +126,16 @@ pub struct SchemaMatch {
 /// Definition and schema check submitted for a type version.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(deny_unknown_fields)]
 pub struct AddRequest {
     /// Exact type and version.
+    #[serde(deserialize_with = "authored")]
     pub key: TypeKey,
     /// Exact type definition.
+    #[serde(deserialize_with = "authored")]
     pub definition: Definition,
     /// Schema correspondence check.
+    #[serde(deserialize_with = "authored")]
     pub schema_match: SchemaMatch,
 }
 
@@ -444,6 +448,17 @@ pub struct Fault {
     pub message: String,
 }
 
+fn authored<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(
+    d: D,
+) -> Result<T, D::Error> {
+    let mut unknown = None;
+    let value = serde_ignored::deserialize(d, |path| unknown = Some(path.to_string()))?;
+    if let Some(path) = unknown {
+        return Err(serde::de::Error::custom(format!("unknown field {path}")));
+    }
+    Ok(value)
+}
+
 /// Source of server timestamps.
 pub trait Clock: Send + Sync {
     fn now_seconds(&self) -> u64;
@@ -505,6 +520,45 @@ pub fn validate_key(key: &TypeKey) -> Result<(), Fault> {
     }
 }
 
+fn invalid(message: &str) -> Fault {
+    Fault {
+        code: ErrorCode::InputInvalid,
+        message: message.into(),
+    }
+}
+/// Validate an exact version label using the same grammar as a key.
+pub fn validate_version(version: &str) -> Result<(), Fault> {
+    if valid_part(version, true) {
+        Ok(())
+    } else {
+        Err(invalid("invalid version"))
+    }
+}
+/// Validate an exact key and lowercase SHA-256 pin syntax.
+pub fn validate_pin(pin: &Pin) -> Result<(), Fault> {
+    validate_key(&pin.key)?;
+    if pin.digest.len() == 64
+        && pin
+            .digest
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        Ok(())
+    } else {
+        Err(invalid("invalid digest"))
+    }
+}
+/// Validate both schema-match source bindings without judging the outcome.
+pub fn validate_schema_match(definition: &Definition, report: &SchemaMatch) -> Result<(), Fault> {
+    if sha256_hex(definition.model.as_bytes()) == report.model_hash
+        && sha256_hex(definition.schema.as_bytes()) == report.schema_hash
+    {
+        Ok(())
+    } else {
+        Err(invalid("invalid schema match hashes"))
+    }
+}
+
 /// Check one part of a submitted signer identity.
 pub fn valid_signer_part(value: &str) -> bool {
     valid_part(value, false)
@@ -520,11 +574,21 @@ pub fn canonical_definition(definition: &Definition) -> String {
     canonical_json(serde_json::json!(definition))
 }
 
+/// Hash an exact stored definition using the versioned pin frame.
+pub fn digest_bytes(key: &TypeKey, definition_json: &str) -> Digest {
+    sha256_hex(
+        format!(
+            "[\"trus-definition-v1\",{},{}]",
+            serde_json::json!(key),
+            definition_json
+        )
+        .as_bytes(),
+    )
+}
+
 /// Pin a type/version and its exact definition.
 pub fn digest(key: &TypeKey, definition: &Definition) -> Digest {
-    sha256_hex(
-        canonical_json(serde_json::json!(["trus-definition-v1", key, definition])).as_bytes(),
-    )
+    digest_bytes(key, &canonical_definition(definition))
 }
 
 /// Hash the current lock and its reports, with one report per case key.

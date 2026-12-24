@@ -108,7 +108,12 @@ async fn response_decode_vector() {
             .expect("body");
     });
     let endpoint = Endpoint::Tcp(address);
-    let client = Client::new(endpoint).expect("client");
+    let client = Client::new_with_test_timeouts(
+        endpoint,
+        std::time::Duration::from_secs(60),
+        std::time::Duration::from_secs(60),
+    )
+    .expect("client");
     let error = client.get::<Value>("/health").await.expect_err("decode");
     assert_mapped(&error);
     assert_eq!(error.code(), "TRANSPORT.RESPONSE_DECODE");
@@ -121,16 +126,26 @@ async fn timed_out_vector() {
         .await
         .expect("bind");
     let address = listener.local_addr().expect("addr");
+    let (reached, expiry) = tokio::sync::oneshot::channel();
     let server = tokio::spawn(async move {
         let (mut stream, _) = listener.accept().await.expect("accept");
         let mut buf = [0_u8; 1024];
         let _ = tokio::io::AsyncReadExt::read(&mut stream, &mut buf).await;
+        reached.send(()).expect("signal request reached server");
         std::future::pending::<()>().await;
         drop(stream);
     });
     let endpoint = Endpoint::Tcp(address);
-    let client = Client::new(endpoint).expect("client");
-    let error = client.get::<Value>("/health").await.expect_err("timeout");
+    let client = Client::new_with_test_timeouts(
+        endpoint,
+        std::time::Duration::from_secs(60),
+        std::time::Duration::from_secs(60),
+    )
+    .expect("client");
+    let error = client
+        .get_with_test_expiry::<Value>("/health", async { expiry.await.expect("server signal") })
+        .await
+        .expect_err("timeout");
     assert_mapped(&error);
     assert_eq!(error.code(), "TRANSPORT.TIMED_OUT");
     server.abort();

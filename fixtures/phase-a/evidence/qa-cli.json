@@ -4,13 +4,13 @@
       "name": "Rust::Type",
       "version": "0.10"
     },
-    "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+    "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
   },
   "lock_id": "lock-1",
   "evidence": {
     "kind": "qa",
     "data": {
-      "evidence_digest": "0325267ee1550f076dc313a0c0632629e66a929a2aac959edcd0fcda36a9c729",
+      "evidence_digest": "4a224eb8a37aa4ec6ff2692ab7d2bab6c90bd512bb15a05d3fcb8fecef51cdbf",
       "outcome": "pass",
       "notes": "reproduced"
     }

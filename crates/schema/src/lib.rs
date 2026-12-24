@@ -9,58 +9,20 @@ pub use membership::{EngineMembership, Membership, MembershipError};
 /// Name of the database schema documentation folder.
 pub const STORE_NAME: &str = "widgets";
 
-/// How to open one engine's database.
-///
-/// The target keeps a SQLite filesystem path distinct from a Postgres URL and
-/// a MySQL URL. A path cannot be passed to Postgres or MySQL without choosing
-/// that engine's constructor, and a database URL cannot be passed to SQLite
-/// without [`OpenConfig::sqlite`].
-///
-/// * [`StoreTarget::SqlitePath`] is a filesystem path (for example `trus.db`).
-///   This template does not parse a `sqlite:` URL.
-/// * [`StoreTarget::PostgresUrl`] is a `postgres://` or `postgresql://` URL.
-/// * [`StoreTarget::MysqlUrl`] is a `mysql://` URL.
-///
-/// Pool size, TLS, and other engine options belong in that URL's query until
-/// a second field is justified.
-///
-/// The struct is [`non_exhaustive`]. Crates other than this one construct it
-/// with [`OpenConfig::sqlite`], [`OpenConfig::postgres`], or [`OpenConfig::mysql`].
+/// SQLite database configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct OpenConfig {
-    /// Connection target. The variant is the engine shape.
+    /// Filesystem connection target.
     pub target: StoreTarget,
 }
 
-/// Filesystem path or database URL for one engine.
-///
-/// SQLite, Postgres, and MySQL do not share one string shape.
-#[derive(Clone, PartialEq, Eq)]
+/// Filesystem path for the SQLite database.
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum StoreTarget {
-    /// Filesystem path. Not a database URL.
+    /// Filesystem path, not a database URL.
     SqlitePath(PathBuf),
-    /// `postgres://` or `postgresql://` database URL.
-    PostgresUrl(String),
-    /// `mysql://` database URL.
-    MysqlUrl(String),
-}
-
-impl std::fmt::Debug for StoreTarget {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::SqlitePath(path) => formatter.debug_tuple("SqlitePath").field(path).finish(),
-            Self::PostgresUrl(url) => formatter
-                .debug_tuple("PostgresUrl")
-                .field(&redact_url_credentials(url))
-                .finish(),
-            Self::MysqlUrl(url) => formatter
-                .debug_tuple("MysqlUrl")
-                .field(&redact_url_credentials(url))
-                .finish(),
-        }
-    }
 }
 
 impl OpenConfig {
@@ -69,27 +31,6 @@ impl OpenConfig {
     pub fn sqlite(path: impl Into<PathBuf>) -> Self {
         Self {
             target: StoreTarget::SqlitePath(path.into()),
-        }
-    }
-
-    /// Postgres config for a database `url`.
-    ///
-    /// The store rejects a value that is not `postgres://` or `postgresql://`
-    /// when it opens.
-    #[must_use]
-    pub fn postgres(url: impl Into<String>) -> Self {
-        Self {
-            target: StoreTarget::PostgresUrl(url.into()),
-        }
-    }
-
-    /// MySQL config for a database `url`.
-    ///
-    /// The store rejects a value that is not `mysql://` when it opens.
-    #[must_use]
-    pub fn mysql(url: impl Into<String>) -> Self {
-        Self {
-            target: StoreTarget::MysqlUrl(url.into()),
         }
     }
 }
@@ -254,26 +195,6 @@ fn redact_authority(authority: &str) -> String {
     redacted.push_str(":***@");
     redacted.push_str(&authority[at + 1..]);
     redacted
-}
-
-#[cfg(test)]
-mod target_debug_tests {
-    use super::{OpenConfig, StoreTarget};
-
-    #[test]
-    fn target_debug_and_diagnostic_text_redact_passwords_but_keep_raw_config() {
-        let password = "target-password-canary";
-        let url = format!("postgres://operator:{password}@db.example/contracts");
-        let config = OpenConfig::postgres(url.clone());
-
-        let debug = format!("{config:?}");
-        let diagnostic = format!("{:?}", config.target);
-        assert!(!debug.contains(password), "{debug}");
-        assert!(!diagnostic.contains(password), "{diagnostic}");
-        assert!(debug.contains("operator:***@"), "{debug}");
-        assert!(diagnostic.contains("operator:***@"), "{diagnostic}");
-        assert!(matches!(&config.target, StoreTarget::PostgresUrl(raw) if raw == &url));
-    }
 }
 
 /// Type-release contract.

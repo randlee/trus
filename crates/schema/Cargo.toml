@@ -18,6 +18,7 @@ openapi = ["dep:utoipa"]
 test-support = []
 
 [dependencies]
+serde_ignored = "=0.1.14"
 sha2 = "0.10"
 utoipa = { workspace = true, optional = true }
 sc-storage.workspace = true

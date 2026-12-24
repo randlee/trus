@@ -85,8 +85,16 @@ async fn schema_check_fails_on_unblessed_migration() {
         migrations.join("0002_contracts.sql"),
     )
     .expect("contract migration");
+    std::fs::copy(
+        concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/migrations/0003_contract_identity.sql"
+        ),
+        migrations.join("0003_contract_identity.sql"),
+    )
+    .expect("identity migration");
     std::fs::write(
-        migrations.join("0003_planted.sql"),
+        migrations.join("0004_planted.sql"),
         "CREATE TABLE planted (id TEXT NOT NULL);\n",
     )
     .expect("planted migration");

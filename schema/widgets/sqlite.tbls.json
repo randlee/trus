@@ -115,7 +115,7 @@
           "type": "PRIMARY KEY"
         }
       ],
-      "def": "CREATE TABLE contract_types (\n  name TEXT NOT NULL, version TEXT NOT NULL, state TEXT NOT NULL,\n  pin TEXT NOT NULL, definition TEXT NOT NULL, schema_match TEXT NOT NULL,\n  lock_id TEXT NOT NULL, released_order TEXT NOT NULL, released_at TEXT NOT NULL,\n  PRIMARY KEY(name, version)\n)",
+      "def": "CREATE TABLE contract_types (\n  name TEXT NOT NULL, version TEXT NOT NULL, state TEXT NOT NULL,\n  pin TEXT NOT NULL, definition TEXT NOT NULL, schema_match TEXT NOT NULL,\n  lock_id TEXT NOT NULL, released_order TEXT NOT NULL, released_at TEXT NOT NULL,\n  PRIMARY KEY(name, version)\n) WITHOUT ROWID",
       "indexes": [
         {
           "columns": [
@@ -210,7 +210,7 @@
           "type": "PRIMARY KEY"
         }
       ],
-      "def": "CREATE TABLE sign_offs (\n  name TEXT NOT NULL, version TEXT NOT NULL, stage TEXT NOT NULL, reviewer TEXT NOT NULL,\n  outcome TEXT NOT NULL, notes TEXT NOT NULL, at TEXT NOT NULL, evidence_digest TEXT NOT NULL,\n  PRIMARY KEY(name, version, stage, reviewer)\n)",
+      "def": "CREATE TABLE sign_offs (\n  name TEXT NOT NULL, version TEXT NOT NULL, stage TEXT NOT NULL, reviewer TEXT NOT NULL,\n  outcome TEXT NOT NULL, notes TEXT NOT NULL, at TEXT NOT NULL, evidence_digest TEXT NOT NULL,\n  PRIMARY KEY(name, version, stage, reviewer)\n) WITHOUT ROWID",
       "indexes": [
         {
           "columns": [
@@ -303,7 +303,7 @@
           "type": "PRIMARY KEY"
         }
       ],
-      "def": "CREATE TABLE reports (\n  name TEXT NOT NULL, version TEXT NOT NULL, repo TEXT NOT NULL, language TEXT NOT NULL,\n  suite TEXT NOT NULL, case_id TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, repo, language, suite, case_id)\n)",
+      "def": "CREATE TABLE reports (\n  name TEXT NOT NULL, version TEXT NOT NULL, repo TEXT NOT NULL, language TEXT NOT NULL,\n  suite TEXT NOT NULL, case_id TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, repo, language, suite, case_id)\n) WITHOUT ROWID",
       "indexes": [
         {
           "columns": [
@@ -377,7 +377,7 @@
           "type": "PRIMARY KEY"
         }
       ],
-      "def": "CREATE TABLE history (\n  name TEXT NOT NULL, version TEXT NOT NULL, sequence TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, sequence)\n)",
+      "def": "CREATE TABLE history (\n  name TEXT NOT NULL, version TEXT NOT NULL, sequence TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, sequence)\n) WITHOUT ROWID",
       "indexes": [
         {
           "columns": [

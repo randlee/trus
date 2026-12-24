@@ -86,9 +86,19 @@ ATM_IDENTITY=qa-reviewer ATM_TEAM=interop \
   trus --endpoint tcp:127.0.0.1:4177 add --evidence qa.json
 ```
 
-Replacing a report clears the prior QA sign-offs. The approver reviews the
-selected versions, their current evidence and any omissions before asking
-the daemon to release the eligible group.
+Every report submission clears all QA sign-offs for that lock, including a
+first report for another case. Submit all consumer reports before QA. Unlocking
+removes the lock's reports and QA sign-offs; after relocking, submit them again.
+The approver reviews the selected versions, their current evidence and any
+omissions before asking the daemon to release the eligible group.
+
+A Draft or Proposed version can be removed with:
+
+```sh
+trus --endpoint tcp:127.0.0.1:4177 drop Pin --version 0.1
+```
+
+Locked and Released versions cannot be dropped.
 
 ## Configure web approval
 

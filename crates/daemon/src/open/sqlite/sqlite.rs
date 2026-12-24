@@ -18,13 +18,6 @@ pub struct AppConfig {
     pub approver_password_hash: Option<String>,
 }
 
-/// SQLite file this layout opens.
-#[derive(Debug)]
-pub struct StoreTargets {
-    /// Filesystem path. Relative configuration is already joined.
-    pub path: PathBuf,
-}
-
 /// Resolves the SQLite path. A relative path joins the instance root.
 ///
 /// # Errors
@@ -37,26 +30,11 @@ pub fn database_path(config: &AppConfig, app: &AppName) -> Result<PathBuf, Trans
     Ok(instance_root(config, app)?.join(&config.database))
 }
 
-/// Resolves the SQLite file for [`open_stores`].
-///
-/// # Errors
-///
-/// Returns the transport error when the instance root cannot be resolved.
-pub fn store_targets(config: &AppConfig, app: &AppName) -> Result<StoreTargets, TransportError> {
-    Ok(StoreTargets {
-        path: database_path(config, app)?,
-    })
-}
-
 /// Opens the SQLite store.
 ///
 /// # Errors
 ///
 /// Returns the daemon stores error when the file cannot be opened.
-pub async fn open_stores(
-    targets: StoreTargets,
-) -> Result<service::Stores, sc_runtime::RuntimeError> {
-    service::Stores::open(targets.path)
-        .await
-        .map_err(map_store_open)
+pub async fn open_stores(path: PathBuf) -> Result<service::Stores, sc_runtime::RuntimeError> {
+    service::Stores::open(path).await.map_err(map_store_open)
 }

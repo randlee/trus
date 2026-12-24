@@ -179,3 +179,70 @@ async fn generic_store_caller_gets_send_futures_and_exact_preset_export() {
     assert_eq!(export(&store, &pin).await.unwrap(), expected);
     assert_eq!(store.calls(), [StoreCall::Export(pin)]);
 }
+
+#[test]
+fn authored_definition_rejects_unknown_fields_but_stored_read_remains_compatible() {
+    let fixture = fixture();
+    for path in ["definition", "sample", "key", "schema_match", "request"] {
+        let mut value = fixture["add_request"].clone();
+        match path {
+            "definition" => value["definition"]["layuot"] = serde_json::json!({"lost":true}),
+            "sample" => value["definition"]["samples"][0]["expectd"] = serde_json::json!("lost"),
+            "key" => value["key"]["versoin"] = serde_json::json!("lost"),
+            "schema_match" => value["schema_match"]["commnad"] = serde_json::json!("lost"),
+            _ => value["unexpected"] = serde_json::json!(true),
+        }
+        assert!(
+            serde_json::from_value::<AddRequest>(value).is_err(),
+            "{path}"
+        );
+    }
+    let mut stored = fixture["show_response"]["data"].clone();
+    stored["definition"]["legacy_extension"] = serde_json::json!(true);
+    assert!(serde_json::from_value::<StoredType>(stored).is_ok());
+}
+
+#[test]
+fn shared_version_pin_and_schema_match_validators_cover_both_bindings() {
+    for good in ["a", "Rust::Type", &"x".repeat(64)] {
+        assert!(validate_version(good).is_ok());
+    }
+    for bad in ["", "bad?", &"x".repeat(65), "é"] {
+        assert_eq!(
+            validate_version(bad).unwrap_err().code,
+            ErrorCode::InputInvalid
+        );
+    }
+    let fixture = fixture();
+    let mut add: AddRequest = serde_json::from_value(fixture["add_request"].clone()).unwrap();
+    let mut pin: Pin =
+        serde_json::from_value(fixture["show_response"]["data"]["pin"].clone()).unwrap();
+    assert!(validate_pin(&pin).is_ok());
+    for invalid in ["a".repeat(63), "A".repeat(64), "g".repeat(64)] {
+        pin.digest = invalid;
+        assert_eq!(
+            validate_pin(&pin).unwrap_err().code,
+            ErrorCode::InputInvalid
+        );
+    }
+    for outcome in [Outcome::Pass, Outcome::Fail, Outcome::Skip] {
+        add.schema_match.outcome = outcome;
+        assert!(validate_schema_match(&add.definition, &add.schema_match).is_ok());
+    }
+    let mut bad = add.schema_match.clone();
+    bad.model_hash = "0".repeat(64);
+    assert_eq!(
+        validate_schema_match(&add.definition, &bad)
+            .unwrap_err()
+            .code,
+        ErrorCode::InputInvalid
+    );
+    let mut bad = add.schema_match;
+    bad.schema_hash = "0".repeat(64);
+    assert_eq!(
+        validate_schema_match(&add.definition, &bad)
+            .unwrap_err()
+            .code,
+        ErrorCode::InputInvalid
+    );
+}

@@ -61,12 +61,12 @@ impl Store {
         };
         if let Some(parent) = path.parent() {
             tokio::fs::create_dir_all(parent).await.map_err(|error| {
-                StoreError::from(
-                    StorageError::invalid(format!(
+                StoreError::new(
+                    StoreCode::Connection,
+                    format!(
                         "failed to create sqlite parent directory {}: {error}",
                         parent.display()
-                    ))
-                    .with_source(error),
+                    ),
                 )
             })?;
         }
@@ -173,9 +173,12 @@ mod tests {
         let err = open(&OpenConfig::sqlite(path.to_string_lossy().into_owned()))
             .await
             .expect_err("open");
-        assert_eq!(err.code, StoreCode::Query);
-        assert_eq!(err.message, cause.to_string());
-        assert!(err.to_string().starts_with("Query:"));
+        assert_eq!(err.code, StoreCode::Connection);
+        assert!(
+            err.message
+                .contains("failed to create sqlite parent directory")
+        );
+        assert!(err.to_string().starts_with("Connection:"));
         assert!(!err.code.is_retryable());
     }
 }

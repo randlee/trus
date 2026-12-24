@@ -1,7 +1,7 @@
-//! HTTP adapters for the widget service.
+//! HTTP adapters for the type-release service.
 //!
 //! `/health` is mounted by sc-runtime and reports process liveness. It does
-//! not check the widget database. `GET /ready` probes the configured stores.
+//! not check the contract database. `GET /ready` probes the configured stores.
 
 #[cfg(all(test, feature = "cron"))]
 #[path = "../tests/support/hang_guard.rs"]
@@ -10,7 +10,7 @@ mod hang_guard;
 #[cfg(feature = "mcp")]
 pub mod mcp;
 #[cfg(feature = "mcp")]
-use mcp::WidgetServer as Server;
+use mcp::ToolServer as Server;
 #[cfg(not(feature = "mcp"))]
 type Server = ();
 
@@ -18,7 +18,7 @@ type Server = ();
 pub const MCP_ENABLED: bool = cfg!(feature = "mcp");
 pub mod auth;
 pub mod composition;
-pub use composition::{endpoint, start};
+pub use composition::start;
 #[cfg(feature = "cron")]
 pub mod cron;
 pub mod observability;
@@ -54,7 +54,7 @@ pub fn instance_root(config: &AppConfig, app: &AppName) -> Result<PathBuf, Trans
 /// one place that performs this mapping.
 #[must_use]
 pub fn map_store_open(err: service::StoreOpenError) -> sc_runtime::RuntimeError {
-    sc_runtime::RuntimeError::stores_failed(err.code, err.cause, err.recovery, Some(err.detail))
+    sc_runtime::RuntimeError::stores_failed(err.code, err.cause, err.recovery, None)
 }
 
 include!("open/sqlite/sqlite.rs");

@@ -412,3 +412,167 @@ async fn replacing_each_blocking_reviewer_permits_release_after_refresh() {
     }
     f.daemon.shutdown().await.expect("shutdown");
 }
+
+#[path = "../../../../fixtures/phase-a/pairs/byte_array.rs"]
+mod byte_array;
+#[path = "../../../../fixtures/phase-a/pairs/histogram8.rs"]
+mod histogram8;
+
+const ARRAY_DRAFTS: [&str; 2] = [
+    include_str!("../../../../fixtures/phase-a/pairs/byte_array.json"),
+    include_str!("../../../../fixtures/phase-a/pairs/histogram8.json"),
+];
+
+#[test]
+fn array_fixtures_match_the_published_rust_renderings() {
+    fn round_trip<T: serde::de::DeserializeOwned + serde::Serialize>(
+        draft: &str,
+        kind: &str,
+        rust: &str,
+    ) {
+        let input: AddRequest = serde_json::from_str(draft).unwrap();
+        assert_eq!(input.definition.kind, kind);
+        assert_eq!(
+            input.definition.renderings["rust"].as_bytes(),
+            rust.as_bytes()
+        );
+        for sample in input.definition.samples {
+            let decoded = serde_json::from_str::<T>(&sample.input);
+            assert_eq!(decoded.is_ok(), sample.valid, "{}", sample.id);
+            if let Ok(value) = decoded {
+                assert_eq!(
+                    serde_json::to_value(value).unwrap(),
+                    serde_json::from_str::<Value>(sample.expected.as_deref().unwrap()).unwrap(),
+                    "{}",
+                    sample.id
+                );
+            }
+        }
+    }
+
+    round_trip::<byte_array::ByteArray>(
+        ARRAY_DRAFTS[0],
+        "array",
+        include_str!("../../../../fixtures/phase-a/pairs/byte_array.rs"),
+    );
+    round_trip::<histogram8::Histogram8>(
+        ARRAY_DRAFTS[1],
+        "struct",
+        include_str!("../../../../fixtures/phase-a/pairs/histogram8.rs"),
+    );
+}
+
+fn export_array(f: &Running, pin: &api_types::contract::Pin) -> Vec<u8> {
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_trus"));
+    command
+        .env_clear()
+        .env("HOME", f._temp.path())
+        .current_dir(&f.root)
+        .args([
+            "--endpoint",
+            &format!("tcp:{}", f.endpoint),
+            "export",
+            &pin.key.name,
+            "--version",
+            &pin.key.version,
+            "--digest",
+            &pin.digest,
+        ]);
+    let out = super::guarded_output(command);
+    success(&out);
+    assert!(out.stderr.is_empty());
+    out.stdout
+}
+
+#[tokio::test]
+async fn array_fixtures_release_with_both_consumers_and_export_exact_bytes() {
+    use api_types::contract::{canonical_definition, sha256_hex};
+
+    let f = Running::start().await;
+    let cookie = f.login().await;
+    for draft in ARRAY_DRAFTS {
+        let input: AddRequest = serde_json::from_str(draft).unwrap();
+        let row = locked(&f, &cookie, &input).await;
+        assert_eq!(row.definition, input.definition);
+        assert_eq!(
+            sha256_hex(row.definition.model.as_bytes()),
+            input.schema_match.model_hash
+        );
+        assert_eq!(
+            sha256_hex(row.definition.schema.as_bytes()),
+            input.schema_match.schema_hash
+        );
+        let before = export_array(&f, &row.pin);
+        assert_eq!(before, canonical_definition(&input.definition).as_bytes());
+
+        let mut reports = Vec::new();
+        for case in &input.definition.required_cases {
+            let (commit, command) = match case.language.as_str() {
+                "python" => ("1".repeat(40), input.schema_match.command.clone()),
+                "rust" => ("2".repeat(64), "cargo test --locked -p trus-cli --test phase_a array_fixtures_match_the_published_rust_renderings".into()),
+                _ => panic!("unexpected fixture language"),
+            };
+            let report = CaseReport {
+                case: case.clone(),
+                outcome: Outcome::Pass,
+                repo_url: "https://example.invalid/synthetic/array-consumer.git".into(),
+                commit,
+                command,
+                artifacts: vec![],
+            };
+            success(&submit(
+                &f,
+                &json!({"pin":row.pin,"lock_id":row.lock_id,"evidence":{"kind":"report","data":report}}),
+                None,
+            ));
+            reports.push(report);
+            let current = f.show(&row.pin.key).await;
+            success(&qa(
+                &f,
+                &current,
+                "array-qa",
+                Outcome::Pass,
+                &current.evidence_digest,
+            ));
+            if reports.len() == 1 {
+                let reviewed = f.show(&row.pin.key).await;
+                let group = GroupRequest {
+                    action: Action::Release,
+                    selection: vec![select(&reviewed)],
+                };
+                let (status, body) = post_group(&f, &cookie, &group).await;
+                assert_eq!(status, reqwest::StatusCode::CONFLICT, "{body}");
+                assert_eq!(body["error"]["code"], "EVIDENCE_REQUIRED");
+                assert_eq!(f.show(&row.pin.key).await, reviewed);
+            }
+        }
+        assert_eq!(reports.len(), 2);
+        let reviewed = f.show(&row.pin.key).await;
+        release(&f, &cookie, std::slice::from_ref(&reviewed), true).await;
+        let released = f.show(&row.pin.key).await;
+        assert_eq!(released.state, TypeState::Released);
+        assert_eq!(released.pin, row.pin);
+        assert_eq!(released.reports, reports);
+        assert!(
+            released
+                .sign_offs
+                .iter()
+                .any(|sign| sign.stage == SignOffStage::First && sign.reviewer == "first@team")
+        );
+        assert!(
+            released
+                .sign_offs
+                .iter()
+                .any(|sign| sign.stage == SignOffStage::Qa
+                    && sign.reviewer == "array-qa@team"
+                    && sign.evidence_digest.as_ref() == Some(&released.evidence_digest))
+        );
+        let event = released.history.last().expect("release audit record");
+        assert_eq!(
+            (event.action, event.actor.as_str(), event.at),
+            (HistoryAction::Release, APPROVER, NOW)
+        );
+        assert_eq!(export_array(&f, &released.pin), before);
+    }
+    f.daemon.shutdown().await.expect("shutdown");
+}
