@@ -1,5 +1,9 @@
-import type { ErrorCode, GroupRequest, GroupReview, SessionInfo, SignInRequest, StoredType, TrusResponse, TypeKey, TypeSummary } from './wire';
+import type { ErrorCode, GroupRequest, GroupReview, SessionInfo, SignInRequest, StoredType, TypeKey, TypeSummary } from './wire';
 
+const errorCodes = {
+  INPUT_INVALID: true, NOT_FOUND: true, PIN_MISMATCH: true, STATE_CONFLICT: true,
+  EVIDENCE_REQUIRED: true, DEPENDENCY_UNRELEASED: true, SESSION_REQUIRED: true, UNAVAILABLE: true,
+} satisfies Record<ErrorCode, true>;
 export class TrusError extends Error {
   constructor(readonly code: string, message: string) { super(message); }
 }
@@ -10,13 +14,15 @@ export function createClient(fetcher: Fetcher = fetch) {
     try {
       response = await fetcher(path, { method, credentials: 'same-origin', headers: body === undefined ? undefined : { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
     } catch { throw new TrusError('CONNECTION', 'Cannot connect to Trus.'); }
-    let envelope: TrusResponse<T> | undefined;
-    try { envelope = await response.json() as TrusResponse<T>; } catch { /* handled as unknown HTTP response */ }
-    if (response.status === 401) throw new TrusError('SESSION_REQUIRED', 'Sign in again.');
-    const code: string = envelope && !envelope.ok ? envelope.error.code : '';
-    const normalized = code === 'INPUT.INVALID' ? 'INPUT_INVALID' : ['INPUT_INVALID', 'NOT_FOUND', 'PIN_MISMATCH', 'STATE_CONFLICT', 'EVIDENCE_REQUIRED', 'DEPENDENCY_UNRELEASED', 'SESSION_REQUIRED', 'UNAVAILABLE'].includes(code) ? code as ErrorCode : 'UNAVAILABLE';
-    if (!response.ok || !envelope || !envelope.ok) throw new TrusError(normalized, envelope && !envelope.ok ? envelope.error.message : `Trus returned ${response.status ? `HTTP ${response.status}` : 'an invalid response'}.`);
-    return envelope.data;
+    let envelope: { ok?: unknown; data: T; error?: { code?: unknown; message?: unknown } } | undefined;
+    try { envelope = await response.json(); } catch { /* handled as unknown HTTP response */ }
+    if (response.ok && envelope?.ok === true && 'data' in envelope) return envelope.data;
+    const fault = envelope?.ok === false && typeof envelope.error === 'object' ? envelope.error : undefined;
+    const code = fault?.code === 'INPUT.INVALID' ? 'INPUT_INVALID' : fault?.code;
+    if (typeof code === 'string' && Object.hasOwn(errorCodes, code) && typeof fault?.message === 'string') {
+      throw new TrusError(code, fault.message);
+    }
+    throw new TrusError('UNAVAILABLE', `Trus returned ${response.status ? `HTTP ${response.status}` : 'an invalid response'}.`);
   }
   return {
     list: () => request<TypeSummary[]>('/trus/types'),
