@@ -4,11 +4,14 @@ use std::sync::{Arc, Mutex};
 
 use crate::contract::{Actor, ContractApplication, Fault, Json, TrusRequest};
 
+/// Arguments recorded by the fake application.
+pub type ApplicationCall = (TrusRequest, Option<Actor>);
+
 /// Returns a preset result and shares the call log across clones.
 #[derive(Clone)]
 pub struct FakeContractApplication {
     result: Result<Json, Fault>,
-    calls: Arc<Mutex<Vec<(TrusRequest, Option<Actor>)>>>,
+    calls: Arc<Mutex<Vec<ApplicationCall>>>,
 }
 
 impl FakeContractApplication {
@@ -19,7 +22,7 @@ impl FakeContractApplication {
         }
     }
 
-    pub fn calls(&self) -> Vec<(TrusRequest, Option<Actor>)> {
+    pub fn calls(&self) -> Vec<ApplicationCall> {
         self.calls.lock().expect("recorded calls").clone()
     }
 }
