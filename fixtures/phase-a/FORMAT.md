@@ -40,3 +40,7 @@ checks both source hashes and validates the sample for each model. The
 Rust and Python fixture readers round-trip the representative inputs
 independently. See the [consumer workflow](../../docs/user/type-release.md)
 for using these formats with a running daemon.
+
+For catalogue summaries, use `struct` for an object with properties, `enum`
+for an enumeration and `array` for an array. Other kind strings are accepted
+and displayed as supplied without a derived field summary.

@@ -4,7 +4,7 @@
     "version": "0.1"
   },
   "definition": {
-    "kind": "record",
+    "kind": "struct",
     "model": "\"\"\"Model for submitted QA of the reports bound to a lock.\"\"\"\n\nfrom typing import Annotated, Literal\n\nfrom pydantic import BaseModel, ConfigDict, StringConstraints\n\n\nclass QaReview(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    reviewer: Annotated[str, StringConstraints(pattern=r\"^[A-Za-z0-9._-]{1,64}@[A-Za-z0-9._-]{1,64}$\")]\n    evidence_digest: Annotated[str, StringConstraints(pattern=r\"^[0-9a-f]{64}$\")]\n    outcome: Literal[\"pass\", \"fail\", \"skip\"]\n    notes: str\n",
     "schema": "{\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"reviewer\": {\n      \"pattern\": \"^[A-Za-z0-9._-]{1,64}@[A-Za-z0-9._-]{1,64}$\",\n      \"title\": \"Reviewer\",\n      \"type\": \"string\"\n    },\n    \"evidence_digest\": {\n      \"pattern\": \"^[0-9a-f]{64}$\",\n      \"title\": \"Evidence Digest\",\n      \"type\": \"string\"\n    },\n    \"outcome\": {\n      \"enum\": [\n        \"pass\",\n        \"fail\",\n        \"skip\"\n      ],\n      \"title\": \"Outcome\",\n      \"type\": \"string\"\n    },\n    \"notes\": {\n      \"title\": \"Notes\",\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"reviewer\",\n    \"evidence_digest\",\n    \"outcome\",\n    \"notes\"\n  ],\n  \"title\": \"QaReview\",\n  \"type\": \"object\"\n}\n",
     "renderings": {},
@@ -12,7 +12,7 @@
       {
         "id": "fixture",
         "valid": true,
-        "input": "{\n  \"reviewer\": \"reviewer@team\",\n  \"evidence_digest\": \"0325267ee1550f076dc313a0c0632629e66a929a2aac959edcd0fcda36a9c729\",\n  \"outcome\": \"pass\",\n  \"notes\": \"reproduced\"\n}",
+        "input": "{\n  \"reviewer\": \"reviewer@team\",\n  \"evidence_digest\": \"4a224eb8a37aa4ec6ff2692ab7d2bab6c90bd512bb15a05d3fcb8fecef51cdbf\",\n  \"outcome\": \"pass\",\n  \"notes\": \"reproduced\"\n}",
         "expected": null,
         "source": "fixtures/phase-a/evidence/qa.json"
       }

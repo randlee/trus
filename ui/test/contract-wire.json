@@ -28,7 +28,7 @@
       "version": "0.10"
     },
     "definition": {
-      "kind": "record",
+      "kind": "struct",
       "model": "# café\nclass Item: pass\n",
       "schema": "{ \"type\": \"object\" }\n",
       "renderings": {
@@ -84,7 +84,7 @@
         "name": "Rust::Type",
         "version": "0.10"
       },
-      "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+      "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
     },
     "reviewer": "author@team",
     "outcome": "pass",
@@ -96,7 +96,7 @@
         "name": "Rust::Type",
         "version": "0.10"
       },
-      "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+      "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
     },
     "lock_id": "lock-1",
     "evidence": {
@@ -127,14 +127,14 @@
         "name": "Rust::Type",
         "version": "0.10"
       },
-      "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+      "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
     },
     "lock_id": "lock-1",
     "evidence": {
       "kind": "qa",
       "data": {
         "reviewer": "reviewer@team",
-        "evidence_digest": "0325267ee1550f076dc313a0c0632629e66a929a2aac959edcd0fcda36a9c729",
+        "evidence_digest": "4a224eb8a37aa4ec6ff2692ab7d2bab6c90bd512bb15a05d3fcb8fecef51cdbf",
         "outcome": "pass",
         "notes": "reproduced"
       }
@@ -147,12 +147,12 @@
   "export_query": {
     "name": "Rust::Type",
     "version": "0.10",
-    "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+    "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
   },
   "export_response": {
     "ok": true,
     "data": {
-      "definition_json": "{\"enum_text\":null,\"kind\":\"record\",\"layout\":{\"a\":true,\"z\":[{\"a\":0,\"β\":1},\"raw\"]},\"model\":\"# café\\nclass Item: pass\\n\",\"references\":[],\"renderings\":{\"rust\":\"struct Item {}\\n\"},\"required_cases\":[{\"case_id\":\"read\",\"language\":\"rust\",\"repo\":\"consumer\",\"suite\":\"wire\"}],\"samples\":[{\"expected\":\"{}\",\"id\":\"one\",\"input\":\"{}\",\"source\":\"fixture\",\"valid\":true},{\"expected\":null,\"id\":\"two\",\"input\":\"[]\",\"source\":\"fixture\",\"valid\":false}],\"schema\":\"{ \\\"type\\\": \\\"object\\\" }\\n\"}"
+      "definition_json": "{\"enum_text\":null,\"kind\":\"struct\",\"layout\":{\"a\":true,\"z\":[{\"a\":0,\"β\":1},\"raw\"]},\"model\":\"# café\\nclass Item: pass\\n\",\"references\":[],\"renderings\":{\"rust\":\"struct Item {}\\n\"},\"required_cases\":[{\"case_id\":\"read\",\"language\":\"rust\",\"repo\":\"consumer\",\"suite\":\"wire\"}],\"samples\":[{\"expected\":\"{}\",\"id\":\"one\",\"input\":\"{}\",\"source\":\"fixture\",\"valid\":true},{\"expected\":null,\"id\":\"two\",\"input\":\"[]\",\"source\":\"fixture\",\"valid\":false}],\"schema\":\"{ \\\"type\\\": \\\"object\\\" }\\n\"}"
     }
   },
   "list_query": {
@@ -167,16 +167,16 @@
             "name": "Rust::Type",
             "version": "0.10"
           },
-          "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+          "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
         },
-        "kind": "record",
+        "kind": "struct",
         "state": "proposed",
         "previous": null,
         "before": null,
-        "after": "# café\nclass Item: pass\n",
+        "after": "struct",
         "change": "added",
         "release_blocker": null,
-        "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188",
+        "review_token": "2df4cf0a05ba6237bbe5f7b350b3c99919967a95fb6a8f06ddbc1ca5333c6587",
         "released_order": null,
         "released_at": null,
         "passing_languages": [],
@@ -200,10 +200,10 @@
           "name": "Rust::Type",
           "version": "0.10"
         },
-        "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+        "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
       },
       "definition": {
-        "kind": "record",
+        "kind": "struct",
         "model": "# café\nclass Item: pass\n",
         "schema": "{ \"type\": \"object\" }\n",
         "renderings": {
@@ -265,8 +265,8 @@
       ],
       "lock_id": null,
       "reports": [],
-      "evidence_digest": "f4662fd9001969d78df5bfa50df061878f5a2677d1e4cfd4de2f0b03526c498a",
-      "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188",
+      "evidence_digest": "d7c5015cc21cc5e503d4744a22097ec776084267c77e1829e09fbc967cc525b1",
+      "review_token": "2df4cf0a05ba6237bbe5f7b350b3c99919967a95fb6a8f06ddbc1ca5333c6587",
       "history": [
         {
           "action": "propose",
@@ -291,9 +291,9 @@
             "name": "Rust::Type",
             "version": "0.10"
           },
-          "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+          "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
         },
-        "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188"
+        "review_token": "2df4cf0a05ba6237bbe5f7b350b3c99919967a95fb6a8f06ddbc1ca5333c6587"
       }
     ]
   },
@@ -309,9 +309,9 @@
                 "name": "Rust::Type",
                 "version": "0.10"
               },
-              "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+              "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
             },
-            "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188"
+            "review_token": "2df4cf0a05ba6237bbe5f7b350b3c99919967a95fb6a8f06ddbc1ca5333c6587"
           }
         ]
       },
