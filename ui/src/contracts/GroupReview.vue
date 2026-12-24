@@ -2,6 +2,11 @@
 import type { GroupReview as Review, StoredType } from './wire';
 defineProps<{ review: Review | null; details: StoredType[];
   confirm: () => void; cancel: () => void; signedIn: boolean; busy: boolean }>();
+function signOffs(item: StoredType, review: Review | null) {
+  const action = review?.group.action;
+  if (!action) return [];
+  return item.sign_offs.filter(sign => action === 'lock' ? sign.stage === 'first' : sign.stage === 'qa');
+}
 </script>
 <template>
   <section v-if="review" class="panel" aria-label="Group confirmation">
@@ -13,7 +18,7 @@ defineProps<{ review: Review | null; details: StoredType[];
     <article v-for="item in details" :key="item.pin.digest">
       <h4>{{ item.pin.key.name }} · {{ item.pin.key.version }}</h4>
       <h3 v-if="review.group.action === 'lock'">Current first sign-offs</h3>
-      <p v-for="sign in item.sign_offs.filter(value => review.group.action === 'lock' ? value.stage === 'first' : value.stage === 'qa')" :key="`${item.pin.digest}/${sign.stage}/${sign.reviewer}`">{{ sign.stage }} · {{ sign.reviewer }} · {{ sign.outcome }} · {{ sign.notes }} · {{ new Date(sign.at * 1000).toISOString() }}</p>
+      <p v-for="sign in signOffs(item, review)" :key="`${item.pin.digest}/${sign.stage}/${sign.reviewer}`">{{ sign.stage }} · {{ sign.reviewer }} · {{ sign.outcome }} · {{ sign.notes }} · {{ new Date(sign.at * 1000).toISOString() }}</p>
       <div v-if="review.group.action === 'release'">
         <h3>Accepted evidence</h3>
         <p>Evidence digest: {{ item.evidence_digest }}</p>

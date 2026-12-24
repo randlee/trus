@@ -264,7 +264,7 @@ describe('ContractApp views and actions', () => {
   });
   it('keeps passing languages and change attribution attached to each exact version', () => {
     const old = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'group-old' }, passing_languages: ['python'] };
-    const current = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '2.0' }, digest: 'group-current' }, passing_languages: ['rust'], last_change: { action: 'release', actor: 'two@team', at: 20 } };
+    const current = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '2.0' }, digest: 'group-current' }, passing_languages: ['rust'], last_change: { action: 'release' as const, actor: 'two@team', at: 20 } };
     const wrapper = mount(Types, { props: { items: [current, old], open: vi.fn(), stateFilter: '' } });
     const cells = wrapper.get('tbody tr').findAll('td');
     expect(wrapper.get('thead').text()).toContain('In progress');
