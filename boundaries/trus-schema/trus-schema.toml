@@ -14,13 +14,13 @@ constructor = "none"
 roots = ["EngineStore"]
 [dependencies]
 allowed_dependencies = []
-allowed_dependents = ["trus-service", "trus-store-sqlite"]
+allowed_dependents = ["trus-api-types", "trus-service", "trus-store-sqlite"]
 forbidden_edges = []
 [references]
 scope = "outside_owner_crate"
 forbidden = []
 [testing]
-allowed_test_double_paths = []
+allowed_test_double_paths = ["crates/schema/src/contract_test_support.rs"]
 forbidden_test_bypasses = []
 [status]
 state = "concrete_landed"

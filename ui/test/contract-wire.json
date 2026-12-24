@@ -1,0 +1,372 @@
+{
+  "keys": [
+    {
+      "key": {
+        "name": "Rust::Type",
+        "version": "0.10"
+      },
+      "valid": true
+    },
+    {
+      "key": {
+        "name": "",
+        "version": "0.10"
+      },
+      "valid": false
+    },
+    {
+      "key": {
+        "name": "Rust::Type",
+        "version": "0.10?x=1"
+      },
+      "valid": false
+    }
+  ],
+  "add_request": {
+    "key": {
+      "name": "Rust::Type",
+      "version": "0.10"
+    },
+    "definition": {
+      "kind": "record",
+      "model": "# café\nclass Item: pass\n",
+      "schema": "{ \"type\": \"object\" }\n",
+      "renderings": {
+        "rust": "struct Item {}\n"
+      },
+      "samples": [
+        {
+          "id": "one",
+          "valid": true,
+          "input": "{}",
+          "expected": "{}",
+          "source": "fixture"
+        },
+        {
+          "id": "two",
+          "valid": false,
+          "input": "[]",
+          "expected": null,
+          "source": "fixture"
+        }
+      ],
+      "layout": {
+        "z": [
+          {
+            "β": 1,
+            "a": 0
+          },
+          "raw"
+        ],
+        "a": true
+      },
+      "enum_text": null,
+      "references": [],
+      "required_cases": [
+        {
+          "repo": "consumer",
+          "language": "rust",
+          "suite": "wire",
+          "case_id": "read"
+        }
+      ]
+    },
+    "schema_match": {
+      "model_hash": "c37fd5b711386f50db41cdf8de61bb7820d476190875f70d2bb27be486a724ab",
+      "schema_hash": "1c67f6ad81b42f77b75ee71be647d33928c88d73663bf4fa0778a7bc3faaa1bf",
+      "outcome": "pass",
+      "command": "verify-schema"
+    }
+  },
+  "first_review": {
+    "pin": {
+      "key": {
+        "name": "Rust::Type",
+        "version": "0.10"
+      },
+      "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+    },
+    "reviewer": "author@team",
+    "outcome": "pass",
+    "notes": "schema checked"
+  },
+  "report_request": {
+    "pin": {
+      "key": {
+        "name": "Rust::Type",
+        "version": "0.10"
+      },
+      "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+    },
+    "lock_id": "lock-1",
+    "evidence": {
+      "kind": "report",
+      "data": {
+        "case": {
+          "repo": "consumer",
+          "language": "rust",
+          "suite": "wire",
+          "case_id": "read"
+        },
+        "outcome": "pass",
+        "repo_url": "https://example.invalid/org/consumer.git",
+        "commit": "1111111111111111111111111111111111111111",
+        "command": "cargo test",
+        "artifacts": [
+          {
+            "path": "types.json",
+            "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+          }
+        ]
+      }
+    }
+  },
+  "qa_request": {
+    "pin": {
+      "key": {
+        "name": "Rust::Type",
+        "version": "0.10"
+      },
+      "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+    },
+    "lock_id": "lock-1",
+    "evidence": {
+      "kind": "qa",
+      "data": {
+        "reviewer": "reviewer@team",
+        "evidence_digest": "0325267ee1550f076dc313a0c0632629e66a929a2aac959edcd0fcda36a9c729",
+        "outcome": "pass",
+        "notes": "reproduced"
+      }
+    }
+  },
+  "drop_request": {
+    "name": "Rust::Type",
+    "version": "0.10"
+  },
+  "export_query": {
+    "name": "Rust::Type",
+    "version": "0.10",
+    "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+  },
+  "export_response": {
+    "ok": true,
+    "data": {
+      "definition_json": "{\"enum_text\":null,\"kind\":\"record\",\"layout\":{\"a\":true,\"z\":[{\"a\":0,\"β\":1},\"raw\"]},\"model\":\"# café\\nclass Item: pass\\n\",\"references\":[],\"renderings\":{\"rust\":\"struct Item {}\\n\"},\"required_cases\":[{\"case_id\":\"read\",\"language\":\"rust\",\"repo\":\"consumer\",\"suite\":\"wire\"}],\"samples\":[{\"expected\":\"{}\",\"id\":\"one\",\"input\":\"{}\",\"source\":\"fixture\",\"valid\":true},{\"expected\":null,\"id\":\"two\",\"input\":\"[]\",\"source\":\"fixture\",\"valid\":false}],\"schema\":\"{ \\\"type\\\": \\\"object\\\" }\\n\"}"
+    }
+  },
+  "list_query": {
+    "version": "0.10"
+  },
+  "list_response": {
+    "ok": true,
+    "data": [
+      {
+        "pin": {
+          "key": {
+            "name": "Rust::Type",
+            "version": "0.10"
+          },
+          "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+        },
+        "kind": "record",
+        "state": "proposed",
+        "previous": null,
+        "before": null,
+        "after": "# café\nclass Item: pass\n",
+        "change": "added",
+        "release_blocker": null,
+        "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188",
+        "released_order": null,
+        "released_at": null,
+        "passing_languages": [],
+        "last_change": {
+          "action": "propose",
+          "actor": "author@team",
+          "at": 73
+        }
+      }
+    ]
+  },
+  "show_query": {
+    "name": "Rust::Type",
+    "version": "0.10"
+  },
+  "show_response": {
+    "ok": true,
+    "data": {
+      "pin": {
+        "key": {
+          "name": "Rust::Type",
+          "version": "0.10"
+        },
+        "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+      },
+      "definition": {
+        "kind": "record",
+        "model": "# café\nclass Item: pass\n",
+        "schema": "{ \"type\": \"object\" }\n",
+        "renderings": {
+          "rust": "struct Item {}\n"
+        },
+        "samples": [
+          {
+            "id": "one",
+            "valid": true,
+            "input": "{}",
+            "expected": "{}",
+            "source": "fixture"
+          },
+          {
+            "id": "two",
+            "valid": false,
+            "input": "[]",
+            "expected": null,
+            "source": "fixture"
+          }
+        ],
+        "layout": {
+          "z": [
+            {
+              "β": 1,
+              "a": 0
+            },
+            "raw"
+          ],
+          "a": true
+        },
+        "enum_text": null,
+        "references": [],
+        "required_cases": [
+          {
+            "repo": "consumer",
+            "language": "rust",
+            "suite": "wire",
+            "case_id": "read"
+          }
+        ]
+      },
+      "schema_match": {
+        "model_hash": "c37fd5b711386f50db41cdf8de61bb7820d476190875f70d2bb27be486a724ab",
+        "schema_hash": "1c67f6ad81b42f77b75ee71be647d33928c88d73663bf4fa0778a7bc3faaa1bf",
+        "outcome": "pass",
+        "command": "verify-schema"
+      },
+      "state": "proposed",
+      "sign_offs": [
+        {
+          "stage": "first",
+          "reviewer": "author@team",
+          "outcome": "pass",
+          "notes": "schema checked",
+          "at": 73,
+          "evidence_digest": null
+        }
+      ],
+      "lock_id": null,
+      "reports": [],
+      "evidence_digest": "f4662fd9001969d78df5bfa50df061878f5a2677d1e4cfd4de2f0b03526c498a",
+      "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188",
+      "history": [
+        {
+          "action": "propose",
+          "actor": "author@team",
+          "at": 73
+        }
+      ],
+      "used_by": []
+    }
+  },
+  "draft_state": "draft",
+  "version_labels": [
+    "0.10",
+    "0.2"
+  ],
+  "group_request": {
+    "action": "lock",
+    "selection": [
+      {
+        "pin": {
+          "key": {
+            "name": "Rust::Type",
+            "version": "0.10"
+          },
+          "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+        },
+        "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188"
+      }
+    ]
+  },
+  "group_review_response": {
+    "ok": true,
+    "data": {
+      "group": {
+        "action": "lock",
+        "selection": [
+          {
+            "pin": {
+              "key": {
+                "name": "Rust::Type",
+                "version": "0.10"
+              },
+              "digest": "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
+            },
+            "review_token": "3e3bf3f55745393c549a06f58ed1957bc673b1279ea2333b2e58fe314fea4188"
+          }
+        ]
+      },
+      "omitted": [
+        {
+          "key": {
+            "name": "Missing",
+            "version": "0.10"
+          },
+          "code": "NOT_FOUND",
+          "reason": "type not found"
+        }
+      ]
+    }
+  },
+  "group_response": {
+    "ok": true,
+    "data": []
+  },
+  "sign_in_request": {
+    "name": "author",
+    "password": "fixture-password"
+  },
+  "sign_in_response": {
+    "ok": true,
+    "data": {
+      "name": "author",
+      "expires_at": 3600
+    }
+  },
+  "sign_out_response": {
+    "ok": true,
+    "data": {
+      "signed_out": true
+    }
+  },
+  "fault_response": {
+    "ok": false,
+    "error": {
+      "code": "PIN_MISMATCH",
+      "message": "pin does not match"
+    }
+  },
+  "legacy_input_fault": {
+    "ok": false,
+    "error": {
+      "code": "INPUT.INVALID",
+      "message": "invalid input"
+    }
+  },
+  "unknown_fault": {
+    "ok": false,
+    "error": {
+      "code": "FOREIGN_CODE",
+      "message": "internal detail"
+    }
+  }
+}

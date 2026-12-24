@@ -27,6 +27,9 @@ cron = ["dep:sc-cron", "dep:sc-invoke", "dep:monty-invoke", "dep:monty-types", "
 
 
 [dependencies]
+argon2 = "0.5"
+rand = "0.9"
+base64 = "0.22"
 api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1", features = ["schema"] }
 service = { package = "trus-service", path = "../service", version = "0.1.1" }
 clap.workspace = true
@@ -64,6 +67,7 @@ name = "trus-daemon"
 path = "src/main.rs"
 
 [dev-dependencies]
+api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1", features = ["test-support"] }
 tokio = { workspace = true, features = ["process", "io-util", "test-util"] }
 
 tower = { version = "0.5", features = ["util"] }

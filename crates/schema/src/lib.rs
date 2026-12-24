@@ -714,3 +714,10 @@ mod target_debug_tests {
         assert!(matches!(&config.target, StoreTarget::PostgresUrl(raw) if raw == &url));
     }
 }
+
+/// Type-release contract.
+pub mod contract;
+
+/// Test doubles for the type-release contract.
+#[cfg(feature = "test-support")]
+pub mod contract_test_support;

@@ -14,10 +14,12 @@ name = "api_types"
 
 [features]
 default = []
-schema = ["dep:schemars", "dep:utoipa"]
+schema = ["dep:schemars", "dep:utoipa", "schema/openapi"]
 cli = ["dep:clap"]
+test-support = []
 
 [dependencies]
+schema = { package = "trus-schema", path = "../schema", version = "0.1.1" }
 serde.workspace = true
 serde_json.workspace = true
 sc-command.workspace = true

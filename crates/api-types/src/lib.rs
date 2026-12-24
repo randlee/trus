@@ -407,3 +407,10 @@ mod description_tests {
         }
     }
 }
+
+/// Type-release contract.
+pub mod contract;
+
+/// Test doubles for the type-release contract.
+#[cfg(feature = "test-support")]
+pub mod contract_test_support;
