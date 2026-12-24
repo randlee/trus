@@ -710,3 +710,29 @@ async fn catalogue_uses_kind_specific_sorted_summaries() {
         );
     }
 }
+
+#[tokio::test]
+async fn stored_empty_required_cases_cannot_release_even_with_passing_qa() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let row = ready(&store, sample("A", "1")).await;
+    let mut definition = row.definition.clone();
+    definition.required_cases.clear();
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET definition=?1 WHERE name='A'",
+        [canonical_definition(&definition)],
+    )
+    .unwrap();
+    let modified = store.get(&row.pin.key).await.unwrap();
+    assert_eq!(
+        advance(&store, Action::Release, &modified)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::EvidenceRequired
+    );
+}
