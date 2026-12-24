@@ -65,7 +65,7 @@ use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::routes;
 
-use crate::auth::{SESSION_TTL, SessionToken, WebSessions, session_required};
+use crate::auth::{SESSION_TTL, SessionToken, WebSessions, session_required, unavailable};
 
 #[derive(Clone)]
 struct ContractState<A> {
@@ -399,10 +399,13 @@ async fn sign_in<A: ContractApplication>(
     match (matched_origin(&uri, &headers), payload) {
         (Err(error), _) => fault_response(error),
         (_, Err(rejection)) => bad_input(rejection.body_text()),
-        (Ok(secure), Ok(Json(input))) => match state.web.sign_in(input) {
-            Ok((token, info)) => set_cookie(info, token.as_str(), SESSION_TTL, secure),
-            Err(error) => fault_response(error),
-        },
+        (Ok(secure), Ok(Json(input))) => {
+            match tokio::task::spawn_blocking(move || state.web.sign_in(input)).await {
+                Ok(Ok((token, info))) => set_cookie(info, token.as_str(), SESSION_TTL, secure),
+                Ok(Err(error)) => fault_response(error),
+                Err(_) => fault_response(unavailable()),
+            }
+        }
     }
 }
 
@@ -422,14 +425,11 @@ async fn sign_out<A: ContractApplication>(
     OriginalUri(uri): OriginalUri,
     headers: HeaderMap,
 ) -> Response {
-    match matched_origin(&uri, &headers).and_then(|secure| Ok((secure, session_token(&headers)?))) {
-        Ok((secure, token)) => match state.web.actor(&token) {
-            Ok(_) => {
-                state.web.sign_out(&token);
-                set_cookie(SignedOut { signed_out: true }, "", 0, secure)
-            }
-            Err(error) => fault_response(error),
-        },
+    match matched_origin(&uri, &headers).and_then(|secure| {
+        state.web.sign_out(&session_token(&headers)?)?;
+        Ok(secure)
+    }) {
+        Ok(secure) => set_cookie(SignedOut { signed_out: true }, "", 0, secure),
         Err(error) => fault_response(error),
     }
 }

@@ -543,3 +543,20 @@ fn assert_schema_description(schema: &Value, name: &str) {
         }
     }
 }
+
+#[test]
+fn blank_approver_names_fail_at_startup() {
+    let config = credentials();
+    for name in ["", " \t", "\u{2003}"] {
+        let config = ApproverConfig {
+            name: name.into(),
+            password_hash: config.password_hash.clone(),
+        };
+        let clock = Arc::new(FixedClock(AtomicU64::new(100)));
+        let fault = WebSessions::new(Some(config), clock)
+            .err()
+            .expect("blank approver");
+        assert_eq!(fault.code, ErrorCode::Unavailable);
+        assert_eq!(fault.message, "approval sessions are unavailable");
+    }
+}
