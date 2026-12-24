@@ -4,86 +4,6 @@
  */
 
 export interface paths {
-    "/ops/delete.row": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Body of `delete row <table> <id>`.
-         * @description Body of `delete row <table> <id>`.
-         */
-        post: operations["delete.row"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ops/widget.create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Body of `widget.create`.
-         * @description Body of `widget.create`.
-         */
-        post: operations["widget.create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ops/widget.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Body of `widget.delete`. It calls the same delete as [`DeleteRow`] on `widgets`.
-         * @description Body of `widget.delete`. It calls the same delete as [`DeleteRow`] on `widgets`.
-         */
-        post: operations["widget.delete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ops/widget.get": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Body of `widget.get`.
-         * @description Body of `widget.get`.
-         */
-        post: operations["widget.get"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/ready": {
         parameters: {
             query?: never;
@@ -104,69 +24,420 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trus/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Submit evidence for an exact lock. */
+        post: operations["add_evidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Export the canonical definition of a pinned type. */
+        get: operations["export_type"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Apply an authenticated group transition. */
+        post: operations["transition_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/group/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Review a group selection. */
+        post: operations["review_group"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Sign in as the configured approver. */
+        post: operations["sign_in"];
+        /** @description Revoke the current approval session. */
+        delete: operations["sign_out"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Read a stored type version. */
+        get: operations["show_type"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List type versions. */
+        get: operations["list_types"];
+        put?: never;
+        /** @description Submit a draft type definition. */
+        post: operations["add_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/types/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Drop an unlocked type version. */
+        post: operations["drop_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/types/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Submit a first review of an exact pin. */
+        post: operations["first_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description Body of `widget.create`. */
-        CreateWidget: {
-            /**
-             * @description Caller-supplied widget name. Blank names are rejected by the service.
-             *
-             *     Names longer than [`MAX_WIDGET_NAME_LEN`] bytes are rejected at this
-             *     type before the service runs.
-             */
-            name: components["schemas"]["WidgetName"];
+        /**
+         * @description Requested group transition.
+         * @enum {string}
+         */
+        Action: "lock" | "unlock" | "release";
+        /** @description Definition and schema check submitted for a type version. */
+        AddRequest: {
+            /** @description Exact type definition. */
+            definition: components["schemas"]["Definition"];
+            /** @description Exact type and version. */
+            key: components["schemas"]["TypeKey"];
+            /** @description Schema correspondence check. */
+            schema_match: components["schemas"]["SchemaMatch"];
         };
-        /** @description Body of `delete row <table> <id>`. */
-        DeleteRow: {
-            /** @description Row id. */
-            id: string;
-            /** @description Table name. The example store accepts `widgets`. */
-            table: string;
+        /** @description A reported artifact and its digest. */
+        Artifact: {
+            /** @description Lowercase hexadecimal SHA-256 digest. */
+            digest: string;
+            /** @description Artifact path. */
+            path: string;
         };
-        /** @description Body of `widget.delete`. It calls the same delete as [`DeleteRow`] on `widgets`. */
-        DeleteWidget: {
-            /** @description Identifier returned by `widget.create`. */
-            id: components["schemas"]["WidgetId"];
+        /** @description Stable identity of a required or reported consumer case. */
+        CaseKey: {
+            /** @description Identifier of the case in its suite. */
+            case_id: string;
+            /** @description Consumer language. */
+            language: string;
+            /** @description Consumer repository short name. */
+            repo: string;
+            /** @description Consumer test suite. */
+            suite: string;
         };
-        /** @description Row a delete command removed. */
-        DeletedRow: {
-            /** @description Id the command addressed. */
-            id: string;
-            /** @description Table the command addressed. */
-            table: string;
+        /** @description Evidence from one execution of a consumer case. */
+        CaseReport: {
+            /** @description Reported artifacts and their digests. */
+            artifacts: components["schemas"]["Artifact"][];
+            /** @description Identity of the consumer case. */
+            case: components["schemas"]["CaseKey"];
+            /** @description Command used to reproduce the result. */
+            command: string;
+            /** @description Exact consumer commit identifier. */
+            commit: string;
+            /** @description Recorded check or review outcome. */
+            outcome: components["schemas"]["Outcome"];
+            /** @description Exact credential-free Git remote URL. */
+            repo_url: string;
+        };
+        /**
+         * @description Comparison with the previous released version.
+         * @enum {string}
+         */
+        ChangeKind: "added" | "changed" | "unchanged";
+        /** @description A failed type-release response. */
+        ContractFailure: {
+            /** @description Machine-readable fault and message. */
+            error: components["schemas"]["Fault"];
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response with an ordered result list. */
+        ContractList_StoredType: {
+            /** @description Results in the operation's defined order. */
+            data: {
+                /** @description Exact type definition. */
+                definition: components["schemas"]["Definition"];
+                /** @description Digest of the evidence for this lock. */
+                evidence_digest: string;
+                /** @description State changes in recorded order. */
+                history: components["schemas"]["HistoryEntry"][];
+                /** @description Identifier of the current lock. */
+                lock_id?: string | null;
+                /** @description Type version and content digest. */
+                pin: components["schemas"]["Pin"];
+                /** @description Consumer reports for the current lock. */
+                reports: components["schemas"]["CaseReport"][];
+                /** @description Token binding the observed review state. */
+                review_token: string;
+                /** @description Schema correspondence check. */
+                schema_match: components["schemas"]["SchemaMatch"];
+                /** @description Current first and QA sign-offs. */
+                sign_offs: components["schemas"]["SignOff"][];
+                /** @description Current release state. */
+                state: components["schemas"]["TypeState"];
+                /** @description Type versions that reference this version. */
+                used_by: components["schemas"]["Pin"][];
+            }[];
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response with an ordered result list. */
+        ContractList_TypeSummary: {
+            /** @description Results in the operation's defined order. */
+            data: {
+                /** @description Current rendering for comparison. */
+                after: string;
+                /** @description Previous rendering for comparison. */
+                before?: string | null;
+                /** @description Change relative to the previous release. */
+                change: components["schemas"]["ChangeKind"];
+                /** @description Definition kind. */
+                kind: string;
+                last_change?: components["schemas"]["HistoryEntry"] | null;
+                /** @description Languages with passing consumer reports. */
+                passing_languages: string[];
+                /** @description Type version and content digest. */
+                pin: components["schemas"]["Pin"];
+                previous?: components["schemas"]["Pin"] | null;
+                release_blocker?: components["schemas"]["Omission"] | null;
+                /**
+                 * Format: int64
+                 * @description Release timestamp in Unix seconds, if released.
+                 */
+                released_at?: number | null;
+                /**
+                 * Format: int64
+                 * @description Project-local release order, if released.
+                 */
+                released_order?: number | null;
+                /** @description Token binding the observed review state. */
+                review_token: string;
+                /** @description Current release state. */
+                state: components["schemas"]["TypeState"];
+            }[];
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_ExportDocument: {
+            /** @description Persisted canonical definition bytes encoded as a string. */
+            data: {
+                /** @description Persisted canonical definition JSON text. */
+                definition_json: string;
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_GroupReview: {
+            /** @description Reviewed selection and omissions. */
+            data: {
+                /** @description Group transition input. */
+                group: components["schemas"]["GroupRequest"];
+                /** @description Selections excluded from the reviewed group. */
+                omitted: components["schemas"]["Omission"][];
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_Pin: {
+            /** @description Type version bound to a canonical content digest. */
+            data: {
+                /** @description Lowercase hexadecimal SHA-256 digest. */
+                digest: string;
+                /** @description Exact type and version. */
+                key: components["schemas"]["TypeKey"];
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_SessionInfo: {
+            /** @description Authenticated identity and session expiration. */
+            data: {
+                /**
+                 * Format: int64
+                 * @description Session expiration in Unix seconds.
+                 */
+                expires_at: number;
+                /** @description Name within the configured project. */
+                name: string;
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_SignedOut: {
+            /** @description Result of revoking an approval session. */
+            data: {
+                /** @description Whether the approval session was revoked. */
+                signed_out: boolean;
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_StoredType: {
+            /** @description Full stored definition, state, and evidence. */
+            data: {
+                /** @description Exact type definition. */
+                definition: components["schemas"]["Definition"];
+                /** @description Digest of the evidence for this lock. */
+                evidence_digest: string;
+                /** @description State changes in recorded order. */
+                history: components["schemas"]["HistoryEntry"][];
+                /** @description Identifier of the current lock. */
+                lock_id?: string | null;
+                /** @description Type version and content digest. */
+                pin: components["schemas"]["Pin"];
+                /** @description Consumer reports for the current lock. */
+                reports: components["schemas"]["CaseReport"][];
+                /** @description Token binding the observed review state. */
+                review_token: string;
+                /** @description Schema correspondence check. */
+                schema_match: components["schemas"]["SchemaMatch"];
+                /** @description Current first and QA sign-offs. */
+                sign_offs: components["schemas"]["SignOff"][];
+                /** @description Current release state. */
+                state: components["schemas"]["TypeState"];
+                /** @description Type versions that reference this version. */
+                used_by: components["schemas"]["Pin"][];
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_TypeKey: {
+            /** @description Exact type and version within the configured project. */
+            data: {
+                /** @description Name within the configured project. */
+                name: string;
+                /** @description Exact version label. */
+                version: string;
+            };
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description Exact source and supporting data for one type version. */
+        Definition: {
+            /** @description Optional enum spelling data. */
+            enum_text?: unknown;
+            /** @description Definition kind. */
+            kind: string;
+            /** @description Optional layout data. */
+            layout?: unknown;
+            /** @description Exact Pydantic model source. */
+            model: string;
+            /** @description Exact type and version references. */
+            references: components["schemas"]["TypeKey"][];
+            /** @description Supplied renderings keyed by language. */
+            renderings: {
+                [key: string]: string;
+            };
+            /** @description Consumer cases required for release. */
+            required_cases: components["schemas"]["CaseKey"][];
+            /** @description Source-attributed input and output examples. */
+            samples: components["schemas"]["Sample"][];
+            /** @description Exact JSON Schema source. */
+            schema: string;
         };
         EnvelopeFailure: {
             data: null;
             error: components["schemas"]["OpError"];
             /** @enum {boolean} */
             ok: false;
-            version: string;
-        };
-        EnvelopeSuccess_DeletedRow: {
-            /** @description Row a delete command removed. */
-            data: {
-                /** @description Id the command addressed. */
-                id: string;
-                /** @description Table the command addressed. */
-                table: string;
-            };
-            error: null;
-            /** @enum {boolean} */
-            ok: true;
-            version: string;
-        };
-        EnvelopeSuccess_Option: {
-            data: null | {
-                /** @description Stable identifier assigned by the store. */
-                id: components["schemas"]["WidgetId"];
-                /** @description Name stored for this widget. */
-                name: components["schemas"]["WidgetName"];
-            };
-            error: null;
-            /** @enum {boolean} */
-            ok: true;
             version: string;
         };
         EnvelopeSuccess_ReadyBody: {
@@ -179,29 +450,97 @@ export interface components {
             ok: true;
             version: string;
         };
-        EnvelopeSuccess_Widget: {
-            /** @description One stored widget. */
-            data: {
-                /** @description Stable identifier assigned by the store. */
-                id: components["schemas"]["WidgetId"];
-                /** @description Name stored for this widget. */
-                name: components["schemas"]["WidgetName"];
-            };
-            error: null;
-            /** @enum {boolean} */
-            ok: true;
-            version: string;
-        };
-        Envelope_DeletedRow: components["schemas"]["EnvelopeSuccess_DeletedRow"] | components["schemas"]["EnvelopeFailure"];
-        Envelope_Option: components["schemas"]["EnvelopeSuccess_Option"] | components["schemas"]["EnvelopeFailure"];
         Envelope_ReadyBody_ReadyBody: components["schemas"]["EnvelopeSuccess_ReadyBody"] | components["schemas"]["EnvelopeFailure"];
-        Envelope_Widget: components["schemas"]["EnvelopeSuccess_Widget"] | components["schemas"]["EnvelopeFailure"];
+        /**
+         * @description Stable machine-readable contract failure code.
+         * @enum {string}
+         */
+        ErrorCode: "INPUT_INVALID" | "NOT_FOUND" | "PIN_MISMATCH" | "STATE_CONFLICT" | "EVIDENCE_REQUIRED" | "DEPENDENCY_UNRELEASED" | "SESSION_REQUIRED" | "UNAVAILABLE";
         /** @enum {string} */
         ErrorKind: "invalid_input" | "not_found" | "conflict" | "unavailable" | "internal";
-        /** @description Body of `widget.get`. */
-        GetWidget: {
-            /** @description Identifier returned by `widget.create`. */
-            id: components["schemas"]["WidgetId"];
+        /** @description Case report or QA sign-off submitted for a lock. */
+        EvidenceInput: {
+            /** @description Result of a consumer case. */
+            data: components["schemas"]["CaseReport"];
+            /** @enum {string} */
+            kind: "report";
+        } | {
+            /** @description Sign-off for the current evidence digest. */
+            data: components["schemas"]["QaReview"];
+            /** @enum {string} */
+            kind: "qa";
+        };
+        /** @description Evidence bound to an exact type version and lock. */
+        EvidenceRequest: {
+            /** @description Case report or QA sign-off. */
+            evidence: components["schemas"]["EvidenceInput"];
+            /** @description Identifier of the current lock. */
+            lock_id: string;
+            /** @description Type version and content digest. */
+            pin: components["schemas"]["Pin"];
+        };
+        /** @description Persisted canonical definition bytes encoded as a string. */
+        ExportDocument: {
+            /** @description Persisted canonical definition JSON text. */
+            definition_json: string;
+        };
+        /** @description Typed error returned by the contract. */
+        Fault: {
+            /** @description Stable contract error code. */
+            code: components["schemas"]["ErrorCode"];
+            /** @description Human-readable explanation of the failure. */
+            message: string;
+        };
+        /** @description Submitted first-stage review of an exact pin. */
+        FirstReview: {
+            /** @description Notes supplied by the reviewer. */
+            notes: string;
+            /** @description Recorded check or review outcome. */
+            outcome: components["schemas"]["Outcome"];
+            /** @description Type version and content digest. */
+            pin: components["schemas"]["Pin"];
+            /** @description Submitted reviewer identity. */
+            reviewer: string;
+        };
+        /** @description Requested transition and its reviewed selection. */
+        GroupRequest: {
+            /** @description Requested or recorded state transition. */
+            action: components["schemas"]["Action"];
+            /** @description Selected pins and review tokens. */
+            selection: components["schemas"]["ReviewedType"][];
+        };
+        /** @description Reviewed selection and omissions. */
+        GroupReview: {
+            /** @description Group transition input. */
+            group: components["schemas"]["GroupRequest"];
+            /** @description Selections excluded from the reviewed group. */
+            omitted: components["schemas"]["Omission"][];
+        };
+        /**
+         * @description State change recorded in type history.
+         * @enum {string}
+         */
+        HistoryAction: "propose" | "lock" | "unlock" | "release";
+        /** @description Attribution and timestamp of a state change. */
+        HistoryEntry: {
+            /** @description Requested or recorded state transition. */
+            action: components["schemas"]["HistoryAction"];
+            /** @description Identity attributed to this transition. */
+            actor: string;
+            /**
+             * Format: int64
+             * @description Server timestamp in Unix seconds.
+             */
+            at: number;
+        };
+        /** @description Reason a selected type was omitted from review. */
+        Omission: {
+            /** @description Stable contract error code. */
+            code: components["schemas"]["ErrorCode"];
+            /** @description Exact type and version. */
+            key: components["schemas"]["TypeKey"];
+            /** @description Human-readable reason for omission. */
+            reason: string;
         };
         OpError: {
             code: string;
@@ -210,27 +549,178 @@ export interface components {
             message: string;
             suggested_action: string | null;
         };
-        Option: null | {
-            /** @description Stable identifier assigned by the store. */
-            id: components["schemas"]["WidgetId"];
-            /** @description Name stored for this widget. */
-            name: components["schemas"]["WidgetName"];
+        /**
+         * @description Result of a recorded check or sign-off.
+         * @enum {string}
+         */
+        Outcome: "pass" | "fail" | "skip";
+        /** @description Type version bound to a canonical content digest. */
+        Pin: {
+            /** @description Lowercase hexadecimal SHA-256 digest. */
+            digest: string;
+            /** @description Exact type and version. */
+            key: components["schemas"]["TypeKey"];
+        };
+        /** @description Review of the evidence digest for the current lock. */
+        QaReview: {
+            /** @description Digest of the evidence for this lock. */
+            evidence_digest: string;
+            /** @description Notes supplied by the reviewer. */
+            notes: string;
+            /** @description Recorded check or review outcome. */
+            outcome: components["schemas"]["Outcome"];
+            /** @description Submitted reviewer identity. */
+            reviewer: string;
         };
         ReadyBody: {
             /** @description Whether the configured stores can answer queries. */
             status: string;
         };
-        /** @description One stored widget. */
-        Widget: {
-            /** @description Stable identifier assigned by the store. */
-            id: components["schemas"]["WidgetId"];
-            /** @description Name stored for this widget. */
-            name: components["schemas"]["WidgetName"];
+        /** @description Selected pin and the state token seen during review. */
+        ReviewedType: {
+            /** @description Type version and content digest. */
+            pin: components["schemas"]["Pin"];
+            /** @description Token binding the observed review state. */
+            review_token: string;
         };
-        /** @description At most 64 bytes */
-        WidgetId: string;
-        /** @description At most 256 bytes */
-        WidgetName: string;
+        /** @description One source-attributed example of the type. */
+        Sample: {
+            /** @description Expected output text, if supplied. */
+            expected?: string | null;
+            /** @description Sample identifier. */
+            id: string;
+            /** @description Exact sample input text. */
+            input: string;
+            /** @description Source attribution for the sample. */
+            source: string;
+            /** @description Whether the sample is expected to validate. */
+            valid: boolean;
+        };
+        /** @description Evidence that the schema corresponds to the model source. */
+        SchemaMatch: {
+            /** @description Command used to reproduce the result. */
+            command: string;
+            /** @description SHA-256 of the exact model source bytes. */
+            model_hash: string;
+            /** @description Recorded check or review outcome. */
+            outcome: components["schemas"]["Outcome"];
+            /** @description SHA-256 of the exact schema source bytes. */
+            schema_hash: string;
+        };
+        /** @description Authenticated identity and session expiration. */
+        SessionInfo: {
+            /**
+             * Format: int64
+             * @description Session expiration in Unix seconds.
+             */
+            expires_at: number;
+            /** @description Name within the configured project. */
+            name: string;
+        };
+        /** @description Credentials submitted to open a session. */
+        SignInRequest: {
+            /** @description Name within the configured project. */
+            name: string;
+            /** @description Password submitted for verification. */
+            password: string;
+        };
+        /** @description Current outcome and attribution of a review. */
+        SignOff: {
+            /**
+             * Format: int64
+             * @description Server timestamp in Unix seconds.
+             */
+            at: number;
+            /** @description Digest of the evidence for this lock. */
+            evidence_digest?: string | null;
+            /** @description Notes supplied by the reviewer. */
+            notes: string;
+            /** @description Recorded check or review outcome. */
+            outcome: components["schemas"]["Outcome"];
+            /** @description Submitted reviewer identity. */
+            reviewer: string;
+            /** @description Stage of the sign-off. */
+            stage: components["schemas"]["SignOffStage"];
+        };
+        /**
+         * @description Stage at which a reviewer recorded an outcome.
+         * @enum {string}
+         */
+        SignOffStage: "first" | "qa";
+        /** @description Result of revoking an approval session. */
+        SignedOut: {
+            /** @description Whether the approval session was revoked. */
+            signed_out: boolean;
+        };
+        /** @description Full stored definition, state, and evidence. */
+        StoredType: {
+            /** @description Exact type definition. */
+            definition: components["schemas"]["Definition"];
+            /** @description Digest of the evidence for this lock. */
+            evidence_digest: string;
+            /** @description State changes in recorded order. */
+            history: components["schemas"]["HistoryEntry"][];
+            /** @description Identifier of the current lock. */
+            lock_id?: string | null;
+            /** @description Type version and content digest. */
+            pin: components["schemas"]["Pin"];
+            /** @description Consumer reports for the current lock. */
+            reports: components["schemas"]["CaseReport"][];
+            /** @description Token binding the observed review state. */
+            review_token: string;
+            /** @description Schema correspondence check. */
+            schema_match: components["schemas"]["SchemaMatch"];
+            /** @description Current first and QA sign-offs. */
+            sign_offs: components["schemas"]["SignOff"][];
+            /** @description Current release state. */
+            state: components["schemas"]["TypeState"];
+            /** @description Type versions that reference this version. */
+            used_by: components["schemas"]["Pin"][];
+        };
+        /** @description Exact type and version within the configured project. */
+        TypeKey: {
+            /** @description Name within the configured project. */
+            name: string;
+            /** @description Exact version label. */
+            version: string;
+        };
+        /**
+         * @description State of a type version in the release workflow.
+         * @enum {string}
+         */
+        TypeState: "draft" | "proposed" | "locked" | "released";
+        /** @description Catalogue entry and release readiness summary. */
+        TypeSummary: {
+            /** @description Current rendering for comparison. */
+            after: string;
+            /** @description Previous rendering for comparison. */
+            before?: string | null;
+            /** @description Change relative to the previous release. */
+            change: components["schemas"]["ChangeKind"];
+            /** @description Definition kind. */
+            kind: string;
+            last_change?: components["schemas"]["HistoryEntry"] | null;
+            /** @description Languages with passing consumer reports. */
+            passing_languages: string[];
+            /** @description Type version and content digest. */
+            pin: components["schemas"]["Pin"];
+            previous?: components["schemas"]["Pin"] | null;
+            release_blocker?: components["schemas"]["Omission"] | null;
+            /**
+             * Format: int64
+             * @description Release timestamp in Unix seconds, if released.
+             */
+            released_at?: number | null;
+            /**
+             * Format: int64
+             * @description Project-local release order, if released.
+             */
+            released_order?: number | null;
+            /** @description Token binding the observed review state. */
+            review_token: string;
+            /** @description Current release state. */
+            state: components["schemas"]["TypeState"];
+        };
     };
     responses: never;
     parameters: never;
@@ -240,102 +730,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    "delete.row": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteRow"];
-            };
-        };
-        responses: {
-            /** @description Operation envelope */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope_DeletedRow"];
-                };
-            };
-        };
-    };
-    "widget.create": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWidget"];
-            };
-        };
-        responses: {
-            /** @description Operation envelope */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope_Widget"];
-                };
-            };
-        };
-    };
-    "widget.delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeleteWidget"];
-            };
-        };
-        responses: {
-            /** @description Operation envelope */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope_DeletedRow"];
-                };
-            };
-        };
-    };
-    "widget.get": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GetWidget"];
-            };
-        };
-        responses: {
-            /** @description Operation envelope */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope_Option"];
-                };
-            };
-        };
-    };
     ready_route: {
         parameters: {
             query?: never;
@@ -352,6 +746,602 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_ReadyBody_ReadyBody"];
+                };
+            };
+        };
+    };
+    add_evidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceRequest"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_TypeKey"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin, state, or evidence conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    export_type: {
+        parameters: {
+            query: {
+                /** @description Name of the type. */
+                name: string;
+                /** @description Exact version label. */
+                version: string;
+                /** @description Digest of the pinned definition. */
+                digest: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_ExportDocument"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin or state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    transition_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractList_StoredType"];
+                };
+            };
+            /** @description Invalid group */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Group is no longer eligible */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    review_group: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_GroupReview"];
+                };
+            };
+            /** @description Invalid group */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    sign_in: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description Session issued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_SessionInfo"];
+                };
+            };
+            /** @description Invalid credentials body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval credentials required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Session unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    sign_out: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_SignedOut"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Session unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    show_type: {
+        parameters: {
+            query: {
+                /** @description Name of the type. */
+                name: string;
+                /** @description Exact version label. */
+                version: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_StoredType"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    list_types: {
+        parameters: {
+            query?: {
+                /** @description Restrict the catalogue to an exact version label. */
+                version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractList_TypeSummary"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    add_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddRequest"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_Pin"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    drop_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TypeKey"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_TypeKey"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    first_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirstReview"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_TypeKey"];
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin or state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
                 };
             };
         };

@@ -1,10 +1,28 @@
 //! Application-owned assembly shared by production main and composition tests.
 use std::path::Path;
-use std::{future::Future, io::Write};
+use std::{
+    future::Future,
+    io::Write,
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use sc_runtime::{DaemonBuilder, NeedRoutes, Ready, RuntimeError};
 use tokio_util::sync::CancellationToken;
 use utoipa_axum::router::OpenApiRouter;
+
+pub use crate::auth::ApproverConfig;
+
+#[derive(Clone, Copy)]
+struct RuntimeClock;
+
+impl api_types::contract::Clock for RuntimeClock {
+    fn now_seconds(&self) -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |time| time.as_secs())
+    }
+}
 
 /// A startup failure with its stable code, cause, and recovery kept separate.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -93,6 +111,14 @@ pub async fn run(
 ) -> Result<(), StartupError> {
     let targets =
         crate::store_targets(config, transport_name).map_err(|error| transport_error(&error))?;
+    let approver_config = config
+        .approver_name
+        .clone()
+        .zip(config.approver_password_hash.clone())
+        .map(|(name, password_hash)| ApproverConfig {
+            name,
+            password_hash,
+        });
     #[cfg(feature = "cron")]
     let cron_config = config.cron.clone();
     #[cfg(feature = "cron")]
@@ -114,8 +140,10 @@ pub async fn run(
                 let stores = crate::open_stores(targets).await?;
                 #[cfg(feature = "cron")]
                 let cron = crate::cron::open(&cron_config, stores.sqlite_database(), cron_logger)?;
-                let state = RuntimeStores::new(
+                let state = RuntimeStores::new_with_contracts(
                     stores,
+                    Arc::new(RuntimeClock),
+                    approver_config,
                     #[cfg(feature = "cron")]
                     Some(cron.clone()),
                 )?;
@@ -267,12 +295,27 @@ fn load_config(
 ) -> Result<crate::AppConfig, StartupError> {
     let app = sc_config::AppName::new(crate::APP_NAME)
         .map_err(|error| StartupError::new(error.code(), error.cause(), error.recovery()))?;
-    sc_config::Layers::new()
+    let approver_name = environment
+        .iter()
+        .find(|(key, _)| key == "TRUS_APPROVER_NAME")
+        .map(|(_, value)| value.to_string_lossy().into_owned());
+    let approver_password_hash = environment
+        .iter()
+        .find(|(key, _)| key == "TRUS_APPROVER_PASSWORD_HASH")
+        .map(|(_, value)| value.to_string_lossy().into_owned());
+    let mut config: crate::AppConfig = sc_config::Layers::new()
         .push(sc_config::FileSource::new(config_dir.join("default.json")))
         .push(sc_config::FileSource::new(config_dir.join("local.json")).optional())
         .push(sc_config::EnvSource::new(app.env_prefix(), environment))
         .load()
-        .map_err(|error| StartupError::new(error.code(), error.cause(), error.recovery()))
+        .map_err(|error| StartupError::new(error.code(), error.cause(), error.recovery()))?;
+    if let Some(name) = approver_name {
+        config.approver_name = Some(name);
+    }
+    if let Some(password_hash) = approver_password_hash {
+        config.approver_password_hash = Some(password_hash);
+    }
+    Ok(config)
 }
 
 fn endpoint_in(
@@ -374,15 +417,43 @@ impl RuntimeStores {
         stores: service::Stores,
         #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
     ) -> Result<Self, RuntimeError> {
+        Self::new_with_contracts(
+            stores,
+            Arc::new(RuntimeClock),
+            None,
+            #[cfg(feature = "cron")]
+            cron,
+        )
+    }
+
+    /// Wires the contract application and web sessions around the opened stores.
+    pub fn new_with_contracts(
+        stores: service::Stores,
+        clock: Arc<dyn api_types::contract::Clock>,
+        approver: Option<ApproverConfig>,
+        #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
+    ) -> Result<Self, RuntimeError> {
         let built = crate::ops::build(
             stores.clone(),
             #[cfg(feature = "cron")]
             cron,
         )
         .map_err(operations_failed)?;
+        let application = service::Contracts::new(stores.contract_store(), clock.clone());
+        let web = crate::auth::WebSessions::new(approver, clock).map_err(|error| {
+            RuntimeError::stores_failed(
+                "DAEMON.CONTRACTS",
+                error.message,
+                "check the approver password hash",
+                None,
+            )
+        })?;
+        let http = built
+            .http
+            .merge(crate::routes::contract_routes(application, web));
         Ok(Self {
             stores,
-            http: built.http,
+            http,
             #[cfg(feature = "mcp")]
             tools: built.tools,
         })
@@ -755,6 +826,22 @@ mod startup_tests {
         assert_eq!(
             config.daemon.transport.endpoint.as_deref(),
             Some("tcp:127.0.0.1:41003")
+        );
+        let config = super::load_config(
+            root.path(),
+            vec![
+                ("TRUS_APPROVER_NAME".into(), "fixture-approver".into()),
+                (
+                    "TRUS_APPROVER_PASSWORD_HASH".into(),
+                    "$argon2id$fixture".into(),
+                ),
+            ],
+        )
+        .unwrap();
+        assert_eq!(config.approver_name.as_deref(), Some("fixture-approver"));
+        assert_eq!(
+            config.approver_password_hash.as_deref(),
+            Some("$argon2id$fixture")
         );
     }
 

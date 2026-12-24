@@ -3,16 +3,13 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { httpClient, mcpClient } from '@synaptic-canvas/runtime-ui';
 
-const [baseUrl, createdId = '00000000-0000-0000-0000-000000000000'] = process.argv.slice(2);
+const [baseUrl] = process.argv.slice(2);
 if (!baseUrl) throw new Error('PARITY.BASE_URL_REQUIRED');
 const cases = JSON.parse(await readFile(new URL('../parity.json', import.meta.url), 'utf8'));
-function inputFor(value) {
-  return JSON.parse(JSON.stringify(value).replaceAll('$CREATED_ID', createdId));
-}
 const http = [];
 const httpAdapter = httpClient(baseUrl);
 for (const item of cases) {
-  http.push(await httpAdapter.call(item.op, inputFor(item.input)));
+  http.push(await httpAdapter.call(item.op, item.input));
 }
 const output = { http };
 if (process.env.SC_PARITY_MCP === '1') {
@@ -31,7 +28,7 @@ if (process.env.SC_PARITY_MCP === '1') {
     const adapter = mcpClient(callServerTool);
     output.mcp = [];
     for (const item of cases) {
-      output.mcp.push(await adapter.call(item.op, inputFor(item.input)));
+      output.mcp.push(await adapter.call(item.op, item.input));
     }
   } finally {
     await client.close();

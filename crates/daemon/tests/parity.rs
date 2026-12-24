@@ -59,12 +59,6 @@ async fn http_and_mcp_operation_envelopes_match() {
         .expect("open configured stores")
         .expect("parity requires configured databases");
     let daemon = project.serve().await.expect("start fixture daemon");
-    let created: serde_json::Value = daemon
-        .client()
-        .post("/ops/widget.create", &serde_json::json!({"name":"parity"}))
-        .await
-        .expect("create parity widget");
-    let created_id = created["data"]["id"].as_str().expect("created id");
     let address = match daemon.endpoint() {
         sc_transport::Endpoint::Tcp(address) => address,
         _ => panic!("fixture endpoint must use TCP"),
@@ -74,7 +68,6 @@ async fn http_and_mcp_operation_envelopes_match() {
         .current_dir(&ui)
         .arg("test/parity.mjs")
         .arg(format!("http://{address}"))
-        .arg(created_id)
         .env_clear()
         .env("PATH", node.parent().expect("node directory"))
         .env("SC_PARITY_MCP", if daemon::MCP_ENABLED { "1" } else { "0" })

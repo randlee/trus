@@ -1,65 +1,708 @@
 {
   "components": {
     "schemas": {
-      "CreateWidget": {
-        "description": "Body of `widget.create`.",
+      "Action": {
+        "description": "Requested group transition.",
+        "enum": [
+          "lock",
+          "unlock",
+          "release"
+        ],
+        "type": "string"
+      },
+      "AddRequest": {
+        "description": "Definition and schema check submitted for a type version.",
         "properties": {
-          "name": {
-            "$ref": "#/components/schemas/WidgetName",
-            "description": "Caller-supplied widget name. Blank names are rejected by the service.\n\nNames longer than [`MAX_WIDGET_NAME_LEN`] bytes are rejected at this\ntype before the service runs."
+          "definition": {
+            "$ref": "#/components/schemas/Definition",
+            "description": "Exact type definition."
+          },
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type and version."
+          },
+          "schema_match": {
+            "$ref": "#/components/schemas/SchemaMatch",
+            "description": "Schema correspondence check."
           }
         },
         "required": [
-          "name"
+          "key",
+          "definition",
+          "schema_match"
         ],
         "type": "object"
       },
-      "DeleteRow": {
-        "description": "Body of `delete row <table> <id>`.",
+      "Artifact": {
+        "description": "A reported artifact and its digest.",
         "properties": {
-          "id": {
-            "description": "Row id.",
+          "digest": {
+            "description": "Lowercase hexadecimal SHA-256 digest.",
             "type": "string"
           },
-          "table": {
-            "description": "Table name. The example store accepts `widgets`.",
+          "path": {
+            "description": "Artifact path.",
             "type": "string"
           }
         },
         "required": [
-          "table",
-          "id"
+          "path",
+          "digest"
         ],
         "type": "object"
       },
-      "DeleteWidget": {
-        "description": "Body of `widget.delete`. It calls the same delete as [`DeleteRow`] on `widgets`.",
+      "CaseKey": {
+        "description": "Stable identity of a required or reported consumer case.",
         "properties": {
-          "id": {
-            "$ref": "#/components/schemas/WidgetId",
-            "description": "Identifier returned by `widget.create`."
-          }
-        },
-        "required": [
-          "id"
-        ],
-        "type": "object"
-      },
-      "DeletedRow": {
-        "description": "Row a delete command removed.",
-        "properties": {
-          "id": {
-            "description": "Id the command addressed.",
+          "case_id": {
+            "description": "Identifier of the case in its suite.",
             "type": "string"
           },
-          "table": {
-            "description": "Table the command addressed.",
+          "language": {
+            "description": "Consumer language.",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Consumer repository short name.",
+            "type": "string"
+          },
+          "suite": {
+            "description": "Consumer test suite.",
             "type": "string"
           }
         },
         "required": [
-          "table",
-          "id"
+          "repo",
+          "language",
+          "suite",
+          "case_id"
+        ],
+        "type": "object"
+      },
+      "CaseReport": {
+        "description": "Evidence from one execution of a consumer case.",
+        "properties": {
+          "artifacts": {
+            "description": "Reported artifacts and their digests.",
+            "items": {
+              "$ref": "#/components/schemas/Artifact"
+            },
+            "type": "array"
+          },
+          "case": {
+            "$ref": "#/components/schemas/CaseKey",
+            "description": "Identity of the consumer case."
+          },
+          "command": {
+            "description": "Command used to reproduce the result.",
+            "type": "string"
+          },
+          "commit": {
+            "description": "Exact consumer commit identifier.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "repo_url": {
+            "description": "Exact credential-free Git remote URL.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case",
+          "outcome",
+          "repo_url",
+          "commit",
+          "command",
+          "artifacts"
+        ],
+        "type": "object"
+      },
+      "ChangeKind": {
+        "description": "Comparison with the previous released version.",
+        "enum": [
+          "added",
+          "changed",
+          "unchanged"
+        ],
+        "type": "string"
+      },
+      "ContractFailure": {
+        "description": "A failed type-release response.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Fault",
+            "description": "Machine-readable fault and message."
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "error"
+        ],
+        "type": "object"
+      },
+      "ContractList_StoredType": {
+        "description": "A successful type-release response with an ordered result list.",
+        "properties": {
+          "data": {
+            "description": "Results in the operation's defined order.",
+            "items": {
+              "description": "Full stored definition, state, and evidence.",
+              "properties": {
+                "definition": {
+                  "$ref": "#/components/schemas/Definition",
+                  "description": "Exact type definition."
+                },
+                "evidence_digest": {
+                  "description": "Digest of the evidence for this lock.",
+                  "type": "string"
+                },
+                "history": {
+                  "description": "State changes in recorded order.",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  },
+                  "type": "array"
+                },
+                "lock_id": {
+                  "description": "Identifier of the current lock.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pin": {
+                  "$ref": "#/components/schemas/Pin",
+                  "description": "Type version and content digest."
+                },
+                "reports": {
+                  "description": "Consumer reports for the current lock.",
+                  "items": {
+                    "$ref": "#/components/schemas/CaseReport"
+                  },
+                  "type": "array"
+                },
+                "review_token": {
+                  "description": "Token binding the observed review state.",
+                  "type": "string"
+                },
+                "schema_match": {
+                  "$ref": "#/components/schemas/SchemaMatch",
+                  "description": "Schema correspondence check."
+                },
+                "sign_offs": {
+                  "description": "Current first and QA sign-offs.",
+                  "items": {
+                    "$ref": "#/components/schemas/SignOff"
+                  },
+                  "type": "array"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/TypeState",
+                  "description": "Current release state."
+                },
+                "used_by": {
+                  "description": "Type versions that reference this version.",
+                  "items": {
+                    "$ref": "#/components/schemas/Pin"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "pin",
+                "definition",
+                "schema_match",
+                "state",
+                "sign_offs",
+                "reports",
+                "evidence_digest",
+                "review_token",
+                "history",
+                "used_by"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractList_TypeSummary": {
+        "description": "A successful type-release response with an ordered result list.",
+        "properties": {
+          "data": {
+            "description": "Results in the operation's defined order.",
+            "items": {
+              "description": "Catalogue entry and release readiness summary.",
+              "properties": {
+                "after": {
+                  "description": "Current rendering for comparison.",
+                  "type": "string"
+                },
+                "before": {
+                  "description": "Previous rendering for comparison.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "change": {
+                  "$ref": "#/components/schemas/ChangeKind",
+                  "description": "Change relative to the previous release."
+                },
+                "kind": {
+                  "description": "Definition kind.",
+                  "type": "string"
+                },
+                "last_change": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HistoryEntry",
+                      "description": "Most recent state change, if present."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "passing_languages": {
+                  "description": "Languages with passing consumer reports.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "pin": {
+                  "$ref": "#/components/schemas/Pin",
+                  "description": "Type version and content digest."
+                },
+                "previous": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Pin",
+                      "description": "Previous released version, if one exists."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "release_blocker": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Omission",
+                      "description": "Reason this type is currently blocked from release."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "released_at": {
+                  "description": "Release timestamp in Unix seconds, if released.",
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "released_order": {
+                  "description": "Project-local release order, if released.",
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "review_token": {
+                  "description": "Token binding the observed review state.",
+                  "type": "string"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/TypeState",
+                  "description": "Current release state."
+                }
+              },
+              "required": [
+                "pin",
+                "kind",
+                "state",
+                "after",
+                "change",
+                "review_token",
+                "passing_languages"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_ExportDocument": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Persisted canonical definition bytes encoded as a string.",
+            "properties": {
+              "definition_json": {
+                "description": "Persisted canonical definition JSON text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "definition_json"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_GroupReview": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Reviewed selection and omissions.",
+            "properties": {
+              "group": {
+                "$ref": "#/components/schemas/GroupRequest",
+                "description": "Group transition input."
+              },
+              "omitted": {
+                "description": "Selections excluded from the reviewed group.",
+                "items": {
+                  "$ref": "#/components/schemas/Omission"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "group",
+              "omitted"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_Pin": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Type version bound to a canonical content digest.",
+            "properties": {
+              "digest": {
+                "description": "Lowercase hexadecimal SHA-256 digest.",
+                "type": "string"
+              },
+              "key": {
+                "$ref": "#/components/schemas/TypeKey",
+                "description": "Exact type and version."
+              }
+            },
+            "required": [
+              "key",
+              "digest"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_SessionInfo": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Authenticated identity and session expiration.",
+            "properties": {
+              "expires_at": {
+                "description": "Session expiration in Unix seconds.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "name": {
+                "description": "Name within the configured project.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "expires_at"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_SignedOut": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Result of revoking an approval session.",
+            "properties": {
+              "signed_out": {
+                "description": "Whether the approval session was revoked.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "signed_out"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_StoredType": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Full stored definition, state, and evidence.",
+            "properties": {
+              "definition": {
+                "$ref": "#/components/schemas/Definition",
+                "description": "Exact type definition."
+              },
+              "evidence_digest": {
+                "description": "Digest of the evidence for this lock.",
+                "type": "string"
+              },
+              "history": {
+                "description": "State changes in recorded order.",
+                "items": {
+                  "$ref": "#/components/schemas/HistoryEntry"
+                },
+                "type": "array"
+              },
+              "lock_id": {
+                "description": "Identifier of the current lock.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pin": {
+                "$ref": "#/components/schemas/Pin",
+                "description": "Type version and content digest."
+              },
+              "reports": {
+                "description": "Consumer reports for the current lock.",
+                "items": {
+                  "$ref": "#/components/schemas/CaseReport"
+                },
+                "type": "array"
+              },
+              "review_token": {
+                "description": "Token binding the observed review state.",
+                "type": "string"
+              },
+              "schema_match": {
+                "$ref": "#/components/schemas/SchemaMatch",
+                "description": "Schema correspondence check."
+              },
+              "sign_offs": {
+                "description": "Current first and QA sign-offs.",
+                "items": {
+                  "$ref": "#/components/schemas/SignOff"
+                },
+                "type": "array"
+              },
+              "state": {
+                "$ref": "#/components/schemas/TypeState",
+                "description": "Current release state."
+              },
+              "used_by": {
+                "description": "Type versions that reference this version.",
+                "items": {
+                  "$ref": "#/components/schemas/Pin"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "pin",
+              "definition",
+              "schema_match",
+              "state",
+              "sign_offs",
+              "reports",
+              "evidence_digest",
+              "review_token",
+              "history",
+              "used_by"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_TypeKey": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Exact type and version within the configured project.",
+            "properties": {
+              "name": {
+                "description": "Name within the configured project.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Exact version label.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "Definition": {
+        "description": "Exact source and supporting data for one type version.",
+        "properties": {
+          "enum_text": {
+            "description": "Optional enum spelling data."
+          },
+          "kind": {
+            "description": "Definition kind.",
+            "type": "string"
+          },
+          "layout": {
+            "description": "Optional layout data."
+          },
+          "model": {
+            "description": "Exact Pydantic model source.",
+            "type": "string"
+          },
+          "references": {
+            "description": "Exact type and version references.",
+            "items": {
+              "$ref": "#/components/schemas/TypeKey"
+            },
+            "type": "array"
+          },
+          "renderings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Supplied renderings keyed by language.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "required_cases": {
+            "description": "Consumer cases required for release.",
+            "items": {
+              "$ref": "#/components/schemas/CaseKey"
+            },
+            "type": "array"
+          },
+          "samples": {
+            "description": "Source-attributed input and output examples.",
+            "items": {
+              "$ref": "#/components/schemas/Sample"
+            },
+            "type": "array"
+          },
+          "schema": {
+            "description": "Exact JSON Schema source.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "model",
+          "schema",
+          "renderings",
+          "samples",
+          "references",
+          "required_cases"
         ],
         "type": "object"
       },
@@ -75,97 +718,6 @@
           "ok": {
             "enum": [
               false
-            ],
-            "type": "boolean"
-          },
-          "version": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "ok",
-          "data",
-          "error"
-        ],
-        "type": "object"
-      },
-      "EnvelopeSuccess_DeletedRow": {
-        "additionalProperties": false,
-        "properties": {
-          "data": {
-            "description": "Row a delete command removed.",
-            "properties": {
-              "id": {
-                "description": "Id the command addressed.",
-                "type": "string"
-              },
-              "table": {
-                "description": "Table the command addressed.",
-                "type": "string"
-              }
-            },
-            "required": [
-              "table",
-              "id"
-            ],
-            "type": "object"
-          },
-          "error": {
-            "type": "null"
-          },
-          "ok": {
-            "enum": [
-              true
-            ],
-            "type": "boolean"
-          },
-          "version": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "ok",
-          "data",
-          "error"
-        ],
-        "type": "object"
-      },
-      "EnvelopeSuccess_Option": {
-        "additionalProperties": false,
-        "properties": {
-          "data": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "description": "One stored widget.",
-                "properties": {
-                  "id": {
-                    "$ref": "#/components/schemas/WidgetId",
-                    "description": "Stable identifier assigned by the store."
-                  },
-                  "name": {
-                    "$ref": "#/components/schemas/WidgetName",
-                    "description": "Name stored for this widget."
-                  }
-                },
-                "required": [
-                  "id",
-                  "name"
-                ],
-                "type": "object"
-              }
-            ]
-          },
-          "error": {
-            "type": "null"
-          },
-          "ok": {
-            "enum": [
-              true
             ],
             "type": "boolean"
           },
@@ -217,68 +769,6 @@
         ],
         "type": "object"
       },
-      "EnvelopeSuccess_Widget": {
-        "additionalProperties": false,
-        "properties": {
-          "data": {
-            "description": "One stored widget.",
-            "properties": {
-              "id": {
-                "$ref": "#/components/schemas/WidgetId",
-                "description": "Stable identifier assigned by the store."
-              },
-              "name": {
-                "$ref": "#/components/schemas/WidgetName",
-                "description": "Name stored for this widget."
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "type": "object"
-          },
-          "error": {
-            "type": "null"
-          },
-          "ok": {
-            "enum": [
-              true
-            ],
-            "type": "boolean"
-          },
-          "version": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "ok",
-          "data",
-          "error"
-        ],
-        "type": "object"
-      },
-      "Envelope_DeletedRow": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/EnvelopeSuccess_DeletedRow"
-          },
-          {
-            "$ref": "#/components/schemas/EnvelopeFailure"
-          }
-        ]
-      },
-      "Envelope_Option": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/EnvelopeSuccess_Option"
-          },
-          {
-            "$ref": "#/components/schemas/EnvelopeFailure"
-          }
-        ]
-      },
       "Envelope_ReadyBody_ReadyBody": {
         "oneOf": [
           {
@@ -289,15 +779,19 @@
           }
         ]
       },
-      "Envelope_Widget": {
-        "oneOf": [
-          {
-            "$ref": "#/components/schemas/EnvelopeSuccess_Widget"
-          },
-          {
-            "$ref": "#/components/schemas/EnvelopeFailure"
-          }
-        ]
+      "ErrorCode": {
+        "description": "Stable machine-readable contract failure code.",
+        "enum": [
+          "INPUT_INVALID",
+          "NOT_FOUND",
+          "PIN_MISMATCH",
+          "STATE_CONFLICT",
+          "EVIDENCE_REQUIRED",
+          "DEPENDENCY_UNRELEASED",
+          "SESSION_REQUIRED",
+          "UNAVAILABLE"
+        ],
+        "type": "string"
       },
       "ErrorKind": {
         "enum": [
@@ -309,16 +803,230 @@
         ],
         "type": "string"
       },
-      "GetWidget": {
-        "description": "Body of `widget.get`.",
+      "EvidenceInput": {
+        "description": "Case report or QA sign-off submitted for a lock.",
+        "oneOf": [
+          {
+            "description": "Result of a consumer case.",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/CaseReport",
+                "description": "Result of a consumer case."
+              },
+              "kind": {
+                "enum": [
+                  "report"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "data",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Sign-off for the current evidence digest.",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/QaReview",
+                "description": "Sign-off for the current evidence digest."
+              },
+              "kind": {
+                "enum": [
+                  "qa"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "data",
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "EvidenceRequest": {
+        "description": "Evidence bound to an exact type version and lock.",
         "properties": {
-          "id": {
-            "$ref": "#/components/schemas/WidgetId",
-            "description": "Identifier returned by `widget.create`."
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceInput",
+            "description": "Case report or QA sign-off."
+          },
+          "lock_id": {
+            "description": "Identifier of the current lock.",
+            "type": "string"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
           }
         },
         "required": [
-          "id"
+          "pin",
+          "lock_id",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "ExportDocument": {
+        "description": "Persisted canonical definition bytes encoded as a string.",
+        "properties": {
+          "definition_json": {
+            "description": "Persisted canonical definition JSON text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_json"
+        ],
+        "type": "object"
+      },
+      "Fault": {
+        "description": "Typed error returned by the contract.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Stable contract error code."
+          },
+          "message": {
+            "description": "Human-readable explanation of the failure.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "FirstReview": {
+        "description": "Submitted first-stage review of an exact pin.",
+        "properties": {
+          "notes": {
+            "description": "Notes supplied by the reviewer.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "reviewer": {
+            "description": "Submitted reviewer identity.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "reviewer",
+          "outcome",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "GroupRequest": {
+        "description": "Requested transition and its reviewed selection.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action",
+            "description": "Requested or recorded state transition."
+          },
+          "selection": {
+            "description": "Selected pins and review tokens.",
+            "items": {
+              "$ref": "#/components/schemas/ReviewedType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "selection"
+        ],
+        "type": "object"
+      },
+      "GroupReview": {
+        "description": "Reviewed selection and omissions.",
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/GroupRequest",
+            "description": "Group transition input."
+          },
+          "omitted": {
+            "description": "Selections excluded from the reviewed group.",
+            "items": {
+              "$ref": "#/components/schemas/Omission"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "group",
+          "omitted"
+        ],
+        "type": "object"
+      },
+      "HistoryAction": {
+        "description": "State change recorded in type history.",
+        "enum": [
+          "propose",
+          "lock",
+          "unlock",
+          "release"
+        ],
+        "type": "string"
+      },
+      "HistoryEntry": {
+        "description": "Attribution and timestamp of a state change.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/HistoryAction",
+            "description": "Requested or recorded state transition."
+          },
+          "actor": {
+            "description": "Identity attributed to this transition.",
+            "type": "string"
+          },
+          "at": {
+            "description": "Server timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "at"
+        ],
+        "type": "object"
+      },
+      "Omission": {
+        "description": "Reason a selected type was omitted from review.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Stable contract error code."
+          },
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type and version."
+          },
+          "reason": {
+            "description": "Human-readable reason for omission.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "code",
+          "reason"
         ],
         "type": "object"
       },
@@ -360,30 +1068,60 @@
         ],
         "type": "object"
       },
-      "Option": {
-        "oneOf": [
-          {
-            "type": "null"
+      "Outcome": {
+        "description": "Result of a recorded check or sign-off.",
+        "enum": [
+          "pass",
+          "fail",
+          "skip"
+        ],
+        "type": "string"
+      },
+      "Pin": {
+        "description": "Type version bound to a canonical content digest.",
+        "properties": {
+          "digest": {
+            "description": "Lowercase hexadecimal SHA-256 digest.",
+            "type": "string"
           },
-          {
-            "description": "One stored widget.",
-            "properties": {
-              "id": {
-                "$ref": "#/components/schemas/WidgetId",
-                "description": "Stable identifier assigned by the store."
-              },
-              "name": {
-                "$ref": "#/components/schemas/WidgetName",
-                "description": "Name stored for this widget."
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ],
-            "type": "object"
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type and version."
           }
-        ]
+        },
+        "required": [
+          "key",
+          "digest"
+        ],
+        "type": "object"
+      },
+      "QaReview": {
+        "description": "Review of the evidence digest for the current lock.",
+        "properties": {
+          "evidence_digest": {
+            "description": "Digest of the evidence for this lock.",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notes supplied by the reviewer.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "reviewer": {
+            "description": "Submitted reviewer identity.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewer",
+          "evidence_digest",
+          "outcome",
+          "notes"
+        ],
+        "type": "object"
       },
       "ReadyBody": {
         "properties": {
@@ -397,32 +1135,396 @@
         ],
         "type": "object"
       },
-      "Widget": {
-        "description": "One stored widget.",
+      "ReviewedType": {
+        "description": "Selected pin and the state token seen during review.",
         "properties": {
-          "id": {
-            "$ref": "#/components/schemas/WidgetId",
-            "description": "Stable identifier assigned by the store."
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
           },
-          "name": {
-            "$ref": "#/components/schemas/WidgetName",
-            "description": "Name stored for this widget."
+          "review_token": {
+            "description": "Token binding the observed review state.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "review_token"
+        ],
+        "type": "object"
+      },
+      "Sample": {
+        "description": "One source-attributed example of the type.",
+        "properties": {
+          "expected": {
+            "description": "Expected output text, if supplied.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Sample identifier.",
+            "type": "string"
+          },
+          "input": {
+            "description": "Exact sample input text.",
+            "type": "string"
+          },
+          "source": {
+            "description": "Source attribution for the sample.",
+            "type": "string"
+          },
+          "valid": {
+            "description": "Whether the sample is expected to validate.",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
-          "name"
+          "valid",
+          "input",
+          "source"
         ],
         "type": "object"
       },
-      "WidgetId": {
-        "description": "At most 64 bytes",
-        "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "SchemaMatch": {
+        "description": "Evidence that the schema corresponds to the model source.",
+        "properties": {
+          "command": {
+            "description": "Command used to reproduce the result.",
+            "type": "string"
+          },
+          "model_hash": {
+            "description": "SHA-256 of the exact model source bytes.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "schema_hash": {
+            "description": "SHA-256 of the exact schema source bytes.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_hash",
+          "schema_hash",
+          "outcome",
+          "command"
+        ],
+        "type": "object"
+      },
+      "SessionInfo": {
+        "description": "Authenticated identity and session expiration.",
+        "properties": {
+          "expires_at": {
+            "description": "Session expiration in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Name within the configured project.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "SignInRequest": {
+        "description": "Credentials submitted to open a session.",
+        "properties": {
+          "name": {
+            "description": "Name within the configured project.",
+            "type": "string"
+          },
+          "password": {
+            "description": "Password submitted for verification.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "password"
+        ],
+        "type": "object"
+      },
+      "SignOff": {
+        "description": "Current outcome and attribution of a review.",
+        "properties": {
+          "at": {
+            "description": "Server timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "evidence_digest": {
+            "description": "Digest of the evidence for this lock.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "Notes supplied by the reviewer.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "reviewer": {
+            "description": "Submitted reviewer identity.",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/SignOffStage",
+            "description": "Stage of the sign-off."
+          }
+        },
+        "required": [
+          "stage",
+          "reviewer",
+          "outcome",
+          "notes",
+          "at"
+        ],
+        "type": "object"
+      },
+      "SignOffStage": {
+        "description": "Stage at which a reviewer recorded an outcome.",
+        "enum": [
+          "first",
+          "qa"
+        ],
         "type": "string"
       },
-      "WidgetName": {
-        "description": "At most 256 bytes",
+      "SignedOut": {
+        "description": "Result of revoking an approval session.",
+        "properties": {
+          "signed_out": {
+            "description": "Whether the approval session was revoked.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signed_out"
+        ],
+        "type": "object"
+      },
+      "StoredType": {
+        "description": "Full stored definition, state, and evidence.",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/Definition",
+            "description": "Exact type definition."
+          },
+          "evidence_digest": {
+            "description": "Digest of the evidence for this lock.",
+            "type": "string"
+          },
+          "history": {
+            "description": "State changes in recorded order.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "type": "array"
+          },
+          "lock_id": {
+            "description": "Identifier of the current lock.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "reports": {
+            "description": "Consumer reports for the current lock.",
+            "items": {
+              "$ref": "#/components/schemas/CaseReport"
+            },
+            "type": "array"
+          },
+          "review_token": {
+            "description": "Token binding the observed review state.",
+            "type": "string"
+          },
+          "schema_match": {
+            "$ref": "#/components/schemas/SchemaMatch",
+            "description": "Schema correspondence check."
+          },
+          "sign_offs": {
+            "description": "Current first and QA sign-offs.",
+            "items": {
+              "$ref": "#/components/schemas/SignOff"
+            },
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TypeState",
+            "description": "Current release state."
+          },
+          "used_by": {
+            "description": "Type versions that reference this version.",
+            "items": {
+              "$ref": "#/components/schemas/Pin"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pin",
+          "definition",
+          "schema_match",
+          "state",
+          "sign_offs",
+          "reports",
+          "evidence_digest",
+          "review_token",
+          "history",
+          "used_by"
+        ],
+        "type": "object"
+      },
+      "TypeKey": {
+        "description": "Exact type and version within the configured project.",
+        "properties": {
+          "name": {
+            "description": "Name within the configured project.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Exact version label.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "type": "object"
+      },
+      "TypeState": {
+        "description": "State of a type version in the release workflow.",
+        "enum": [
+          "draft",
+          "proposed",
+          "locked",
+          "released"
+        ],
         "type": "string"
+      },
+      "TypeSummary": {
+        "description": "Catalogue entry and release readiness summary.",
+        "properties": {
+          "after": {
+            "description": "Current rendering for comparison.",
+            "type": "string"
+          },
+          "before": {
+            "description": "Previous rendering for comparison.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Change relative to the previous release."
+          },
+          "kind": {
+            "description": "Definition kind.",
+            "type": "string"
+          },
+          "last_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HistoryEntry",
+                "description": "Most recent state change, if present."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passing_languages": {
+            "description": "Languages with passing consumer reports.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Pin",
+                "description": "Previous released version, if one exists."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_blocker": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Omission",
+                "description": "Reason this type is currently blocked from release."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "released_at": {
+            "description": "Release timestamp in Unix seconds, if released.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "released_order": {
+            "description": "Project-local release order, if released.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "review_token": {
+            "description": "Token binding the observed review state.",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TypeState",
+            "description": "Current release state."
+          }
+        },
+        "required": [
+          "pin",
+          "kind",
+          "state",
+          "after",
+          "change",
+          "review_token",
+          "passing_languages"
+        ],
+        "type": "object"
       }
     }
   },
@@ -432,122 +1534,6 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/ops/delete.row": {
-      "post": {
-        "description": "Body of `delete row <table> <id>`.",
-        "operationId": "delete.row",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteRow"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_DeletedRow"
-                }
-              }
-            },
-            "description": "Operation envelope"
-          }
-        },
-        "summary": "Body of `delete row <table> <id>`."
-      }
-    },
-    "/ops/widget.create": {
-      "post": {
-        "description": "Body of `widget.create`.",
-        "operationId": "widget.create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWidget"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_Widget"
-                }
-              }
-            },
-            "description": "Operation envelope"
-          }
-        },
-        "summary": "Body of `widget.create`."
-      }
-    },
-    "/ops/widget.delete": {
-      "post": {
-        "description": "Body of `widget.delete`. It calls the same delete as [`DeleteRow`] on `widgets`.",
-        "operationId": "widget.delete",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeleteWidget"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_DeletedRow"
-                }
-              }
-            },
-            "description": "Operation envelope"
-          }
-        },
-        "summary": "Body of `widget.delete`. It calls the same delete as [`DeleteRow`] on `widgets`."
-      }
-    },
-    "/ops/widget.get": {
-      "post": {
-        "description": "Body of `widget.get`.",
-        "operationId": "widget.get",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GetWidget"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope_Option"
-                }
-              }
-            },
-            "description": "Operation envelope"
-          }
-        },
-        "summary": "Body of `widget.get`."
-      }
-    },
     "/ready": {
       "get": {
         "description": "Probes the configured stores. This diagnostic has no MCP tool or CLI command.",
@@ -565,6 +1551,711 @@
           }
         },
         "summary": "Probes store readiness. This is a diagnostic route, without an MCP tool or CLI command.",
+        "tags": []
+      }
+    },
+    "/trus/evidence": {
+      "post": {
+        "description": "Submit evidence for an exact lock.",
+        "operationId": "add_evidence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_TypeKey"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin, state, or evidence conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/export": {
+      "get": {
+        "description": "Export the canonical definition of a pinned type.",
+        "operationId": "export_type",
+        "parameters": [
+          {
+            "description": "Name of the type.",
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact version label.",
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Digest of the pinned definition.",
+            "in": "query",
+            "name": "digest",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_ExportDocument"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid query"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin or state conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/group": {
+      "post": {
+        "description": "Apply an authenticated group transition.",
+        "operationId": "transition_group",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractList_StoredType"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid group"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Group is no longer eligible"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/group/review": {
+      "post": {
+        "description": "Review a group selection.",
+        "operationId": "review_group",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_GroupReview"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid group"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/session": {
+      "delete": {
+        "description": "Revoke the current approval session.",
+        "operationId": "sign_out",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_SignedOut"
+                }
+              }
+            },
+            "description": "Session revoked"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Session unavailable"
+          }
+        },
+        "tags": []
+      },
+      "post": {
+        "description": "Sign in as the configured approver.",
+        "operationId": "sign_in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_SessionInfo"
+                }
+              }
+            },
+            "description": "Session issued"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid credentials body"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval credentials required"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Session unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/type": {
+      "get": {
+        "description": "Read a stored type version.",
+        "operationId": "show_type",
+        "parameters": [
+          {
+            "description": "Name of the type.",
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Exact version label.",
+            "in": "query",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_StoredType"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid query"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/types": {
+      "get": {
+        "description": "List type versions.",
+        "operationId": "list_types",
+        "parameters": [
+          {
+            "description": "Restrict the catalogue to an exact version label.",
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractList_TypeSummary"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid query"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      },
+      "post": {
+        "description": "Submit a draft type definition.",
+        "operationId": "add_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_Pin"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type state conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/types/drop": {
+      "post": {
+        "description": "Drop an unlocked type version.",
+        "operationId": "drop_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_TypeKey"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type state conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/types/review": {
+      "post": {
+        "description": "Submit a first review of an exact pin.",
+        "operationId": "first_review",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FirstReview"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_TypeKey"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin or state conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
         "tags": []
       }
     }

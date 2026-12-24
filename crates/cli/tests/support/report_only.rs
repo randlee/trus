@@ -19,10 +19,12 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
         "--json".into(),
         "--endpoint".into(),
         endpoint.into(),
-        "widget".into(),
-        "get".into(),
-        "--id".into(),
-        "absent".into(),
+        "export".into(),
+        "Rust::Type".into(),
+        "--version".into(),
+        "0.10".into(),
+        "--digest".into(),
+        "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6".into(),
     ];
     let command = parse(&args).expect("parse");
     let Command::Op(command) = command else {
@@ -34,12 +36,9 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
         assert_eq!(flag, Some(endpoint));
         assert_eq!(
             path,
-            sc_command::op_path(api_types::WIDGET_GET.as_str()).unwrap()
+            "/trus/export?name=Rust::Type&version=0.10&digest=07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6"
         );
-        assert_eq!(
-            serde_json::to_value(body).expect("request"),
-            serde_json::json!({"id":"absent"})
-        );
+        assert!(body.is_null());
         assert!(json);
         Ok(Reply::Report(ExitCode::from(1), report))
     })

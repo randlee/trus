@@ -168,3 +168,31 @@ async fn contract_binary_sends_drop_as_post_and_export_as_get() {
         assert_eq!(result.status.code(), Some(i32::from(status != 200)));
     }
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn report_only_does_not_create_daemon_artifacts() {
+    let dir = tempfile::tempdir().expect("temp");
+    let socket = dir.path().join("missing.sock");
+    let endpoint = format!("uds:{}", socket.display());
+    let command = cli::parse(&[
+        "--json".into(),
+        "--endpoint".into(),
+        endpoint,
+        "export".into(),
+        "Rust::Type".into(),
+        "--version".into(),
+        "0.10".into(),
+        "--digest".into(),
+        "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6".into(),
+    ])
+    .expect("parse");
+    let cli::Command::Op(command) = command else {
+        panic!("expected a report-only operation");
+    };
+    let (code, text) = cli::execute(command).await;
+    assert_eq!(code, std::process::ExitCode::from(1));
+    assert!(text.starts_with("DAEMON.NOT_RUNNING"), "{text}");
+    assert!(!socket.exists());
+    assert!(!dir.path().join("daemon.lock").exists());
+}

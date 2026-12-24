@@ -6,6 +6,8 @@
   "ui_dir": "../ui/dist",
   "endpoint": "tcp:127.0.0.1:4177",
   "allowed_hosts": ["localhost", "127.0.0.1", "[::1]"],
+  "approver_name": null,
+  "approver_password_hash": null,
 
   "logging": {
     "enableConsoleSink": true,
