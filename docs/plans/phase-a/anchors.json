@@ -1,0 +1,381 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "phase-a",
+  "intent_ref": "docs/plans/phase-a/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-001",
+      "summary": "Independent authority and release immutability",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:28-34",
+      "source_section": "2",
+      "statement": "A command-line tool and a database, built quickly, that lock the definition of interop types,\nstarting with the critical ones.\n\n1. The definition of a type lives in one place owned by no library.\n2. Any library can prove, in its own tests, that it meets that definition.\n3. A released definition never changes. A change is a new version, seen as a diff, released on the\n   owner's word.",
+      "quote": "A command-line tool and a database, built quickly, that lock the definition of interop types,\nstarting with the critical ones.\n\n1. The definition of a type lives in one place owned by no library.\n2. Any library can prove, in its own tests, that it meets that definition.\n3. A released definition never changes. A change is a new version, seen as a diff, released on the\n   owner's word.",
+      "deterministic_check": "Two consumers can use one version. Release and edit operations preserve its entries unchanged.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-002",
+      "summary": "Contract source and consumer boundary",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:38-45",
+      "source_section": "3",
+      "statement": "- **Two places only: the code and the database.** No generated copy of the contract is committed\n  in a library or used as an input.\n- **The tool stores and generates. The library round-trips.** The tool never calls a library's\n  serializer and knows nothing about any language, attribute or serializer context.\n- **No judgement in the tool.** Pass or fail comes from validation by the stored model and from\n  equality. There are no cases in the tool to maintain or revalidate.\n- **Everything that varies is data in the contract.** Adding a type or a case adds data, not code.\n- **The tool does not redesign or regenerate what exists.**",
+      "quote": "- **Two places only: the code and the database.** No generated copy of the contract is committed\n  in a library or used as an input.\n- **The tool stores and generates. The library round-trips.** The tool never calls a library's\n  serializer and knows nothing about any language, attribute or serializer context.\n- **No judgement in the tool.** Pass or fail comes from validation by the stored model and from\n  equality. There are no cases in the tool to maintain or revalidate.\n- **Everything that varies is data in the contract.** Adding a type or a case adds data, not code.\n- **The tool does not redesign or regenerate what exists.**",
+      "deterministic_check": "Inspect tracked inputs and dependencies. The consumer owns serialization and trus consumes its JSON.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-003",
+      "summary": "Stored contract fields and derived schema",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:59-68",
+      "source_section": "5",
+      "statement": "| Item | Form | Purpose |\n|---|---|---|\n| Name and kind | contract name; enum, struct, setup property, capture result | identity |\n| Model | a Pydantic model | the definition of the JSON form. It can state what a schema cannot: enum text and alternate text, reading that ignores case, custom parsing, required members, lengths |\n| Samples | JSON text, marked valid or invalid | values every library must round-trip, and values every library must reject |\n| C layout | size, alignment, and the offset, size and numeric type of each member; for an enum its integer type and values | the binary form |\n| Enum text | for each member: the text written, and every other text that reads as it; a flag where the type's parser accepts more than can be listed | data for `show`, the rules and fuzzing |\n\n**Derived, never stored:** the JSON Schema, produced from the model. A library can also validate\nthe JSON it writes against the exported schema with any standard validator.",
+      "quote": "| Item | Form | Purpose |\n|---|---|---|\n| Name and kind | contract name; enum, struct, setup property, capture result | identity |\n| Model | a Pydantic model | the definition of the JSON form. It can state what a schema cannot: enum text and alternate text, reading that ignores case, custom parsing, required members, lengths |\n| Samples | JSON text, marked valid or invalid | values every library must round-trip, and values every library must reject |\n| C layout | size, alignment, and the offset, size and numeric type of each member; for an enum its integer type and values | the binary form |\n| Enum text | for each member: the text written, and every other text that reads as it; a flag where the type's parser accepts more than can be listed | data for `show`, the rules and fuzzing |\n\n**Derived, never stored:** the JSON Schema, produced from the model. A library can also validate\nthe JSON it writes against the exported schema with any standard validator.",
+      "deterministic_check": "Export schema from a model and check the schema was not persisted alongside the source.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-004",
+      "summary": "Contract names and C layout",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:70-76",
+      "source_section": "5",
+      "statement": "**Contract name.** The key of a type, belonging to no language. Each library binds its type to the\ncontract name by the naming convention in the style guide, or by one attribute on the type where\nthe convention does not apply. The contract holds no language-specific names or namespaces.\n\n**C layout is one set of numbers per type: the 64-bit layout, on every platform.** Members use\nfixed-width types only. A 32-bit build that would lay a type out differently states the alignment\non the type so that it matches.",
+      "quote": "**Contract name.** The key of a type, belonging to no language. Each library binds its type to the\ncontract name by the naming convention in the style guide, or by one attribute on the type where\nthe convention does not apply. The contract holds no language-specific names or namespaces.\n\n**C layout is one set of numbers per type: the 64-bit layout, on every platform.** Members use\nfixed-width types only. A 32-bit build that would lay a type out differently states the alignment\non the type so that it matches.",
+      "deterministic_check": "Export one fixed-width layout per pilot type. Check names and layout using approved source fixtures.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-005",
+      "summary": "JSON proof and canonical form",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:83-91",
+      "source_section": "6",
+      "statement": "**JSON, for each sample and each fuzz value of a type**\n\n1. The library reads the JSON into its type and writes it back, with its own serializer.\n2. The library's output is given to the tool, which validates it with the model and compares it\n   with the model's own writing of the same value.\n3. An invalid sample must be rejected by the library.\n\nComparison is of bytes after both texts are written in the standard canonical form for JSON\n(RFC 8785), using an existing implementation.",
+      "quote": "**JSON, for each sample and each fuzz value of a type**\n\n1. The library reads the JSON into its type and writes it back, with its own serializer.\n2. The library's output is given to the tool, which validates it with the model and compares it\n   with the model's own writing of the same value.\n3. An invalid sample must be rejected by the library.\n\nComparison is of bytes after both texts are written in the standard canonical form for JSON\n(RFC 8785), using an existing implementation.",
+      "deterministic_check": "Use fixed original, equivalent and mismatched outputs. Exercise invalid samples independently.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-006",
+      "summary": "Generated consumer proof",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:80-81",
+      "source_section": "6",
+      "statement": "All of this runs in the library's own tests, generated from the attribute its interop types\nalready carry. Nobody writes a test per type.",
+      "quote": "All of this runs in the library's own tests, generated from the attribute its interop types\nalready carry. Nobody writes a test per type.",
+      "deterministic_check": "Future consumer generator discovers the existing attributes and generates per-type coverage.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-007",
+      "summary": "Compiler layout proof",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:93-97",
+      "source_section": "6",
+      "statement": "**C layout, for each type**\n\nA generated test asserts the compiler's size, alignment and member offsets against the contract's\nnumbers. The same test runs on every platform the library builds for. There is one expected\nanswer.",
+      "quote": "**C layout, for each type**\n\nA generated test asserts the compiler's size, alignment and member offsets against the contract's\nnumbers. The same test runs on every platform the library builds for. There is one expected\nanswer.",
+      "deterministic_check": "Future consumer CI asserts the size, alignment and offsets on each supported target.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-008",
+      "summary": "Data-defined contract rules",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:101-110",
+      "source_section": "7",
+      "statement": "The tool evaluates rules over every type of a kind, for example over all enums.\n\n- A rule is data in the contract: the kind it applies to, a check from a fixed set the tool\n  implements, parameters, and explicit exceptions.\n- Examples of checks: the case and form of enum text; no text that reads as two members; every\n  member of a type appears in a valid sample; member types are fixed-width.\n- `rules` lists every violation by type and member. `add` refuses a definition that violates a\n  rule, and `release` refuses a version that does.\n- Rules judge the contract's own content. They never decide whether a library passes; that is\n  only validation and equality.",
+      "quote": "The tool evaluates rules over every type of a kind, for example over all enums.\n\n- A rule is data in the contract: the kind it applies to, a check from a fixed set the tool\n  implements, parameters, and explicit exceptions.\n- Examples of checks: the case and form of enum text; no text that reads as two members; every\n  member of a type appears in a valid sample; member types are fixed-width.\n- `rules` lists every violation by type and member. `add` refuses a definition that violates a\n  rule, and `release` refuses a version that does.\n- Rules judge the contract's own content. They never decide whether a library passes; that is\n  only validation and equality.",
+      "deterministic_check": "A controlled violation is reported, blocks add/release, and does not change consumer check semantics.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-009",
+      "summary": "Existing naming convention and vectors",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:114-119",
+      "source_section": "8",
+      "statement": "A written record of the naming convention already in use, so that nobody chooses a spelling. It\nstates, for each kind of name (type, enum member, struct member, JSON member, enum text), how it\nis spelled in the contract and in each language, and the one conversion between them, with test\nvectors that every library's generator is checked against. It ships with the tool and is enforced\nby the rules on the contract side and by each library's tests on its side. It records what exists;\nit does not introduce a convention.",
+      "quote": "A written record of the naming convention already in use, so that nobody chooses a spelling. It\nstates, for each kind of name (type, enum member, struct member, JSON member, enum text), how it\nis spelled in the contract and in each language, and the one conversion between them, with test\nvectors that every library's generator is checked against. It ships with the tool and is enforced\nby the rules on the contract side and by each library's tests on its side. It records what exists;\nit does not introduce a convention.",
+      "deterministic_check": "Record actual source transitions and test the pilot vectors.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified. The check supplies observable evidence. ANC-009 fixes the naming obligation; its existing convention is tracked in trs-phase-a.15."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-010",
+      "summary": "Commands and pin behavior",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:123-143",
+      "source_section": "9",
+      "statement": "Output is JSON by default.\n\n| Command | Does |\n|---|---|\n| `show <type>` | prints a type's definition |\n| `export <what> [<type>]` | writes the derived JSON Schema, the samples, or the layout numbers, to standard output |\n| `check <type>` | reads a library's written JSON on standard input, validates it with the model, and compares it with the model's writing of the given input |\n| `fuzz <type> [--seed N] [--count N]` | streams generated values that pass the model, one per line, for the library to round-trip |\n| `add <type>` | puts a new or changed definition into the candidate version; refuses it unless every sample behaves as marked under its own model |\n| `rules` | evaluates every rule over the types it applies to and lists violations |\n| `diff <a> <b> [--html]` | what changed between two versions |\n| `report` | writes the contract report for a version, from the database only |\n| `release` | makes the candidate a released version; run on the owner's word only |\n| `drop` | discards the candidate |\n\nA repository's `.sc/trus/<config>.toml` names the project database and the pinned version and\ndigest. The tool refuses to answer from a database\nwhose digest does not match the pin, and `check` fails when the pin is behind the latest released\nversion.\n\nEvery command is available from the CLI and from the wheel.",
+      "quote": "Output is JSON by default.\n\n| Command | Does |\n|---|---|\n| `show <type>` | prints a type's definition |\n| `export <what> [<type>]` | writes the derived JSON Schema, the samples, or the layout numbers, to standard output |\n| `check <type>` | reads a library's written JSON on standard input, validates it with the model, and compares it with the model's writing of the given input |\n| `fuzz <type> [--seed N] [--count N]` | streams generated values that pass the model, one per line, for the library to round-trip |\n| `add <type>` | puts a new or changed definition into the candidate version; refuses it unless every sample behaves as marked under its own model |\n| `rules` | evaluates every rule over the types it applies to and lists violations |\n| `diff <a> <b> [--html]` | what changed between two versions |\n| `report` | writes the contract report for a version, from the database only |\n| `release` | makes the candidate a released version; run on the owner's word only |\n| `drop` | discards the candidate |\n\nA repository's `.sc/trus/<config>.toml` names the project database and the pinned version and\ndigest. The tool refuses to answer from a database\nwhose digest does not match the pin, and `check` fails when the pin is behind the latest released\nversion.\n\nEvery command is available from the CLI and from the wheel.",
+      "deterministic_check": "Run the approved core operations through CLI and installed wheel with matching results. Check stale and mismatching pins.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-011",
+      "summary": "SQLite rows and digest",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:147-160",
+      "source_section": "10",
+      "statement": "SQLite, one database per project, read and written only by the tool. Published as one versioned\nfile.\n\n| Table | Columns | Holds |\n|---|---|---|\n| `version` | `number`, `state` (candidate, released), `digest`, `parent`, `created` | one row per contract version |\n| `entry` | `version`, `name`, `kind`, `model`, `layout`, `enum_text` | one whole type per row. `model` is the Pydantic model's source; `layout` and `enum_text` are JSON |\n| `sample` | `version`, `type`, `name`, `valid`, `json` | samples |\n| `rule` | `version`, `id`, `applies_to`, `check`, `parameters`, `exceptions` | rules across types |\n\n- Released rows are never edited. The tool has no command that does it.\n- The digest is a hash over a version's entries, samples and rules in a fixed order.\n- The exact form of the `layout` and `enum_text` JSON, and of the model source, is fixed in the\n  records that follow this draft.",
+      "quote": "SQLite, one database per project, read and written only by the tool. Published as one versioned\nfile.\n\n| Table | Columns | Holds |\n|---|---|---|\n| `version` | `number`, `state` (candidate, released), `digest`, `parent`, `created` | one row per contract version |\n| `entry` | `version`, `name`, `kind`, `model`, `layout`, `enum_text` | one whole type per row. `model` is the Pydantic model's source; `layout` and `enum_text` are JSON |\n| `sample` | `version`, `type`, `name`, `valid`, `json` | samples |\n| `rule` | `version`, `id`, `applies_to`, `check`, `parameters`, `exceptions` | rules across types |\n\n- Released rows are never edited. The tool has no command that does it.\n- The digest is a hash over a version's entries, samples and rules in a fixed order.\n- The exact form of the `layout` and `enum_text` JSON, and of the model source, is fixed in the\n  records that follow this draft.",
+      "deterministic_check": "Reopen migrated data; check release stability, digest reproducibility and changed content rejection.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-012",
+      "summary": "Database report and presentation baseline",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:164-188",
+      "source_section": "11",
+      "statement": "Two reports, with different purposes.\n\n**Contract report, from the database only.** `report` writes it; it reads no library's code.\n\n- every type in a version: its model, derived schema, samples, layout and enum text;\n- the rules, with violations and exceptions;\n- **changes by version:** a list of versions, and for each the entries added, removed and changed,\n  before and after. `diff --html` writes the same page for a candidate or any two versions; it is\n  what the owner reads before `release`.\n\n**Consumer report, generated in each consuming repository.** Each repository keeps generating its\nown schema report from its own source as it does today, and shows its result against the pinned\ncontract version. The tool does not generate it.\n\n`show` prints one type in the terminal.\n\n**The presentation is fixed by a baseline.** The pages in `docs/prds/report-baseline/` (home, a\ntype, and a type with a proposed change) are what the generated report must look like: the same\npages, sections, order, columns and wording. Presentation changes are made to those pages first\nand the generator follows. A generator does not invent a different layout or interaction.\n\n**When a candidate changes a type,** its page shows only the changed rows, the released row above\nthe proposed one, and a \"before you release\" list: the candidate's samples behave as marked, the\nrules pass, and every sample of the released version still reads and writes the same under the\ncandidate's model, so it is plain whether a change only adds or alters something that exists.",
+      "quote": "Two reports, with different purposes.\n\n**Contract report, from the database only.** `report` writes it; it reads no library's code.\n\n- every type in a version: its model, derived schema, samples, layout and enum text;\n- the rules, with violations and exceptions;\n- **changes by version:** a list of versions, and for each the entries added, removed and changed,\n  before and after. `diff --html` writes the same page for a candidate or any two versions; it is\n  what the owner reads before `release`.\n\n**Consumer report, generated in each consuming repository.** Each repository keeps generating its\nown schema report from its own source as it does today, and shows its result against the pinned\ncontract version. The tool does not generate it.\n\n`show` prints one type in the terminal.\n\n**The presentation is fixed by a baseline.** The pages in `docs/prds/report-baseline/` (home, a\ntype, and a type with a proposed change) are what the generated report must look like: the same\npages, sections, order, columns and wording. Presentation changes are made to those pages first\nand the generator follows. A generator does not invent a different layout or interaction.\n\n**When a candidate changes a type,** its page shows only the changed rows, the released row above\nthe proposed one, and a \"before you release\" list: the candidate's samples behave as marked, the\nrules pass, and every sample of the released version still reads and writes the same under the\ncandidate's model, so it is plain whether a change only adds or alters something that exists.",
+      "deterministic_check": "Future report compares generated structure with the committed baseline pages.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-013",
+      "summary": "Delivery order and first usable core",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:192-198",
+      "source_section": "12",
+      "statement": "1. **Records** from this draft, approved.\n2. **Core:** database, `add`, `show`, `export`, `check`, `rules`, `release`, digest pin. Loaded\n   with a first small set of critical types.\n3. **First consumer:** generated JSON and layout tests in one library, passing against the pin.\n4. **Second consumer** in another language.\n5. **`fuzz`, `diff --html` and `report`.**\n6. **Remaining types.**",
+      "quote": "1. **Records** from this draft, approved.\n2. **Core:** database, `add`, `show`, `export`, `check`, `rules`, `release`, digest pin. Loaded\n   with a first small set of critical types.\n3. **First consumer:** generated JSON and layout tests in one library, passing against the pin.\n4. **Second consumer** in another language.\n5. **`fuzz`, `diff --html` and `report`.**\n6. **Remaining types.**",
+      "deterministic_check": "Review phase deliverables against core commands and verify critical types are seeded.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-014",
+      "summary": "Product acceptance",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:202-205",
+      "source_section": "13",
+      "statement": "- Two libraries in different languages pass against the same pinned digest for the first set of types.\n- Changing an enum's text, dropping a member, or moving an offset in either library fails that\n  library's tests.\n- No released version can be altered without the pin failing.",
+      "quote": "- Two libraries in different languages pass against the same pinned digest for the first set of types.\n- Changing an enum's text, dropping a member, or moving an offset in either library fails that\n  library's tests.\n- No released version can be altered without the pin failing.",
+      "deterministic_check": "Future consumer proof runs both libraries with the same digest and controlled negative changes.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-015",
+      "summary": "CLI and wheel, config and validation",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:209-223",
+      "source_section": "14",
+      "statement": "- **A consumer that fails cannot continue.** Its tests fail against its pin until the difference\n  is resolved. `check` also fails when the pin is behind the latest released version, so a\n  consumer cannot stay on an old contract. No consumer reports results to the tool.\n- **The tool is offered as a CLI and a Python wheel with the same functionality in both.** The CLI\n  is Rust on sc-runtime scaffolding; the commands that run a Pydantic model use Python.\n- **Name: `trus`,** for the CLI and the repository.\n- **One database per project, named by the project.** A repository states which database it uses\n  in `.sc/trus/<config>.toml`, a repository-level file compatible with sc-config.\n  Libraries that share a wire format name the same project and so the same\n  database. A different wire format is a different project with its own database.\n- **A member the contract does not define, written by a serializer, is a contract violation.** The\n  library's output then differs from the model's writing of the same value, and the check fails.\n- **A model is validated before it is accepted:** `add` runs every sample through it.\n- **The serializer ties JSON to the type, and the layout test ties the type to C.** Both name the\n  same members, so the round trip and the layout test together cover JSON to C.",
+      "quote": "- **A consumer that fails cannot continue.** Its tests fail against its pin until the difference\n  is resolved. `check` also fails when the pin is behind the latest released version, so a\n  consumer cannot stay on an old contract. No consumer reports results to the tool.\n- **The tool is offered as a CLI and a Python wheel with the same functionality in both.** The CLI\n  is Rust on sc-runtime scaffolding; the commands that run a Pydantic model use Python.\n- **Name: `trus`,** for the CLI and the repository.\n- **One database per project, named by the project.** A repository states which database it uses\n  in `.sc/trus/<config>.toml`, a repository-level file compatible with sc-config.\n  Libraries that share a wire format name the same project and so the same\n  database. A different wire format is a different project with its own database.\n- **A member the contract does not define, written by a serializer, is a contract violation.** The\n  library's output then differs from the model's writing of the same value, and the check fails.\n- **A model is validated before it is accepted:** `add` runs every sample through it.\n- **The serializer ties JSON to the type, and the layout test ties the type to C.** Both name the\n  same members, so the round trip and the layout test together cover JSON to C.",
+      "deterministic_check": "Exercise parity, pin loading, valid and invalid add cases and extra written members.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-016",
+      "summary": "Fuzzing and numeric round trips",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:224-235",
+      "source_section": "14",
+      "statement": "- **Fuzzing is after the first usable version.** It generates values, writes them with the model,\n  and streams that text for the library to round-trip.\n- **Enum text is listed as data, for fuzzing.** An enum's entry lists every text that reads as each\n  member, written and alternate. Where a type's parser accepts more than can be listed, the entry\n  says so and lists what it can. Fuzzing uses the list to generate valid text (every listed\n  spelling, in varied case) and invalid text (near misses, unknown words, numbers), to find text\n  one library accepts and another rejects.\n- **Number precision is negotiated by the consuming libraries, not assumed.** A double-precision\n  value must round-trip to the same bits in every library on every platform. The contract states\n  the numeric type of each member; fuzzing generates the values that expose differences (largest\n  and smallest magnitudes, values that need all 17 significant digits, negative zero, integers\n  near 2^53) and a difference between libraries is a failure to resolve between them.",
+      "quote": "- **Fuzzing is after the first usable version.** It generates values, writes them with the model,\n  and streams that text for the library to round-trip.\n- **Enum text is listed as data, for fuzzing.** An enum's entry lists every text that reads as each\n  member, written and alternate. Where a type's parser accepts more than can be listed, the entry\n  says so and lists what it can. Fuzzing uses the list to generate valid text (every listed\n  spelling, in varied case) and invalid text (near misses, unknown words, numbers), to find text\n  one library accepts and another rejects.\n- **Number precision is negotiated by the consuming libraries, not assumed.** A double-precision\n  value must round-trip to the same bits in every library on every platform. The contract states\n  the numeric type of each member; fuzzing generates the values that expose differences (largest\n  and smallest magnitudes, values that need all 17 significant digits, negative zero, integers\n  near 2^53) and a difference between libraries is a failure to resolve between them.",
+      "deterministic_check": "Future fixtures exercise declared enum variants and bit preservation for numeric edges.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    },
+    {
+      "id": "ANC-017",
+      "summary": "Product non-goals",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:47-55",
+      "source_section": "4",
+      "statement": "## 4. Not goals\n\n- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
+      "quote": "## 4. Not goals\n\n- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
+      "deterministic_check": "Review the module contract, operation catalogue and fixtures against §4. Unsupported consumer input has no trus-specific policy unless supplied as an explicit invalid sample.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        }
+      ]
+    }
+  ]
+}

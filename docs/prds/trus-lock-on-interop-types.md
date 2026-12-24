@@ -210,7 +210,7 @@ candidate's model, so it is plain whether a change only adds or alters something
   is resolved. `check` also fails when the pin is behind the latest released version, so a
   consumer cannot stay on an old contract. No consumer reports results to the tool.
 - **The tool is offered as a CLI and a Python wheel with the same functionality in both.** The CLI
-  is Rust on sc-compose scaffolding; the commands that run a Pydantic model use Python.
+  is Rust on sc-runtime scaffolding; the commands that run a Pydantic model use Python.
 - **Name: `trus`,** for the CLI and the repository.
 - **One database per project, named by the project.** A repository states which database it uses
   in `.sc/trus/<config>.toml`, a repository-level file compatible with sc-config.

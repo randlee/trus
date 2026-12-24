@@ -1,0 +1,14 @@
+phase = "a"
+phase-lead = "trus-lead"
+architect = "arch-trus"
+integration_branch = "integrate/phase-a"
+base = "develop"
+ceiling = "aggressive"
+reduce = []
+
+[review_modes]
+wave1 = "aggressive"
+wave2 = "aggressive"
+wave3 = "normal"
+wave4 = "conservative"
+wave5 = "conservative"

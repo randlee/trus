@@ -1,0 +1,13 @@
+# Phase A intent
+
+Status: anchors locked. Rand authorized the core sprint plan. The two consumer evidence owners, QA assignment and naming details remain open.
+
+Deliver the trus PRD, starting with a usable contract core. Trus owns the authoritative versioned definitions for JSON and C interop types. Maintainers can define, verify, inspect and publish a candidate. Consumers can use the same released version and digest to verify JSON round trips and C layout. The CLI and Python wheel expose the same operations.
+
+Use the verified sc-runtime v0.7.1 scaffold with SQLite, MCP and web enabled. The first core milestone includes the ten manufactured types listed in the [pilot coverage map](intake.md#synthetic-pilot-coverage), each with valid and invalid samples. Keep the MCP scaffold supplied by sc-runtime. Follow it with consumer proof support, fuzzing, version diff and the contract report, then phase acceptance. The phase inventory is the ten synthetic types. Real type additions are separate work. The PRD's HTML files define the contract report's presentation.
+
+The original input to `check` is a named sample or a file. The consumer output arrives on stdin and is compared with the model's canonical writing of the original. Rand reviews model source before release. Trus verifies the released digest before it runs the model. Consumers read the latest release recorded in their published read-only database copy. The phase includes `drop`. Invalid samples and rule violations block release, and Rand may approve changes to older sample behavior after reviewing the evidence.
+
+Trus supplies the versioned database, pin checks, model comparison, schema, samples, layout exports and naming vectors. Each consuming library owns its serializer, type discovery and generated tests. For PRD §13, the phase lead proposes to collect evidence from two real libraries in different languages using the same pin and covering enum text changes, missing members and moved offsets. Trus fixtures verify its public surfaces. Confirm the handoff and evidence owners before the wave cut. If consumer evidence arrives late, ship and verify the trus deliverables that are ready and record the missing result against PRD §13. Full PRD acceptance and phase close remain pending unless Rand explicitly approves a separate delivery milestone with the consumer evidence tracked as follow-up.
+
+Sources: [trus PRD](../../prds/trus-lock-on-interop-types.md), Rand's scope and ownership decisions relayed in ATM messages `01MAJPP90F12NMR8TX51R1Y1NS` and `01MAJPQTXT0M0T3XVP17KVG76S`, the intake decisions in `01MAJQ65RHQAFV9DF2JFH9H6FV`, and the web scaffold direction in `01MAJN3BFRK8H0VNEW04HTRVVM`.
