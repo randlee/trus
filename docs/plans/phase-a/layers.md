@@ -6,8 +6,8 @@ The plan branch carries the design. Integration and implementation start after r
 | Boundary | Change | Named consumer or dependency |
 | --- | --- | --- |
 | trus-schema | Type/version key, definition and evidence digests, state, shared Clock and store port. | SQLite implements the port. Service and daemon consume the shared domain and clock. |
-| trus-api-types | Wire fields, typed errors, app port, test doubles and stable browser type module. | CLI and daemon consume Rust wire types. Web uses the stable module before Proof generates OpenAPI bindings. |
-| trus-store-sqlite | SQLite type rows, guarded released data and transactional evidence/QA/reference gate. | Service calls the port. Daemon composition injects the adapter. |
+| trus-api-types | Wire fields, typed errors, app port, test doubles and stable browser type module. | CLI and daemon consume Rust wire types. API types depends on schema and re-exports Clock and Actor to daemon. Web uses the stable module before Proof generates OpenAPI bindings. |
+| trus-store-sqlite | SQLite type rows, guarded released data and transactional evidence/QA/reference gate. | Service calls the port. Daemon composition injects a clone of the existing adapter through service::Stores; it opens no second database. |
 | trus-service | Request validation, passing schema comparison, pinned reads, trusted actor and timestamp. | Daemon maps app outcomes to HTTP. The release gate executes in Store. |
 | trus-daemon | Additive HTTP router, state-free OpenAPI description and signed-in approver session. | CLI and browser use HTTP. Proof merges live router and state-free description into existing entry points. |
 | trus-cli | Add, drop and export through daemon HTTP. | Authors submit verified definitions and evidence. Consumers export pinned bytes. |

@@ -18,7 +18,7 @@ wave = 1
 module = "trus-schema"
 records_dir = "docs/trus-schema/requirements"
 paths = ["crates/schema/src/lib.rs", "crates/schema/src/contract.rs", "crates/schema/tests/contract.rs", "crates/api-types/src/lib.rs", "crates/api-types/src/contract.rs", "crates/api-types/tests/contract.rs", "Cargo.toml", "Cargo.lock", "crates/schema/Cargo.toml", "crates/daemon/Cargo.toml", "crates/service/Cargo.toml", "ui/test/contract-wire.json", "crates/cli/Cargo.toml", "crates/api-types/Cargo.toml", "crates/store-sqlite/Cargo.toml", "boundaries/trus-api-types/trus-api-types.toml", "boundaries/trus-schema/trus-schema.toml", "boundaries/trus-cli/trus-cli.toml", "boundaries/trus-daemon/trus-daemon.toml", "boundaries/trus-service/trus-service.toml", "boundaries/trus-store-sqlite/trus-store-sqlite.toml", "crates/schema/src/contract_test_support.rs", "crates/api-types/src/contract_test_support.rs", "ui/src/contracts/wire.ts"]
-records = ["REQ-TRS-0001"]
+records = ["REQ-TRS-0001", "ADR-TRS-0003", "ADR-TRS-0004"]
 delivers = ["TypeKey", "ContractStore", "TrusRequest", "ErrorCode", "ContractApplication", "SignInRequest", "SessionInfo", "EvidenceRequest", "CaseReport", "QaReview", "Clock", "evidence_digest", "review_token", "ui::ContractWire"]
 
 [tracks.store]
@@ -26,7 +26,7 @@ wave = 1
 module = "trus-store-sqlite"
 records_dir = "docs/trus-store-sqlite/requirements"
 paths = ["crates/store-sqlite/src/lib.rs", "crates/store-sqlite/src/contract.rs", "crates/store-sqlite/migrations/0002_contracts.sql", "crates/store-sqlite/tests/contract.rs", "crates/store-sqlite/tests/membership.rs", "crates/schema/membership.toml", "schema/widgets/.tbls.yml"]
-records = ["REQ-TRS-0002", "REQ-TRS-0008", "ADR-TRS-0001"]
+records = ["REQ-TRS-0001", "REQ-TRS-0002", "REQ-TRS-0004", "REQ-TRS-0009", "ADR-TRS-0001", "ADR-TRS-0003"]
 consumes = ["ContractStore", "evidence_digest", "review_token"]
 delivers = ["store_sqlite::Store"]
 
@@ -34,8 +34,8 @@ delivers = ["store_sqlite::Store"]
 wave = 1
 module = "trus-service"
 records_dir = "docs/trus-service/requirements"
-paths = ["crates/service/src/lib.rs", "crates/service/src/contracts.rs", "crates/service/tests/contracts.rs"]
-records = ["REQ-TRS-0004", "REQ-TRS-0009"]
+paths = ["crates/service/src/lib.rs", "crates/service/src/contracts.rs", "crates/service/tests/contracts.rs", "crates/service/src/layouts/sqlite/sqlite.rs"]
+records = ["REQ-TRS-0005", "REQ-TRS-0008", "ADR-TRS-0003"]
 consumes = ["ContractStore", "TypeKey", "ContractApplication", "Clock"]
 delivers = ["service::Contracts", "Contracts::new"]
 
@@ -44,7 +44,7 @@ wave = 1
 module = "trus-cli"
 records_dir = "docs/trus-cli/requirements"
 paths = ["crates/cli/src/lib.rs", "crates/cli/src/main.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/config_failure.rs", "crates/cli/tests/support/report_only.rs", "crates/cli/tests/open/sqlite.rs"]
-records = ["REQ-TRS-0005", "REQ-TRS-0008"]
+records = ["REQ-TRS-0005", "ADR-TRS-0004"]
 consumes = ["TrusRequest", "ErrorCode"]
 delivers = ["cli::Command"]
 
@@ -53,7 +53,7 @@ wave = 1
 module = "trus-daemon"
 records_dir = "docs/trus-service/requirements"
 paths = ["crates/daemon/src/routes.rs", "crates/daemon/src/auth.rs", "crates/daemon/tests/contracts.rs", "crates/daemon/src/lib.rs"]
-records = ["REQ-TRS-0009"]
+records = ["REQ-TRS-0009", "ADR-TRS-0004"]
 consumes = ["TrusRequest", "ErrorCode", "ContractApplication", "SignInRequest", "SessionInfo", "Clock"]
 delivers = ["daemon::routes::contract_routes", "WebSessions::new", "daemon::routes::contract_openapi"]
 
@@ -63,7 +63,7 @@ module = "trus-web"
 records_dir = "docs/trus-web/requirements"
 kind = "web"
 paths = ["ui/src/App.vue", "ui/src/WidgetForm.vue", "ui/test/contracts.spec.ts", "ui/test/WidgetForm.test.ts", "ui/vitest.config.ts", "ui/test/contract-layout.spec.ts", "ui/playwright.config.ts", "ui/src/contracts/Home.vue", "ui/src/contracts/Types.vue", "ui/src/contracts/Type.vue", "ui/src/contracts/Evidence.vue", "ui/src/contracts/SignIn.vue", "ui/src/contracts/GroupReview.vue", "ui/src/contracts/client.ts", "ui/src/contracts/state.ts"]
-records = ["REQ-TRS-0011"]
+records = ["REQ-TRS-0009", "REQ-TRS-0011", "ADR-TRS-0004"]
 consumes = ["TrusRequest", "ErrorCode", "SignInRequest", "SessionInfo", "ui::ContractWire"]
 delivers = ["ui::ContractApp"]
 
@@ -73,7 +73,7 @@ module = "trus-integration"
 records_dir = "docs/trus-integration/requirements"
 kind = "integration"
 paths = ["crates/api-types/tests/phase_a_evidence.rs", "docs/user/", ".agents/skills/trus-contracts/", "fixtures/phase-a/FORMAT.md", "fixtures/phase-a/pairs/", "fixtures/phase-a/evidence/", "fixtures/phase-a/test_evidence.py", "fixtures/phase-a/verify_schema.py"]
-records = ["REQ-TRS-0012", "REQ-TRS-0004"]
+records = ["REQ-TRS-0004", "REQ-TRS-0012"]
 consumes = ["EvidenceRequest", "CaseReport", "QaReview"]
 delivers = ["phase_a::reference_evidence"]
 
@@ -82,8 +82,8 @@ wave = 1
 module = "trus-integration"
 records_dir = "docs/trus-integration/requirements"
 kind = "integration"
-paths = ["crates/daemon/src/composition.rs", "crates/daemon/src/lib.rs", "crates/daemon/tests/phase_a.rs", "api/", "ui/src/api/types.ts", "ui/test/smoke.spec.ts", "ui/test/daemon.ts", "ui/test/parity.mjs", "config/default.json", "README.md", "crates/service/src/layouts/common.rs", "crates/service/src/layouts/store_map.rs", "crates/service/src/layouts/sqlite/sqlite.rs", "crates/schema/membership.toml", "crates/schema/tests/pairing.rs", "crates/schema/tests/support/engine_store_contract.rs", "crates/store-sqlite/tests/membership.rs", "crates/api-types/src/lib.rs", "crates/schema/src/lib.rs", "crates/store-sqlite/src/lib.rs", "crates/daemon/src/main.rs", "crates/daemon/src/ops.rs", "crates/daemon/src/mcp.rs", "crates/daemon/tests/parity.rs", "crates/daemon/tests/response_schema.rs", "crates/daemon/tests/application_storage.rs", "ui/parity.json", "boundaries/trus-api-types/trus-api-types.toml", "schema/widgets/.tbls.yml", "schema/widgets/sqlite.tbls.json", "crates/cli/src/lib.rs", "crates/cli/tests/widget.rs", "crates/cli/tests/widget_mcp.rs", "crates/cli/tests/runtime_mcp.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/config_failure.rs", "crates/cli/tests/support/report_only.rs", "fixtures/phase-a/export_probe.py", "ui/src/contracts/wire.ts"]
-records = ["REQ-TRS-0012", "REQ-TRS-0004", "REQ-TRS-0009", "REQ-TRS-0011"]
+paths = ["crates/daemon/src/composition.rs", "crates/daemon/src/lib.rs", "api/", "ui/src/api/types.ts", "ui/test/smoke.spec.ts", "ui/test/daemon.ts", "ui/test/parity.mjs", "config/default.json", "README.md", "crates/service/src/layouts/common.rs", "crates/service/src/layouts/store_map.rs", "crates/service/src/layouts/sqlite/sqlite.rs", "crates/schema/membership.toml", "crates/schema/tests/pairing.rs", "crates/schema/tests/support/engine_store_contract.rs", "crates/store-sqlite/tests/membership.rs", "crates/api-types/src/lib.rs", "crates/schema/src/lib.rs", "crates/store-sqlite/src/lib.rs", "crates/daemon/src/main.rs", "crates/daemon/src/ops.rs", "crates/daemon/src/mcp.rs", "crates/daemon/tests/parity.rs", "crates/daemon/tests/response_schema.rs", "crates/daemon/tests/application_storage.rs", "ui/parity.json", "boundaries/trus-api-types/trus-api-types.toml", "schema/widgets/.tbls.yml", "schema/widgets/sqlite.tbls.json", "crates/cli/src/lib.rs", "crates/cli/tests/widget.rs", "crates/cli/tests/widget_mcp.rs", "crates/cli/tests/runtime_mcp.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/config_failure.rs", "crates/cli/tests/support/report_only.rs", "fixtures/phase-a/export_probe.py", "ui/src/contracts/wire.ts", "crates/cli/tests/phase_a.rs"]
+records = ["REQ-TRS-0012", "ADR-TRS-0004"]
 consumes = ["store_sqlite::Store", "service::Contracts", "cli::Command", "daemon::routes::contract_routes", "ui::ContractApp", "WebSessions::new", "phase_a::reference_evidence", "Contracts::new", "daemon::routes::contract_openapi"]
 delivers = ["phase_a::workflow"]
-handoff_paths = ["crates/api-types/src/lib.rs", "crates/schema/src/lib.rs", "crates/store-sqlite/src/lib.rs", "crates/store-sqlite/tests/membership.rs", "crates/schema/membership.toml", "schema/widgets/.tbls.yml", "crates/daemon/src/lib.rs", "boundaries/trus-api-types/trus-api-types.toml", "crates/cli/src/lib.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/config_failure.rs", "crates/cli/tests/support/report_only.rs", "ui/src/contracts/wire.ts"]
+handoff_paths = ["crates/api-types/src/lib.rs", "crates/schema/src/lib.rs", "crates/store-sqlite/src/lib.rs", "crates/store-sqlite/tests/membership.rs", "crates/schema/membership.toml", "schema/widgets/.tbls.yml", "crates/daemon/src/lib.rs", "boundaries/trus-api-types/trus-api-types.toml", "crates/cli/src/lib.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/config_failure.rs", "crates/cli/tests/support/report_only.rs", "ui/src/contracts/wire.ts", "crates/service/src/layouts/sqlite/sqlite.rs"]
