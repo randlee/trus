@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type APIResponse } from '@playwright/test';
 import type {
-  Action, AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse, TypeKey,
+  Action, AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse, TypeKey, TypeSummary,
 } from '../src/contracts/wire';
 import { fixtureApprover, startDaemon, stopDaemon } from './daemon';
 
@@ -75,6 +75,9 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await change('release', await show(previous.pin.key));
 
   const reference = await add({ name: 'Rust::Base', version: '0.1' });
+  await change('lock', await show(reference.pin.key));
+  await addEvidence(await show(reference.pin.key));
+  await change('release', await show(reference.pin.key));
   const current = await add({ name: 'Rust::Type', version: '0.1' }, [reference.pin.key]);
   await add({ name: 'Rust::Type', version: '0.10' });
   await add({ name: 'Rust::Draft', version: '0.1' }, [], true);
@@ -97,12 +100,19 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await versionFilter.selectOption('0.1');
   await expect(currentType).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rust::Type · 0.10', exact: true })).toHaveCount(0);
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  await navigation.getByRole('button', { name: 'Types', exact: true }).click();
+  const typeRow = page.getByRole('row').filter({ hasText: 'Rust::Type' });
+  await expect(typeRow.getByRole('button', { name: '0.1', exact: true })).toHaveCount(3);
+  await expect(typeRow.getByRole('button', { name: '0.10', exact: true })).toHaveCount(3);
+  await navigation.getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(currentType).toBeVisible();
 
   const catalogue = page.locator('table').filter({ has: page.locator('th').filter({ hasText: /^Before$/ }) });
   await expect(catalogue.locator('th').filter({ hasText: /^After$/ })).toBeVisible();
   const row = catalogue.locator('tbody tr').filter({ has: currentType });
-  const before = row.locator('td').nth(3);
-  const after = row.locator('td').nth(4);
+  const before = row.locator('td').nth(4);
+  const after = row.locator('td').nth(5);
   await expect(before).toHaveText(previous.summary);
   await expect(after).toHaveText(current.summary);
   const beforeBox = await before.boundingBox();
@@ -110,7 +120,6 @@ test('real daemon renders release comparisons, references, evidence, and group c
   if (!beforeBox || !afterBox) throw new Error('comparison cells have no layout boxes');
   expect(beforeBox.x + beforeBox.width).toBeLessThanOrEqual(afterBox.x);
 
-  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
   await navigation.getByRole('button', { name: 'Sign in' }).click();
   await page.getByLabel('Name').fill(fixtureApprover.name);
   await page.getByLabel('Password').fill(fixtureApprover.password);
@@ -135,7 +144,8 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await addEvidence(await show(current.pin.key));
   const locked = await show(current.pin.key);
 
-  await navigation.getByRole('button', { name: 'Home', exact: true }).click();
+  await page.reload();
+  await expect(home).toBeVisible();
   await currentType.click();
   const signoffs = page.locator('#signoffs');
   const qa = locked.sign_offs.find(sign => sign.stage === 'qa');
@@ -151,6 +161,21 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await expect(evidence.getByRole('link', { name: 'https://example.invalid/org/consumer.git' }))
     .toHaveAttribute('href', 'https://example.invalid/org/consumer.git');
   await expect(evidence.getByText('1'.repeat(40), { exact: true })).toBeVisible();
+  await expect(evidence.getByRole('heading', { name: 'consumer / rust / wire / read' })).toBeVisible();
+  await expect(evidence.getByText('types.json')).toBeVisible();
+  await expect(evidence.getByText('2'.repeat(64), { exact: true })).toBeVisible();
+  const currentSummary = (await data<TypeSummary[]>(await request.get(`${daemon.url}/trus/types?version=${current.pin.key.version}`)))
+    .find(item => item.pin.key.name === current.pin.key.name);
+  expect(currentSummary?.release_blocker, JSON.stringify(currentSummary)).toBeNull();
+
+  const release = page.getByRole('button', { name: 'Release', exact: true });
+  expect(await release.isEnabled()).toBe(true);
+  await release.click();
+  await expect(confirmation.getByRole('heading', { name: 'Confirm release' })).toBeVisible();
+  expect(await confirmation.textContent()).toContain('Selected Rust::Type · 0.1');
+  await confirmation.getByRole('button', { name: 'Confirm release' }).click();
+  await expect(confirmation).toHaveCount(0);
+  expect((await show(current.pin.key)).state).toBe('released');
 
   expect((await request.get(`${daemon.url}/ready`)).ok()).toBe(true);
   expect(await (await request.get(`${daemon.url}/health`)).text()).toContain('ok');

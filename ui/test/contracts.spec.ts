@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.vue';
 import Home from '../src/contracts/Home.vue';
 import Types from '../src/contracts/Types.vue';
@@ -62,6 +62,11 @@ function deferred<T>() {
   const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -195,7 +200,7 @@ describe('ContractApp views and actions', () => {
     await flushPromises();
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await wrapper.get('nav').findAll('button')[1].trigger('click');
-    expect(wrapper.text()).toContain('0.1');
+    expect(wrapper.findAll('button').filter(button => button.text() === '0.1')).not.toHaveLength(0);
     await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.findAll('button').find(button => button.text() === '0.10')!.trigger('click');
     await flushPromises();
     await wrapper.findAll('button').find(button => button.text() === 'Open evidence report')!.trigger('click');
