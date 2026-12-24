@@ -1,20 +1,234 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.vue';
-import { createClient, TrusError } from '../src/contracts/client';
+import { createClient } from '../src/contracts/client';
 import { clearSession, readSession, saveSession } from '../src/contracts/state';
 import type { GroupReview, StoredType, TypeSummary } from '../src/contracts/wire';
-const pin={key:{name:'A',version:'1'},digest:'d1'};
-const summary:TypeSummary={pin,kind:'record',state:'locked',previous:null,before:'old',after:'new',change:'changed',release_blocker:null,review_token:'r1',released_order:null,released_at:null,passing_languages:['rust'],last_change:null};
-const stored:StoredType={pin,definition:{kind:'record',model:'{}',schema:'{}',renderings:{},samples:[],layout:null,enum_text:null,references:[],required_cases:[]},schema_match:{model_hash:'m',schema_hash:'s',outcome:'pass',command:'check'},state:'locked',sign_offs:[{stage:'first',reviewer:'one@team',outcome:'pass',notes:'ok',at:1,evidence_digest:null},{stage:'qa',reviewer:'two@team',outcome:'pass',notes:'ok',at:2,evidence_digest:'e'}],lock_id:'lock',reports:[],evidence_digest:'e',review_token:'r1',history:[],used_by:[]};
-const response=(data:unknown,status=200)=>new Response(JSON.stringify(status===401?{ok:false,error:{code:'SESSION_REQUIRED',message:'expired'}}:{ok:true,data}),{status,headers:{'content-type':'application/json'}});
-afterEach(()=>{vi.restoreAllMocks();clearSession();});
-describe('contract client',()=>{
- it('uses same-origin credentials and typed envelopes',async()=>{let init:RequestInit|undefined;const fetcher=(async(_url:RequestInfo|URL,options?:RequestInit)=>{init=options;return response([summary]);}) as typeof fetch;const api=createClient(fetcher);expect(await api.list()).toEqual([summary]);expect(init?.credentials).toBe('same-origin');});
- it('separates connection and unknown HTTP errors',async()=>{await expect(createClient((async()=>{throw Error();}) as typeof fetch).list()).rejects.toMatchObject({code:'CONNECTION'});await expect(createClient((async()=>new Response('oops',{status:502})) as typeof fetch).list()).rejects.toMatchObject({code:'HTTP_ERROR'});});
- it('clears a reloaded session after 401',async()=>{saveSession({name:'one@team',expires_at:Date.now()/1000+300});expect(readSession()?.name).toBe('one@team');await expect(createClient((async()=>response(null,401)) as typeof fetch).list()).rejects.toBeInstanceOf(TrusError);});
- it('keeps sign-in/out and group omission payloads typed',async()=>{const fetcher=vi.fn(async(_url:RequestInfo|URL,init?:RequestInit)=>init?.method==='POST'&&String(_url).includes('/review')?response({group:{action:'release',selection:[]},omitted:[{key:pin.key,code:'EVIDENCE_REQUIRED',reason:'QA missing'}]}):response({name:'one@team',expires_at:999}));const api=createClient(fetcher as typeof fetch);const review:GroupReview=await api.review({action:'release',selection:[]});expect(review.omitted[0].reason).toBe('QA missing');expect(await api.signIn({name:'one',password:'p'})).toHaveProperty('expires_at');await api.signOut();});
+
+const key = { name: 'Rust::Type', version: '0.10' };
+const pin = { key, digest: 'pin-1' };
+const summary: TypeSummary = {
+  pin,
+  kind: 'record',
+  state: 'locked',
+  previous: null,
+  before: 'before source',
+  after: 'after source',
+  change: 'changed',
+  release_blocker: null,
+  review_token: 'review-1',
+  released_order: null,
+  released_at: null,
+  passing_languages: ['rust', 'python'],
+  last_change: { action: 'lock', actor: 'one@team', at: 10 },
+};
+const draft: TypeSummary = {
+  ...summary,
+  pin: { ...pin, key: { name: 'Draft::Type', version: '0.10' }, digest: 'pin-draft' },
+  state: 'draft',
+  release_blocker: { key, code: 'EVIDENCE_REQUIRED', reason: 'QA evidence missing' },
+};
+const otherVersion: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Rust::Type', version: '0.1' }, digest: 'pin-old' } };
+const stored: StoredType = {
+  pin,
+  definition: {
+    kind: 'record', model: 'after source', schema: '{"type":"object"}', renderings: { rust: 'struct A;' },
+    samples: [{ id: 'case-1', valid: true, input: '{}', expected: '{}', source: 'fixture.json' }],
+    layout: null, enum_text: null, references: [{ name: 'Other', version: '1' }], required_cases: [],
+  },
+  schema_match: { model_hash: 'm', schema_hash: 's', outcome: 'pass', command: 'verify' },
+  state: 'locked',
+  sign_offs: [
+    { stage: 'first', reviewer: 'one@team', outcome: 'pass', notes: 'first approved', at: 10, evidence_digest: null },
+    { stage: 'qa', reviewer: 'two@team', outcome: 'pass', notes: 'QA approved', at: 20, evidence_digest: 'evidence-1' },
+  ],
+  lock_id: 'lock-1', evidence_digest: 'evidence-1', review_token: 'review-1',
+  reports: [{ case: { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' }, outcome: 'pass', repo_url: 'https://example.test/consumer', commit: 'a'.repeat(40), command: 'cargo test', artifacts: [] }],
+  history: [{ action: 'lock', actor: 'one@team', at: 10 }, { action: 'release', actor: 'two@team', at: 20 }], used_by: [],
+};
+const envelope = (data: unknown, status = 200) => new Response(JSON.stringify(
+  status === 401 ? { ok: false, error: { code: 'SESSION_REQUIRED', message: 'expired' } } : { ok: true, data },
+), { status, headers: { 'content-type': 'application/json' } });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  clearSession();
 });
-describe('contract views',()=>{
- it('shows Draft count, filters, keyboard selectable types, both sign-off stages and evidence columns',async()=>{const draft={...summary,pin:{...pin,digest:'d2'},state:'draft' as const};const fetcher=vi.fn(async(url:RequestInfo|URL)=>String(url).includes('/trus/types?')?response([draft]):String(url).includes('/trus/types')?response([summary,draft]):response(stored));vi.stubGlobal('fetch',fetcher);const wrapper=mount(App,{props:{client:{} as never}});await flushPromises();expect(wrapper.text()).toContain('Drafts: 1');const checkbox=wrapper.get('[aria-label="Select A"]');await checkbox.trigger('keydown',{key:' '});await checkbox.setValue(true);expect((checkbox.element as HTMLInputElement).checked).toBe(true);await wrapper.get('tbody button').trigger('click');await flushPromises();expect(wrapper.text()).toContain('first');expect(wrapper.text()).toContain('qa');expect(wrapper.text()).toContain('lock');});
+
+describe('HTTP contract client', () => {
+  it('uses same-origin credentials and decodes envelopes', async () => {
+    let options: RequestInit | undefined;
+    const fetcher = (async (_url: RequestInfo | URL, init?: RequestInit) => { options = init; return envelope([summary]); }) as typeof fetch;
+    expect(await createClient(fetcher).list()).toEqual([summary]);
+    expect(options?.credentials).toBe('same-origin');
+  });
+  it('separates connection failures from unknown HTTP failures', async () => {
+    const disconnected = (async () => { throw Error('offline'); }) as typeof fetch;
+    const unknown = (async () => new Response('not json', { status: 502 })) as typeof fetch;
+    await expect(createClient(disconnected).list()).rejects.toMatchObject({ code: 'CONNECTION' });
+    await expect(createClient(unknown).list()).rejects.toMatchObject({ code: 'HTTP_ERROR' });
+  });
+  it('supports sign in, sign out, review and omission reasons', async () => {
+    const review: GroupReview = { group: { action: 'release', selection: [] }, omitted: [{ key, code: 'EVIDENCE_REQUIRED', reason: 'QA missing' }] };
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => String(url).endsWith('/review') ? envelope(review) : init?.method === 'DELETE' ? envelope({ signed_out: true }) : envelope({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 })) as typeof fetch;
+    const api = createClient(fetcher);
+    expect((await api.review({ action: 'release', selection: [] })).omitted[0].reason).toBe('QA missing');
+    expect(await api.signIn({ name: 'one', password: 'password' })).toHaveProperty('name', 'one@team');
+    expect(await api.signOut()).toEqual({ signed_out: true });
+  });
+});
+
+describe('ContractApp views and actions', () => {
+  function mockFetch() {
+    const requests: { url: string; init?: RequestInit }[] = [];
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      requests.push({ url: path, init });
+      if (path.startsWith('/trus/types')) return envelope([summary, draft, otherVersion]);
+      if (path.startsWith('/trus/type')) return envelope(stored);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') return envelope([stored]);
+      if (path === '/trus/session') return envelope({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+      return envelope({ signed_out: true });
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    return requests;
+  }
+  it('maps summary fields to columns, filters exact version and provides keyboard selection', async () => {
+    mockFetch();
+    const wrapper = mount(App, { props: { client: {} as never }, attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.text()).toContain('draft 1');
+    expect(wrapper.text()).toContain('changed');
+    expect(wrapper.text()).toContain('before source');
+    expect(wrapper.text()).toContain('after source');
+    expect(wrapper.text()).toContain('QA evidence missing');
+    const checkbox = wrapper.get('[aria-label="Select Rust::Type 0.10"]');
+    (checkbox.element as HTMLInputElement).focus();
+    await checkbox.trigger('keydown.space');
+    expect(document.activeElement).toBe(checkbox.element);
+    expect((checkbox.element as HTMLInputElement).checked).toBe(true);
+    await wrapper.get('[aria-label="Version filter"]').setValue('0.1');
+    await flushPromises();
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.get('tbody').text()).toContain('0.1');
+    await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
+    await flushPromises();
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+  });
+  it('shows all deliverables, attribution, cases, references and history', async () => {
+    mockFetch();
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    await wrapper.get('tbody button').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Changes');
+    expect(wrapper.text()).toContain('Schema');
+    expect(wrapper.text()).toContain('Renderings');
+    expect(wrapper.text()).toContain('fixture.json');
+    expect(wrapper.text()).toContain('one@team');
+    expect(wrapper.text()).toContain('two@team');
+    expect(wrapper.text()).toContain('History');
+    expect(wrapper.text()).not.toContain('\\n');
+    const nav = wrapper.get('nav').findAll('button');
+    await nav[1].trigger('click');
+    expect(wrapper.text()).toContain('Passing tests');
+    await nav[2].trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Evidence report');
+    expect(wrapper.text()).toContain('cargo test');
+    expect(wrapper.text()).toContain('wire');
+    expect(wrapper.text()).toContain('a'.repeat(40));
+    await nav[3].trigger('click');
+    expect(wrapper.text()).toContain('Person');
+  });
+  it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
+    const requests = mockFetch();
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    const draftRow = wrapper.get('tr:nth-child(2)');
+    expect(draftRow.text()).toContain('Draft');
+    expect(draftRow.text()).not.toContain('Lock');
+    expect(draftRow.text()).not.toContain('Release');
+    const checkbox = wrapper.get('[aria-label="Select Rust::Type 0.10"]');
+    await checkbox.setValue(true);
+    const lock = wrapper.findAll('button').find(button => button.text() === 'Review lock');
+    expect(lock).toBeDefined();
+    await lock!.trigger('click');
+    await flushPromises();
+    const confirm = wrapper.findAll('button').find(button => button.text() === 'Confirm lock');
+    expect(confirm).toBeDefined();
+    expect(wrapper.text()).toContain('one@team · pass · first approved');
+    await wrapper.get('[aria-label="Select Draft::Type 0.10"]').setValue(true);
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm lock')).toBe(false);
+    expect(requests.filter(request => request.url === '/trus/group').length).toBe(0);
+  });
+  it('renders omitted reasons, confirms reviewed group only, and supports signed-in navigation', async () => {
+    const requests: { url: string; init?: RequestInit }[] = [];
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      requests.push({ url: path, init });
+      if (path.startsWith('/trus/types')) return envelope([summary, otherVersion]);
+      if (path === '/trus/group/review') {
+        const group = JSON.parse(String(init?.body));
+        return envelope({ group, omitted: [{ key, code: 'EVIDENCE_REQUIRED', reason: 'QA sign-off missing' }] });
+      }
+      if (path === '/trus/session') return envelope({ name: 'reviewer@team', expires_at: Date.now() / 1000 + 3600 });
+      if (path === '/trus/group') return envelope([stored]);
+      return envelope(stored);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.get('[aria-label="Select Rust::Type 0.1"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('QA sign-off missing');
+    expect(wrapper.get('button[disabled]').text()).toContain('Confirm release');
+    expect(JSON.parse(String(requests.find(request => request.url === '/trus/group/review')?.init?.body)).selection).toHaveLength(2);
+    await wrapper.get('nav').findAll('button')[3].trigger('click');
+    await wrapper.get('input[autocomplete="username"]').setValue('reviewer@team');
+    await wrapper.get('input[autocomplete="current-password"]').setValue('password');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Sign out');
+    expect(readSession()?.name).toBe('reviewer@team');
+    await wrapper.get('nav').findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(readSession()).toBeUndefined();
+  });
+  it('reviews a selected mutual-reference group as one exact group', async () => {
+    const requests: { url: string; init?: RequestInit }[] = [];
+    const second: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Other', version: '1' }, digest: 'pin-2' } };
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      requests.push({ url: path, init });
+      if (path.startsWith('/trus/types')) return envelope([summary, second]);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      return envelope(stored);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.get('[aria-label="Select Other 1"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    const submitted = JSON.parse(String(requests.find(request => request.url === '/trus/group/review')?.init?.body));
+    expect(submitted.selection.map((item: { pin: { key: { name: string } } }) => item.pin.key.name)).toEqual(['Rust::Type', 'Other']);
+    expect(wrapper.text()).toContain('Selected Other · 1');
+  });
+  it('clears a reloaded session in App after 401', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 600 });
+    const fetcher = (async () => new Response(JSON.stringify({ ok: false, error: { code: 'SESSION_REQUIRED', message: 'expired' } }), { status: 401 })) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    expect(wrapper.text()).toContain('Sign in again');
+    await flushPromises();
+    expect(readSession()).toBeUndefined();
+    expect(wrapper.text()).toContain('Sign in again');
+  });
 });
