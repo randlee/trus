@@ -18,7 +18,7 @@ const items = ref<TypeSummary[]>([]);
 const detail = ref<StoredType | null>(null);
 const previous = ref<StoredType | null>(null);
 const currentSummary = ref<TypeSummary | null>(null);
-const evidence = ref<StoredType[]>([]);
+const evidence = ref<StoredType | null>(null);
 const selected = ref<string[]>([]);
 const snapshot = ref<{ review: Review; details: StoredType[] }>();
 const session = ref<SessionInfo | undefined>(readSession());
@@ -96,7 +96,7 @@ async function load(current = generation) {
     detail.value = null;
     currentSummary.value = null;
     previous.value = null;
-    evidence.value = [];
+    evidence.value = null;
     invalidate(true);
     fail(cause);
   }
@@ -138,16 +138,9 @@ async function openType(name: string, version: string) {
     fail(cause);
   }
 }
-async function openEvidence() {
+function openEvidence() {
+  evidence.value = detail.value;
   navigate('evidence');
-  try {
-    evidence.value = [];
-    for (const item of items.value.filter(value => value.state === 'locked' || value.state === 'released')) evidence.value.push(await api.show(item.pin.key));
-    error.value = '';
-  } catch (cause) {
-    evidence.value = [];
-    fail(cause);
-  }
 }
 async function inspect(action: Action, keys?: { name: string; version: string }[]) {
   if (transitioning.value) return;
@@ -273,8 +266,8 @@ onMounted(load);
       @review="inspect($event)"
     />
     <Types v-if="page === 'types'" :items="items" :open="openType" :state-filter="stateFilter" @state="setState" @review="inspect" />
-    <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @review="inspect" />
-    <Evidence v-if="page === 'evidence'" :items="evidence" :open="openType" />
+    <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @evidence="openEvidence" @review="inspect" />
+    <Evidence v-if="page === 'evidence'" :item="evidence" :open="openType" />
     <SignIn v-if="page === 'signin'" :signed-in="session?.name || ''" @submit="signIn" @signout="signOut" />
     <GroupReview :review="snapshot?.review ?? null" :details="snapshot?.details ?? []" :confirm="confirmReview" :cancel="cancelReview" :signed-in="Boolean(session)" :busy="transitioning" />
   </main>

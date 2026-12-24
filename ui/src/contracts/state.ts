@@ -1,4 +1,4 @@
-import type { SessionInfo, TypeSummary } from './wire';
+import type { CaseKey, CaseReport, SessionInfo, StoredType, TypeSummary } from './wire';
 const key = 'trus-session';
 export function readSession(storage: Storage = sessionStorage): SessionInfo | undefined {
   const raw = storage.getItem(key); if (!raw) return;
@@ -9,4 +9,16 @@ export function saveSession(value: SessionInfo, storage: Storage = sessionStorag
 export function clearSession(storage: Storage = sessionStorage) { storage.removeItem(key); }
 export function displayStatus(item: TypeSummary) {
   return item.state === 'locked' ? (item.release_blocker ? 'locked' : 'ready') : item.state;
+}
+const caseId = (item: CaseKey) => `${item.repo}/${item.language}/${item.suite}/${item.case_id}`;
+export function evidenceCases(item: StoredType) {
+  const cases = new Map<string, { key: CaseKey; reports: CaseReport[] }>();
+  for (const key of item.definition.required_cases) cases.set(caseId(key), { key, reports: [] });
+  for (const report of item.reports) {
+    const id = caseId(report.case);
+    const group = cases.get(id) ?? { key: report.case, reports: [] };
+    group.reports.push(report);
+    cases.set(id, group);
+  }
+  return [...cases.entries()].map(([id, value]) => ({ id, ...value }));
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.vue';
 import Home from '../src/contracts/Home.vue';
 import Types from '../src/contracts/Types.vue';
+import TypePage from '../src/contracts/Type.vue';
 import { createClient } from '../src/contracts/client';
 import { clearSession, readSession, saveSession } from '../src/contracts/state';
 import type { GroupReview, StoredType, TypeSummary } from '../src/contracts/wire';
@@ -36,7 +37,11 @@ const stored: StoredType = {
   definition: {
     kind: 'record', model: 'after source', schema: '{"type":"object"}', renderings: { rust: 'struct A;' },
     samples: [{ id: 'case-1', valid: true, input: '{}', expected: '{}', source: 'fixture.json' }],
-    layout: null, enum_text: null, references: [{ name: 'Other', version: '1' }], required_cases: [],
+    layout: { size: 4 }, enum_text: { Alias: 'value' }, references: [{ name: 'Other', version: '1' }],
+    required_cases: [
+      { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' },
+      { repo: 'consumer', language: 'python', suite: 'schema', case_id: 'required' },
+    ],
   },
   schema_match: { model_hash: 'm', schema_hash: 's', outcome: 'pass', command: 'verify' },
   state: 'locked',
@@ -45,7 +50,7 @@ const stored: StoredType = {
     { stage: 'qa', reviewer: 'two@team', outcome: 'pass', notes: 'QA approved', at: 20, evidence_digest: 'evidence-1' },
   ],
   lock_id: 'lock-1', evidence_digest: 'evidence-1', review_token: 'review-1',
-  reports: [{ case: { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' }, outcome: 'pass', repo_url: 'https://example.test/consumer', commit: 'a'.repeat(40), command: 'cargo test', artifacts: [] }],
+  reports: [{ case: { repo: 'consumer', language: 'rust', suite: 'wire', case_id: 'roundtrip' }, outcome: 'pass', repo_url: 'https://example.test/consumer', commit: 'a'.repeat(40), command: 'cargo test', artifacts: [{ path: 'target/report.json', digest: 'b'.repeat(64) }] }],
   history: [{ action: 'lock', actor: 'one@team', at: 10 }, { action: 'release', actor: 'two@team', at: 20 }], used_by: [],
 };
 const envelope = (data: unknown, status = 200) => new Response(JSON.stringify(
@@ -141,7 +146,7 @@ describe('ContractApp views and actions', () => {
     mockFetch();
     const wrapper = mount(App, { props: { client: {} as never } });
     await flushPromises();
-    await wrapper.get('tbody button').trigger('click');
+    await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.get('button').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Changes');
     expect(wrapper.text()).toContain('Schema');
@@ -150,20 +155,33 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('one@team');
     expect(wrapper.text()).toContain('two@team');
     expect(wrapper.text()).toContain('History');
+    expect(wrapper.text()).toContain('Pin digest:');
+    expect(wrapper.text()).toContain('record');
+    expect(wrapper.text()).toContain('Stored layout');
+    expect(wrapper.text()).toContain('Stored enum text');
+    expect(wrapper.text()).toContain('Schema check');
+    expect(wrapper.text()).toContain('Missing');
+    expect(wrapper.text()).toContain('target/report.json');
     expect(wrapper.text()).not.toContain('\\n');
     const nav = wrapper.get('nav').findAll('button');
     await nav[1].trigger('click');
     expect(wrapper.text()).toContain('Kind');
+    await wrapper.get('tbody button').trigger('click');
+    await flushPromises();
+    await wrapper.findAll('button').find(button => button.text() === 'Open evidence report')!.trigger('click');
     await nav[2].trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Evidence report');
     expect(wrapper.text()).toContain('cargo test');
     expect(wrapper.text()).toContain('wire');
     expect(wrapper.text()).toContain('a'.repeat(40));
+    expect(wrapper.text()).toContain('target/report.json');
+    expect(wrapper.text()).toContain('b'.repeat(64));
+    expect(wrapper.text()).toContain('QA review');
     await nav[3].trigger('click');
     expect(wrapper.text()).toContain('Name');
   });
-  it('keeps all status-filtered versions on Types and all locked/released evidence', async () => {
+  it('opens evidence for only the selected exact type version', async () => {
     const requests: string[] = [];
     const fetcher = (async (url: RequestInfo | URL) => {
       const path = String(url);
@@ -177,10 +195,12 @@ describe('ContractApp views and actions', () => {
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await wrapper.get('nav').findAll('button')[1].trigger('click');
     expect(wrapper.text()).toContain('0.1');
-    await wrapper.get('nav').findAll('button')[2].trigger('click');
+    await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.get('button').trigger('click');
+    await flushPromises();
+    await wrapper.findAll('button').find(button => button.text() === 'Open evidence report')!.trigger('click');
     await flushPromises();
     expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.10');
-    expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.1');
+    expect(requests).not.toContain('/trus/type?name=Rust%3A%3AType&version=0.1');
     expect(requests.some(path => path.includes('Draft%3A%3AType'))).toBe(false);
   });
   it('shows latest released version and in-progress versions grouped by type name', async () => {
@@ -247,6 +267,22 @@ describe('ContractApp views and actions', () => {
     expect(versions).toContain('1.0 · Ready to release · python · lock by one@team');
     expect(versions).toContain('2.0 · Ready to release · rust · release by two@team');
     expect(wrapper.get('thead').text()).toContain('Kind');
+  });
+  it('shows bounded model, schema and rendering diffs and disables blocked release', () => {
+    const previous = { ...stored, pin: { ...pin, key: { ...key, version: '0.9' } }, definition: { ...stored.definition, model: 'before source', schema: '{"type":"string"}', renderings: { rust: 'struct Before;' } } };
+    const blocked = { ...summary, release_blocker: { key, code: 'EVIDENCE_REQUIRED' as const, reason: 'Required Python case is missing' } };
+    const wrapper = mount(TypePage, { props: { item: stored, summary: blocked, previous, open: vi.fn() } });
+    expect(wrapper.text()).toContain('− before source');
+    expect(wrapper.text()).toContain('+ after source');
+    expect(wrapper.text()).toContain('JSON Schema diff');
+    expect(wrapper.text()).toContain('rust rendering diff');
+    expect(wrapper.text()).toContain('Required Python case is missing');
+    expect(wrapper.findAll('button').find(button => button.text() === 'Release')?.attributes('disabled')).toBeDefined();
+    const longPage = mount(TypePage, { props: {
+      item: { ...stored, definition: { ...stored.definition, model: Array.from({ length: 100 }, (_, index) => `new ${index}`).join('\n') } },
+      summary, previous: { ...previous, definition: { ...previous.definition, model: Array.from({ length: 100 }, (_, index) => `old ${index}`).join('\n') } }, open: vi.fn(),
+    } });
+    expect(longPage.text()).toContain('Diff truncated at 80 lines');
   });
   it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
