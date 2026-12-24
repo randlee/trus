@@ -357,3 +357,5 @@ mod tests {
         assert!(!err.code.is_retryable());
     }
 }
+
+mod contract;
