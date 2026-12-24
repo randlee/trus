@@ -35,14 +35,14 @@ delivers = ["ContractVersion", "ContractEntry", "ContractSample", "RuleSpec", "C
 [tracks.store]
 wave = 1
 module = "trus-store-sqlite"
-paths = ["crates/store-sqlite/"]
+paths = ["crates/store-sqlite/", "Cargo.toml", "Cargo.lock"]
 records = ["REQ-TRS-0002", "ADR-TRS-0001"]
 consumes = ["schema::ContractSnapshot"]
 
 [tracks.model]
 wave = 1
 module = "trus-model"
-paths = ["python/trus/model/", "python/tests/model/"]
+paths = ["python/trus/model/", "python/tests/model/", "python/model-requirements.txt"]
 records = ["REQ-TRS-0003", "ADR-TRS-0002"]
 delivers = ["model_schema", "write_model", "check_model", "accepts_sample"]
 
@@ -58,7 +58,7 @@ wave = 2
 module = "trus-pilot"
 paths = ["fixtures/pilot/"]
 records = ["REQ-TRS-0001", "REQ-TRS-0006"]
-consumes = ["schema::ContractEntry", "model::check_model", "service::run_core"]
+consumes = ["schema::ContractEntry", "model::check_model", "service::run_core", "cli::check"]
 
 [tracks.cli]
 wave = 2
@@ -70,6 +70,17 @@ consumes = ["service::CoreOperation", "model::check_model"]
 [tracks.wheel]
 wave = 2
 module = "trus-wheel"
-paths = ["crates/wheel/", "python/trus/__init__.py", "python/pyproject.toml", "python/tests/wheel/"]
+paths = ["crates/wheel/", "python/trus/__init__.py", "python/pyproject.toml", "python/tests/wheel/", "Cargo.toml", "Cargo.lock", "Justfile"]
 records = ["REQ-TRS-0003", "REQ-TRS-0005", "ADR-TRS-0002"]
 consumes = ["service::CoreOperation", "model::check_model"]
+
+[shared_files]
+wave1 = "trestle owns Cargo.toml and Cargo.lock through the store sprint. Schema uses existing dependencies."
+wave2 = "strut owns Cargo.toml, Cargo.lock and Justfile through the wheel sprint. Other tracks use existing dependencies and route workspace changes to strut."
+
+[tracks.cleanup]
+wave = 2
+module = "trus-scaffold"
+paths = ["crates/api-types/", "crates/daemon/", "crates/cli/", "crates/schema/", "crates/service/", "crates/store-sqlite/", "ui/", "api/", "schema/"]
+records = ["REQ-TRS-0002", "REQ-TRS-0005"]
+consumes = ["wheel::run_core", "cli::run_core", "pilot::verification"]

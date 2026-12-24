@@ -22,7 +22,7 @@
 
 ### Rationale
 
-Phase A implements the behavior traced to ANC-003, ANC-004, ANC-009, ANC-013, ANC-015; owner ATM 01MAJQ65RHQAFV9DF2JFH9H6FV.
+Phase A implements the behavior traced to ANC-003, ANC-004, ANC-013, ANC-015; owner ATM 01MAJQ65RHQAFV9DF2JFH9H6FV.
 
 ### Success Criteria
 

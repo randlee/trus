@@ -7,9 +7,11 @@ The product obligation for each planned track is listed in plan.toml. The Rust b
 | Domain | trus-schema | Entry, sample, rule, layout and version shapes |
 | Outbound | trus-store-sqlite | SharedDb transactions and version storage |
 | Outbound | trus-model | Pydantic execution, schema derivation and raw JSON comparison |
-| Application | trus-service | Core operation orchestration, rule evaluation and release decisions |
-| Inbound | trus-cli | Command parsing, standard input and output, repository configuration and Python launch |
+| Application | trus-service | Shared project configuration, core operation orchestration, rule evaluation and release decisions |
+| Inbound | trus-cli | Command parsing, standard input and output, and Python launch |
 | Inbound | trus-wheel | Python packaging and a binding to the shared application |
 | Data | trus-pilot | Manufactured model, layout and sample data for the ten approved types |
 
 The consumer owns its serializer and generated tests. The existing daemon and MCP scaffold retain their roles. This core cut defines no new HTTP or MCP exposure.
+
+Scaffold retirement is assigned to the integration cleanup at the tail of Wave 2. It is serialized after all overlapping crate and presentation work. Its scope is removing the sample while retaining the runtime infrastructure. It serves the storage and CLI records shared with the core tracks.

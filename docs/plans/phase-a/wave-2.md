@@ -7,6 +7,30 @@ Wave 2 makes the first ten definitions usable. Beads reuse Wave 1 interfaces and
 REQ-TRS-0003, REQ-TRS-0004 and REQ-TRS-0005, ADR-TRS-0001 and ADR-TRS-0002, ANC-005, ANC-008, ANC-010 and ANC-015. Owner `crates/service/`.
 
 ```rust
+pub type TypeName = String;
+pub enum ProjectSession {
+    Consumer { database: std::path::PathBuf, version: u64, digest: String },
+    Owner { database: std::path::PathBuf, parent_pin: Option<ReleasePin> },
+}
+pub struct ReleasePin { pub version: u64, pub digest: String }
+pub struct ContractEdit { pub entry: ContractEntry, pub samples: Vec<ContractSample> }
+pub struct ExportRequest { pub what: ExportKind, pub type_name: Option<TypeName> }
+pub struct RuleViolation { pub rule_id: String, pub type_name: TypeName, pub member: Option<String> }
+pub enum CoreResult {
+    Added, Entry(ContractEntry), Export(ExportResult), CheckPassed,
+    Violations(Vec<RuleViolation>), Released(ContractVersion), Dropped,
+}
+pub enum ExportResult {
+    Schemas(std::collections::BTreeMap<TypeName, serde_json::Value>),
+    Samples(Vec<ContractSample>),
+    Layouts(std::collections::BTreeMap<TypeName, Layout>),
+}
+pub enum CoreError {
+    InvalidRequest, ConfigInvalid, TypeMissing, SampleMissing, CandidateMissing,
+    CandidateConflict, PinMismatch, StalePin, RuleViolation, SampleLabelMismatch,
+    OwnerApprovalRequired, Model(ModelError), Storage(StoreError),
+}
+pub enum ModelError { InvalidInput, InvalidOutput, WireMismatch, Canonicalization, RuntimeUnavailable }
 pub enum OriginalInput { Sample(String), Json(Vec<u8>) }
 pub enum ExportKind { Schema, Samples, Layout }
 pub enum CoreOperation {
@@ -18,7 +42,7 @@ pub struct CheckRequest {
     pub original: OriginalInput,
     pub consumer_json: Vec<u8>,
 }
-pub struct ReviewedCandidate { pub version: u64, pub reviewed_digest: String }
+pub struct ReviewedCandidate { pub version: u64, pub approved_digest: String }
 pub trait ModelPort {
     fn schema(&self, source: &str) -> Result<Vec<u8>, ModelError>;
     fn write(&self, source: &str, original: &[u8]) -> Result<Vec<u8>, ModelError>;
@@ -30,15 +54,27 @@ pub async fn run_core(
 ) -> Result<CoreResult, CoreError>;
 ```
 
-Use API value variants for operation results and stable error codes. A consumer session is read-only and verifies the configured released version and recomputed content digest before a released read or model invocation. A project owner session may create the first candidate without a released pin. If it reads a published parent, verify that release before using it. Only choose the owner session for authoring and release commands, with filesystem write access limited to the trusted publishing workspace. A named sample resolves within the requested type; a file becomes original bytes before entry. Reject invalid sample labels and reduce rules to a fixed named set with explicit exceptions. Report violations per type/member in stable order. Compare prior sample behavior before release; every release requires Rand's explicit approval. A documented trusted owner-only publishing boundary and explicit confirmation identify the approved version and digest. Compatibility changes require evidence presented to Rand before he approves. Abort promotion if current content differs. Prove that a brand-new project can reach its first candidate, and that a compatible candidate still cannot release without approval. A model port executes schema, canonical writing, check and sample validation, with no transport types in domain or store. The application path may run store-only read operations without launching Python.
+Use API value variants for operation results and stable error codes. A consumer session is read-only and verifies the configured released version and recomputed content digest before a released read or model invocation. A project owner session may create the first candidate without a released pin. If it reads a published parent, verify that release before using it. Only choose the owner session for authoring and release commands, with filesystem write access limited to the trusted publishing workspace. A named sample resolves within the requested type; a file becomes original bytes before entry. Reject invalid sample labels and reduce rules to a fixed named set with explicit exceptions. Report violations per type/member in stable order. Compare prior sample behavior before release; every release requires the project owner's explicit approval. In the trusted publishing workspace the owner supplies the candidate version and reviewed digest with `release --version <version> --approve <digest>`. For compatibility changes, present the evidence before the owner confirms. Rand is the owner for the synthetic pilot. Abort promotion if current content differs. Prove that a brand-new project can reach its first candidate, and that a compatible candidate still cannot release without approval. A model port executes schema, canonical writing, check and sample validation, with no transport types in domain or store. The application path may run store-only read operations without launching Python. Shared `trus-service` config resolves the project, database path, version and digest from repository `.sc/trus/<config>.toml` for both entry points, and keeps interpreter and transport details out of stored contract data.
+
+Core rule IDs: `enum_text_format` (configured pattern over emitted text), `enum_text_unique` (a normalized input spelling maps to one member), `valid_sample_coverage` (every required member/value has a positive fixture), and `layout_fixed_width` (layout scalars belong to the defined fixed-width set). Each applies where its declared kind and parameters say it does. An exception is named type and optional member data.
+
+External error codes match these stable names: `INPUT.INVALID`, `CONFIG.INVALID`, `TYPE.NOT_FOUND`, `SAMPLE.NOT_FOUND`, `CANDIDATE.NOT_FOUND`, `CANDIDATE.CONFLICT`, `PIN.MISMATCH`, `PIN.STALE`, `RULE.VIOLATION`, `SAMPLE.LABEL_MISMATCH`, `RELEASE.APPROVAL_REQUIRED`, `CHECK.INVALID_INPUT`, `CHECK.INVALID_OUTPUT`, `CHECK.WIRE_MISMATCH`, `CHECK.CANONICALIZATION`, `MODEL.RUNTIME_UNAVAILABLE`, `CLI.PYTHON_NOT_FOUND`, `CLI.PYTHON_MODULE_MISSING` and `STORE.ERROR`. The command adapter maps errors to a JSON code and a nonzero exit; the wheel exposes the same codes.
 
 ## CLI and wheel
 
-REQ-TRS-0003 and REQ-TRS-0005, ADR-TRS-0002, ANC-005, ANC-010 and ANC-015. CLI owns `crates/cli/`. Wheel owns `crates/wheel/`, top-level Python packaging and wheel parity tests.
+REQ-TRS-0003 and REQ-TRS-0005, ADR-TRS-0002, ANC-005, ANC-010 and ANC-015. CLI owns `crates/cli/`. Strut owns the wheel sprint: `crates/wheel/`, top-level Python packaging and wheel parity tests, plus Wave 2 Cargo.toml, Cargo.lock and Justfile.
 
 ```text
+trus add <type> --definition <path>
+trus show <type>
+trus export (schema|samples|layout) [<type>]
 trus check <type> (--sample <name> | --input <path>) < consumer-output.json
+trus rules
+trus release --version <version> --approve <digest>
+trus drop
 ```
+
+The `add` input is an owner proposal: one JSON definition file containing `kind`, UTF-8 `model` source as a string, `layout`, optional `enum_text`, and `samples` as named records with validity and raw JSON text. The positional type is the authoritative entry key. Keep this command contract pending Rand's input-format decision.
 
 Use an absolute interpreter selected from project configuration, or explicitly for one invocation. Supply released model source to the installed private module adapter only after the service verifies the pin. Emit a stable missing-interpreter or missing-module error when a model-dependent operation needs Python. Leave scratch commands out. The named sample and file are mutually exclusive. Keep the core check single-value with the approved syntax. Record a separate batch-interface decision before freezing the public CLI, with any batch work outside this first cut until settled. Do not accept a scratch JSON envelope from stdin as the public interface.
 
@@ -48,4 +84,8 @@ CLI: adapt only the isolated interpreter launch and startup-error mapping from `
 
 ## Synthetic pilot
 
-REQ-TRS-0001 and REQ-TRS-0006, ANC-003, ANC-004 and ANC-013. Own `fixtures/pilot/`. Ship ten synthetic definitions and samples specified in the [pilot coverage map](intake.md#synthetic-pilot-coverage). Each data file identifies one type and its fixtures; a named manifest enumerates the input order. After service::run_core is available, load them through its owner path and confirm every positive and negative sample label. Published SQLite is the runtime contract source. The fixture recipe is used to establish the synthetic initial release and prove data-driven addition, with no code from private sources.
+REQ-TRS-0001 and REQ-TRS-0006, ANC-003, ANC-004 and ANC-013. Own `fixtures/pilot/`. Ship ten synthetic definitions and samples specified in the [pilot coverage map](intake.md#synthetic-pilot-coverage). Each data file identifies one type and its fixtures; a named manifest enumerates the input order. After service::run_core and the CLI are available, load them through the CLI authoring path and confirm both labels. The pilot owns `fixtures/pilot/verify.py`; run `cargo build -p trus-cli --bin trus` and `python3 fixtures/pilot/verify.py target/debug/trus`. The verifier creates an isolated temporary project and database, runs the supported commands and checks expected results. The C form of the optional `scan_setup` member is an owner proposal: an explicit fixed-width `has_band: u8` followed by an inline `band` slot, with 0 requiring zero-filled slot bytes and 1 carrying the value. JSON omission maps to 0. The layout records the discriminator, value slot and padding. Keep the final representation pending Rand's decision. Published SQLite is the runtime contract source. The fixture recipe is used to establish the synthetic initial release and prove data-driven addition, with no code from private sources.
+
+## Retire the scaffold sample
+
+After the CLI, wheel and pilot checks pass, Strut owns the final sequential cleanup. Remove widget-only definitions, store migration, CLI/daemon operations, UI sample and generated Widget-only snapshots. Keep the runtime, web shell and MCP plumbing. Use a separate SQLite project database and migration history for the published contract, containing only the PRD version, entry, sample and rule tables plus any SQLite internal migration bookkeeping. No released contract predates the cut. The cleanup sprint holds exclusive access to the affected integration paths while it runs. Validate `just setup`, `just lint`, `SC_UI_NODE="$(command -v node)" just test`, `just build-cli`, `just build-daemon` and the table inventory of the resulting contract database.

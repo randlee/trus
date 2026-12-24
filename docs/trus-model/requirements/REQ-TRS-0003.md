@@ -25,6 +25,8 @@
 
 Phase A implements the behavior traced to ANC-003, ANC-005, ANC-010, ANC-015, ANC-017.
 
+RFC 8785 canonical equality treats negative zero and positive zero alike. Wave 4's numeric proof must show bit preservation outside this text comparison to satisfy ANC-016.
+
 ### Success Criteria
 
 **Acceptance Criteria:**

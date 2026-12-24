@@ -19,8 +19,8 @@
 - Store rule kinds, parameters and explicit exceptions as data and report violations by type and member.
 - Validate all samples in the incoming definition on add, and every candidate sample on release, against their valid or invalid labels.
 - Reject candidate writes or release when applicable rules fail.
-- Require Rand's explicit approval for every release.
-- Permit a change to earlier sample behavior only after showing the compatibility evidence to Rand and obtaining his approval.
+- Require the project owner's explicit approval for every release.
+- Permit a change to earlier sample behavior only after showing the compatibility evidence to the project owner and obtaining approval.
 - Support dropping the candidate while preserving released versions.
 
 ### Rationale
