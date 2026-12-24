@@ -519,10 +519,10 @@
       "id": "ANC-017",
       "summary": "Product non-goals",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:47-53",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:45-53",
       "source_section": "4",
-      "statement": "- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
-      "quote": "- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
+      "statement": "## 4. Not goals\n\n- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
+      "quote": "## 4. Not goals\n\n- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
       "deterministic_check": "Review the module contract, operation catalogue and fixtures against §4. Unsupported consumer input has no trus-specific policy unless supplied as an explicit invalid sample.",
       "status": "locked",
       "screen": {

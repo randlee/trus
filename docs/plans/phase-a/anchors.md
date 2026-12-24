@@ -194,8 +194,10 @@ Publish the workflow as docs and one skill.
 
 ## ANC-017 Product non-goals
 
-Source: docs/prds/trus-lock-on-interop-types.md:47-53
+Source: docs/prds/trus-lock-on-interop-types.md:45-53
 
+> ## 4. Not goals
+>
 > - Generating a library's production types.
 > - Parsing any language's source.
 > - A review workflow in the source host. No CODEOWNERS.
