@@ -1,15 +1,10 @@
 # Report baseline
 
-These three pages are the baseline for the contract report. The generated report must look like
-them: the same pages, sections, order, columns and wording. The data in them is invented.
+Open [home.html](home.html) to review the presentation of the version changes and group workflow.
+[Types](types.html) is the catalogue. [Type](type.html) holds changes and the reference for a
+type. [Evidence](evidence-report.html) displays repository reports. [Sign in](sign-in.html)
+shows the login entry point. All five share report.css.
 
-| File | Page |
-|---|---|
-| `home.html` | project status, the open candidate with its changes, released versions |
-| `type.html` | one released type |
-| `type-proposed-change.html` | the same type when a candidate proposes a change to it |
-
-`report.css` is the stylesheet all three share.
-
-Changes to presentation are made here first, as an edit to these pages, and the generator follows.
-A generator does not introduce a different layout, section or interaction of its own.
+Repository examples trace to trus commit 9d89a69. The workflow and QA results in the baseline are
+simulated. The proposed CreateWidget 0.2 example adds a sample optional description field.
+Changes to presentation go here first. Product pages follow the baseline.

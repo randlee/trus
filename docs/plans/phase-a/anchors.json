@@ -1,0 +1,596 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "phase-a",
+  "intent_ref": "docs/plans/phase-a/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-001",
+      "summary": "Type releases are independent and immutable",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:28-34",
+      "source_section": "2",
+      "statement": "A command-line tool, a web interface and a database lock the definition of interop types,\nstarting with the critical ones.\n\n1. The definition of a type lives in one place owned by no library.\n2. Any library can prove, in its own tests, that it meets that definition.\n3. A released type at a version never changes. A change is a new version, shown as a diff and\n   released by a signed-in approver. Other types may join the same version label later.",
+      "quote": "A command-line tool, a web interface and a database lock the definition of interop types,\nstarting with the critical ones.\n\n1. The definition of a type lives in one place owned by no library.\n2. Any library can prove, in its own tests, that it meets that definition.\n3. A released type at a version never changes. A change is a new version, shown as a diff and\n   released by a signed-in approver. Other types may join the same version label later.",
+      "deterministic_check": "Type releases are independent and immutable.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-002",
+      "summary": "Trus stores contract data and does not execute consumer code",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:38-43",
+      "source_section": "3",
+      "statement": "- **Two places only: the code and the database.** No generated copy of the contract is committed\n  in a library or used as an input.\n- **Trus stores and reports. Consumers run their own tests.** Trus executes no contract models,\n  tests or library serializers.\n- **Everything that varies is data in the contract.** Adding a type or a case adds data, not code.\n- **The tool does not redesign or regenerate what exists.**",
+      "quote": "- **Two places only: the code and the database.** No generated copy of the contract is committed\n  in a library or used as an input.\n- **Trus stores and reports. Consumers run their own tests.** Trus executes no contract models,\n  tests or library serializers.\n- **Everything that varies is data in the contract.** Adding a type or a case adds data, not code.\n- **The tool does not redesign or regenerate what exists.**",
+      "deterministic_check": "Trus stores contract data and does not execute consumer code.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-003",
+      "summary": "Store the exact model, schema, renderings and provenance",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:57-64",
+      "source_section": "5",
+      "statement": "| Item | Form | Purpose |\n|---|---|---|\n| Name, kind and version | language-neutral type key, kind and shared version label | identity |\n| Model and schema | Pydantic source and JSON Schema stored together | the verified JSON contract |\n| Language renderings | supplied source by language | show what the consumer implements |\n| Samples | JSON text, valid or invalid, with source | reproducible examples |\n| C layout and enum text | supplied layout, canonical text and read aliases, when available | display the stored form |\n| References | exact type and version keys | identify other contract definitions |",
+      "quote": "| Item | Form | Purpose |\n|---|---|---|\n| Name, kind and version | language-neutral type key, kind and shared version label | identity |\n| Model and schema | Pydantic source and JSON Schema stored together | the verified JSON contract |\n| Language renderings | supplied source by language | show what the consumer implements |\n| Samples | JSON text, valid or invalid, with source | reproducible examples |\n| C layout and enum text | supplied layout, canonical text and read aliases, when available | display the stored form |\n| References | exact type and version keys | identify other contract definitions |",
+      "deterministic_check": "Store the exact model, schema, renderings and provenance.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-004",
+      "summary": "Check submission hashes and the language-neutral type key",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:66-69",
+      "source_section": "5",
+      "statement": "Every submitted external comparison must identify the exact model and schema by hash. Keep\nthe original source and schema. Drafts can retain failed or skipped comparisons. Promotion to\nProposed requires a passing comparison and at least one required consumer case. Use a\nlanguage-neutral contract name.",
+      "quote": "Every submitted external comparison must identify the exact model and schema by hash. Keep\nthe original source and schema. Drafts can retain failed or skipped comparisons. Promotion to\nProposed requires a passing comparison and at least one required consumer case. Use a\nlanguage-neutral contract name.",
+      "deterministic_check": "Reject either mismatched input hash. Accept a Draft with matching input hashes and a failed or skipped comparison. Refuse promotion without a passing comparison.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-005",
+      "summary": "Use the same pinned export for Python and Rust",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:73-74",
+      "source_section": "6",
+      "statement": "Each consumer owns its Python and Rust end-to-end tests. They use the same exact type and version\nexported from trus, and submit a result per repo, language and case before release.",
+      "quote": "Each consumer owns its Python and Rust end-to-end tests. They use the same exact type and version\nexported from trus, and submit a result per repo, language and case before release.",
+      "deterministic_check": "Use the same pinned export for Python and Rust.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-006",
+      "summary": "Review reproducible evidence for the exact tested digest",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:76-81",
+      "source_section": "6",
+      "statement": "Record the tested digest, outcome and reproducible evidence, including the tested repository’s\nGit URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).\nThe URL and commit are part of the evidence digest. An agent reviews the evidence and can\nregenerate the schema from the model. Each QA sign-off identifies the exact tested digest and reviewed evidence. Keep one current\nQA sign-off per reviewer for the lock. Release requires at least one current pass and no\ncurrent fail or skip. Replacing case evidence clears all QA sign-offs.",
+      "quote": "Record the tested digest, outcome and reproducible evidence, including the tested repository’s\nGit URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).\nThe URL and commit are part of the evidence digest. An agent reviews the evidence and can\nregenerate the schema from the model. Each QA sign-off identifies the exact tested digest and reviewed evidence. Keep one current\nQA sign-off per reviewer for the lock. Release requires at least one current pass and no\ncurrent fail or skip. Replacing case evidence clears all QA sign-offs.",
+      "deterministic_check": "Verify provenance fields and exact evidence digest, two QA reviewers, mixed outcomes blocking release, and all QA clearing when a report changes.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:40:51.668005Z",
+          "reason": "Owner approved concurrent agent@team sign-offs and CLI attribution from ATM_IDENTITY and ATM_TEAM, confirmed by trus-lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-007",
+      "summary": "Verify the test and QA execution boundary",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:83-84",
+      "source_section": "6",
+      "statement": "Trus checks the submitted reports and stores them. It does not execute the tests, the models\nor the QA commands.",
+      "quote": "Trus checks the submitted reports and stores them. It does not execute the tests, the models\nor the QA commands.",
+      "deterministic_check": "Verify the test and QA execution boundary.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-008",
+      "summary": "Defer rule evaluation",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:88-88",
+      "source_section": "7",
+      "statement": "Rule evaluation is later.",
+      "quote": "Rule evaluation is later.",
+      "deterministic_check": "Defer rule evaluation.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-009",
+      "summary": "Defer naming enforcement",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:92-92",
+      "source_section": "8",
+      "statement": "Naming rules and enforcement are later.",
+      "quote": "Naming rules and enforcement are later.",
+      "deterministic_check": "Defer naming enforcement.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-010",
+      "summary": "Check CLI scope, pinned export and the authenticated web transition boundary",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:96-112",
+      "source_section": "9",
+      "statement": "| Command | Does |\n|---|---|\n| `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |\n| `add --review <path>` | records a first sign-off for an exact Draft or Proposed pin and promotes an eligible Draft on the first pass |\n| `add --evidence <manifest>` | attaches a consumer case report or an evidence-bound QA sign-off to an exact locked digest before release |\n| `drop <type> --version <version>` | removes a draft or proposed type/version |\n| `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |\n\nThe Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing\nor a released export using the exact type, version and digest. A signed-in web session is required\nfor lock, unlock and release. The daemon refuses those actions without that session.\n\nFor first and QA sign-offs the CLI builds the reviewer as `$ATM_IDENTITY@$ATM_TEAM`. Each\nside has 1–64 ASCII letters, digits, dots, underscores or hyphens. Missing or invalid values\nrefuse the submission before HTTP. Sign-off files omit the reviewer. The HTTP request includes\nit as submitted attribution. The environment can be set by the caller, including in CI.\nCase reports do not require these variables.",
+      "quote": "| Command | Does |\n|---|---|\n| `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |\n| `add --review <path>` | records a first sign-off for an exact Draft or Proposed pin and promotes an eligible Draft on the first pass |\n| `add --evidence <manifest>` | attaches a consumer case report or an evidence-bound QA sign-off to an exact locked digest before release |\n| `drop <type> --version <version>` | removes a draft or proposed type/version |\n| `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |\n\nThe Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing\nor a released export using the exact type, version and digest. A signed-in web session is required\nfor lock, unlock and release. The daemon refuses those actions without that session.\n\nFor first and QA sign-offs the CLI builds the reviewer as `$ATM_IDENTITY@$ATM_TEAM`. Each\nside has 1–64 ASCII letters, digits, dots, underscores or hyphens. Missing or invalid values\nrefuse the submission before HTTP. Sign-off files omit the reviewer. The HTTP request includes\nit as submitted attribution. The environment can be set by the caller, including in CI.\nCase reports do not require these variables.",
+      "deterministic_check": "Check ATM identity variables and reject a reviewer field in sign-off files before HTTP. Validate reviewer format on HTTP and require signed-in sessions for group transitions.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:40:51.668005Z",
+          "reason": "Owner approved concurrent agent@team sign-offs and CLI attribution from ATM_IDENTITY and ATM_TEAM, confirmed by trus-lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-011",
+      "summary": "Check per-type state, release guards, references and atomic group release",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:116-135",
+      "source_section": "10",
+      "statement": "Use one SQLite database per project. A type/version key identifies its own draft, proposed,\nlocked or released record and digest. Each new version has independent state. The same type\ncannot release twice at one version. A draft cannot be locked, released or exported, accept\nevidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.\n\nEvery submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears\nall first sign-offs. Locked and released definitions refuse replacement. A first sign-off records\nthe exact Draft or Proposed pin, submitted reviewer, outcome, notes and server time. Keep\none current first sign-off per reviewer. Fail or skip leaves a Draft in place. The first\neligible pass requires a passing schema match and at least one required case, and records\npromotion with the submitted name and time. Signing again replaces only that reviewer’s\nentry in that stage. Later first sign-offs on Proposed do not change the state. A first\nsign-off requires no web session. A signed-in approver can lock proposed types, unlock them\nback to Proposed with their first sign-offs intact, or release a selected locked group. Record the account and time\nfor each authenticated transition. A locked definition is held fixed until unlocked or released.\n\nRelease one group in a transaction. Every reference must already be released or belong to the\ngroup. Recheck passing evidence and all current QA sign-offs for each exact locked digest. Review\ntokens include the full current QA sign-off list in reviewer order. An incomplete selection\nleaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.",
+      "quote": "Use one SQLite database per project. A type/version key identifies its own draft, proposed,\nlocked or released record and digest. Each new version has independent state. The same type\ncannot release twice at one version. A draft cannot be locked, released or exported, accept\nevidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.\n\nEvery submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears\nall first sign-offs. Locked and released definitions refuse replacement. A first sign-off records\nthe exact Draft or Proposed pin, submitted reviewer, outcome, notes and server time. Keep\none current first sign-off per reviewer. Fail or skip leaves a Draft in place. The first\neligible pass requires a passing schema match and at least one required case, and records\npromotion with the submitted name and time. Signing again replaces only that reviewer’s\nentry in that stage. Later first sign-offs on Proposed do not change the state. A first\nsign-off requires no web session. A signed-in approver can lock proposed types, unlock them\nback to Proposed with their first sign-offs intact, or release a selected locked group. Record the account and time\nfor each authenticated transition. A locked definition is held fixed until unlocked or released.\n\nRelease one group in a transaction. Every reference must already be released or belong to the\ngroup. Recheck passing evidence and all current QA sign-offs for each exact locked digest. Review\ntokens include the full current QA sign-off list in reviewer order. An incomplete selection\nleaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.",
+      "deterministic_check": "Verify exact-pin first sign-offs, the first eligible promotion, independent reviewer entries, clearing on replacement, retention on unlock and stale release tokens when QA changes.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:40:51.668005Z",
+          "reason": "Owner approved concurrent agent@team sign-offs and CLI attribution from ATM_IDENTITY and ATM_TEAM, confirmed by trus-lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-012",
+      "summary": "Check contract before/after, status, history and separate per-repository evidence",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:139-150",
+      "source_section": "11",
+      "statement": "**Contract report.** The web interface shows the before and after for the selected version, a\ncatalogue with status, and one page per type with changes, schema, renderings, samples and history.\nDraft appears as its own status, count and filter. The type page shows every current sign-off with its submitted agent@team, stage, outcome,\nnotes and server time. The signed-in approver sees the first sign-offs before locking.\n\n**Consumer evidence report.** From the reports it retains, trus shows each consuming repository,\nlanguage, case, outcome and evidence, including the tested Git URL and exact commit per report.\nThe evidence view is separate from the contract diff.\n\nThe pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,\nunlock and release beside the changes. The release confirmation shows the selected group and any\nomissions.",
+      "quote": "**Contract report.** The web interface shows the before and after for the selected version, a\ncatalogue with status, and one page per type with changes, schema, renderings, samples and history.\nDraft appears as its own status, count and filter. The type page shows every current sign-off with its submitted agent@team, stage, outcome,\nnotes and server time. The signed-in approver sees the first sign-offs before locking.\n\n**Consumer evidence report.** From the reports it retains, trus shows each consuming repository,\nlanguage, case, outcome and evidence, including the tested Git URL and exact commit per report.\nThe evidence view is separate from the contract diff.\n\nThe pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,\nunlock and release beside the changes. The release confirmation shows the selected group and any\nomissions.",
+      "deterministic_check": "Read all sign-offs with submitted reviewer, stage, outcome, notes and time. Read Draft status, contract changes and each case’s Git URL and commit.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:40:51.668005Z",
+          "reason": "Owner approved concurrent agent@team sign-offs and CLI attribution from ATM_IDENTITY and ATM_TEAM, confirmed by trus-lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-013",
+      "summary": "Deliver contracts, boundaries and integrated consumer proof",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:154-157",
+      "source_section": "12",
+      "statement": "1. Approve the records and agree on wire and store contracts.\n2. Build the SQLite, service, CLI, daemon and web boundaries against the shared contract.\n3. Integrate a complete group workflow, docs and one skill. Prove it with trus's own pin, status,\n   evidence and QA types and one outside consumer before phase acceptance.",
+      "quote": "1. Approve the records and agree on wire and store contracts.\n2. Build the SQLite, service, CLI, daemon and web boundaries against the shared contract.\n3. Integrate a complete group workflow, docs and one skill. Prove it with trus's own pin, status,\n   evidence and QA types and one outside consumer before phase acceptance.",
+      "deterministic_check": "Deliver contracts, boundaries and integrated consumer proof.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-014",
+      "summary": "Verify the complete flow with an outside consumer",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:161-165",
+      "source_section": "13",
+      "statement": "- Consumer Python and Rust cases use a single pinned definition and leave reproducible evidence.\n- A signed-in approver locks and releases the group after passing evidence and QA.\n- Missing evidence refuses release, and any attempted modification of a released definition\n  is refused or fails pin verification.\n- The outside consumer checks the same exact export from another repository.",
+      "quote": "- Consumer Python and Rust cases use a single pinned definition and leave reproducible evidence.\n- A signed-in approver locks and releases the group after passing evidence and QA.\n- Missing evidence refuses release, and any attempted modification of a released definition\n  is refused or fails pin verification.\n- The outside consumer checks the same exact export from another repository.",
+      "deterministic_check": "Verify the complete flow with an outside consumer.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-015",
+      "summary": "Reject mismatched schema hashes and block release without evidence",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:169-173",
+      "source_section": "14",
+      "statement": "- **Name: `trus`,** for the CLI and the repository.\n- **One database per project.** A pin identifies the type, version and digest in that project.\n- **Verify both input hashes before storage.** Trus refuses either hash mismatch. The first\n  review can promote a draft only after a passing schema match.\n- **Passing evidence is required before release.** An approver cannot bypass this check.",
+      "quote": "- **Name: `trus`,** for the CLI and the repository.\n- **One database per project.** A pin identifies the type, version and digest in that project.\n- **Verify both input hashes before storage.** Trus refuses either hash mismatch. The first\n  review can promote a draft only after a passing schema match.\n- **Passing evidence is required before release.** An approver cannot bypass this check.",
+      "deterministic_check": "Reject either mismatched input hash, refuse ineligible draft promotion, and block release without passing evidence.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-016",
+      "summary": "Publish the workflow as docs and one skill",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:177-179",
+      "source_section": "15",
+      "statement": "The docs and skill show how an author submits a verified pair, how a consumer tests a pinned\nexport in Python and Rust, and how an independent agent reviews and reproduces the evidence.\nUse the repository's own types for the first worked example.",
+      "quote": "The docs and skill show how an author submits a verified pair, how a consumer tests a pinned\nexport in Python and Rust, and how an independent agent reviews and reproduces the evidence.\nUse the repository's own types for the first worked example.",
+      "deterministic_check": "Publish the workflow as docs and one skill.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source lines matched verbatim and the observable check is recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T08:38:43Z",
+          "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        }
+      ]
+    },
+    {
+      "id": "ANC-017",
+      "summary": "Product non-goals",
+      "source_type": "PRD",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:45-53",
+      "source_section": "4",
+      "statement": "## 4. Not goals\n\n- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
+      "quote": "## 4. Not goals\n\n- Generating a library's production types.\n- Parsing any language's source.\n- A review workflow in the source host. No CODEOWNERS.\n- Tolerating one library's fault in another.\n- Deciding how a library treats input the contract does not define, such as an extra member met\n  on reading. That is the library's behaviour. A project that wants it tested adds an invalid\n  sample for it.",
+      "deterministic_check": "Review the module contract, operation catalogue and fixtures against §4. Unsupported consumer input has no trus-specific policy unless supplied as an explicit invalid sample.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Verbatim source and line range verified; observable check recorded."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2026-12-24T01:40:37.693427+00:00",
+          "reason": "Rand approved proceeding with Hexide BD Planning after the explicit request to lock all 17 anchors and plan the core around the ten synthetic types."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T01:50:02.356581+00:00",
+          "reason": "Rand explicitly confirmed the lock in chat: Lock confirmrd."
+        }
+      ]
+    }
+  ]
+}

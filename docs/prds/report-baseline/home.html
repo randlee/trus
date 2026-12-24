@@ -1,22 +1,28 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>trus: contract report</title><link rel="stylesheet" href="report.css"></head><body><main>
-<div class="head"><span class="brand">trus</span><span class="dim">project: example</span><span class="nav">Types · Rules · Versions · Style guide</span></div>
-<div class="tiles">
-<div class="tile"><div class="l">Released</div><div class="n">v4</div><div class="d m">sha 9f3a…c21e</div></div>
-<div class="tile"><div class="l">Types</div><div class="n">38</div><div class="d">12 enums, 26 structs</div></div>
-<div class="tile"><div class="l">Rule violations</div><div class="n">0</div><div class="d">9 rules</div></div>
-<div class="tile"><div class="l">Candidate</div><div class="n">v5</div><div class="d warn">3 changes, not released</div></div>
+<div class="head"><span class="brand">trus</span><span class="dim">project: example</span><nav class="nav" aria-label="Project"><a href="types.html">Types</a> · <a href="#versions">Versions</a></nav></div>
+<h1 class="visually-hidden">Contract report</h1>
+<div class="controls version-picker"><label>Version<select id="version"><option value="0.2">0.2</option><option value="0.1">0.1</option></select></label><span class="dim">Signed in as <a href="sign-in.html">rand</a> · Preview</span></div>
+<div class="tiles" id="tiles" aria-label="Filter by status">
+<button type="button" class="tile" data-filter="Proposed"><span class="l">Proposed</span><span class="n" id="proposed-count"></span></button>
+<button type="button" class="tile" data-filter="Locked"><span class="l">Locked</span><span class="n" id="locked-count"></span><span class="d">Awaiting verification</span></button>
+<button type="button" class="tile" data-filter="Ready to release"><span class="l">Ready to release</span><span class="n" id="ready-count"></span><span class="d">Locked and verified</span></button>
+<button type="button" class="tile" data-filter="Released"><span class="l">Released</span><span class="n" id="released-count"></span></button>
 </div>
-<div class="card"><h3>Candidate v5 <span class="pill warn">editable</span><span class="r">compared with v4</span></h3>
-<table><tr><th style="width:26%">Type</th><th style="width:14%">Change</th><th style="width:30%">Before</th><th style="width:30%">After</th></tr>
-<tr><td class="m">axis_order</td><td>text</td><td class="m bad">ColumnMajor</td><td class="m ok">column_major</td></tr>
-<tr><td class="m">scan_result</td><td>member added</td><td class="dim">none</td><td class="m ok">points: list of point</td></tr>
-<tr><td class="m">input_source</td><td>type added</td><td class="dim">none</td><td class="m ok">enum, 3 members</td></tr></table>
-<div class="foot"><span><span class="ok">✓</span> Samples behave as marked</span><span><span class="ok">✓</span> Rules pass</span><span>To release: <span class="m">trus release</span></span></div></div>
-<div class="card"><h3>Released versions</h3>
-<table><tr><th style="width:12%">Version</th><th style="width:22%">Released</th><th style="width:26%">Digest</th><th style="width:40%">Changes</th></tr>
-<tr><td>v4</td><td>2027-01-14</td><td class="m">9f3a…c21e</td><td>1 added, 2 changed</td></tr>
-<tr><td>v3</td><td>2027-01-09</td><td class="m">41b7…08da</td><td>6 added</td></tr>
-<tr><td>v2</td><td>2027-01-06</td><td class="m">c0e2…77f1</td><td>1 changed</td></tr>
-<tr><td>v1</td><td>2027-01-05</td><td class="m">7d19…a3b4</td><td>6 added (first release)</td></tr></table></div>
-</main></body></html>
+<section class="card" id="types"><h3>Changes in <span id="version-name">0.2</span></h3>
+<div class="controls">
+<label>Find a type<input id="query" type="search" placeholder="Type name"></label>
+<label>Status<select id="state"><option>Needs attention</option><option>Proposed</option><option>Locked</option><option>Ready to release</option><option>Released</option></select></label>
+</div>
+<div id="actions"></div>
+<div class="scroll"><table><thead><tr><th scope="col" style="width:6%"><input id="select-page" type="checkbox" aria-label="Select visible types"></th><th scope="col" style="width:24%">Type</th><th scope="col" style="width:25%">Change</th><th scope="col" style="width:21%">Before</th><th scope="col" style="width:24%">After</th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="foot"><span id="range" role="status"></span></div>
+<noscript><p>Enable JavaScript to use the review preview.</p></noscript>
+</section>
+<section class="card" id="versions"><h3>Released versions</h3>
+<table><thead><tr><th scope="col">Version</th><th scope="col">Released types</th><th scope="col">Last release (UTC)</th></tr></thead><tbody>
+<tr id="released-02" hidden><td>0.2</td><td id="released-version-count"></td><td>Preview session</td></tr>
+<tr><td><a href="home.html?version=0.1&amp;state=Released">0.1</a></td><td>1</td><td>Example history</td></tr>
+</tbody></table></section>
+</main><script src="cron-data.js"></script><script src="review.js"></script><script>TrusReview.home();</script></body></html>
