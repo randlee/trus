@@ -26,4 +26,3 @@ edit the same file concurrently. See the [wave brief](wave-1.md) for the handoff
 
 - [ADR-TRS-0001: SQLite group transaction](../../trus-store-sqlite/adr/ADR-TRS-0001.md)
 - [ADR-TRS-0003: canonical pin bytes](../../trus-schema/adr/ADR-TRS-0003.md)
-- [ADR-TRS-0004: HTTP and web sessions](../../trus-service/adr/ADR-TRS-0004.md)

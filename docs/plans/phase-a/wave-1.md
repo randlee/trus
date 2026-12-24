@@ -2,20 +2,6 @@
 
 Single review cycle across one product workflow. Owner-approved scope is in the PRD. Wave branch: `wave/phase-a-1`. Base commit is assigned when the actual wave branch is cut.
 
-Use one trus response shape: success `{ok:true,data:<result>}` and failure
-`{ok:false,error:{code,message}}`. Success maps HTTP 200 and CLI exit 0. Parse/invalid inputs:
-400/2 `INPUT_INVALID`; absent type: 404/1 `NOT_FOUND`; bad pin: 409/1 `PIN_MISMATCH`;
-wrong state or stale review: 409/1 `STATE_CONFLICT`; missing/failed evidence or QA:
-409/1 `EVIDENCE_REQUIRED`; unresolved group reference: 409/1 `DEPENDENCY_UNRELEASED`;
-anonymous/expired: 401/1 `SESSION_REQUIRED`; server failure: 500/1 `UNAVAILABLE`.
-The client fallback for unknown HTTP error bodies also uses `UNAVAILABLE`. Local CLI configuration and transport failures keep their scaffold
-codes and recovery text on stderr. Keep scaffold help/usage formatting. Never return a definition after a pin error.
-
-Web sign-in is POST /trus/session with SignInRequest. Success returns SessionInfo and an
-opaque session cookie. Web sign-out is DELETE /trus/session with no body, returning
-`{signed_out:true}` and clearing the cookie. Invalid credentials, missing sessions and
-expired sessions use SESSION_REQUIRED; malformed input uses INPUT_INVALID.
-
 ## Cut
 
 Contract → six independent boundaries → Proof. Critical path: three work steps. Width: six.
@@ -23,9 +9,6 @@ There are twelve named must-follow edges across eight work briefs and two held r
 
 Total estimate: 2,018 added production lines, excluding tests, docs and fixtures.
 Contract 298, Store 390, Service 272, CLI 185, Daemon 313, Web 415, Evidence 0 and Proof 145.
-The 153-line increase covers wire and catalogue fields, shared preview and SQLite insert guards,
-composition, CLI output and runtime fallbacks, and cookie/session recovery. Critical path,
-width and dependency edges are unchanged.
 
 The additive Contract leaves the widget sample buildable. Daemon adds the new routes without
 changing the existing active registration or snapshots. Proof owns the sequential cleanup after
@@ -201,10 +184,12 @@ the existing `add --evidence` command. Reject QA for a stale digest. A rerun req
 QA review even if the result is unchanged. The digest pins the stored row; dependency checks use exact referenced
 type/version keys and do not recurse into definitions.
 
-Define the HTTP paths below in the additive contract router. All responses use the common
-envelope. HTTP 400 maps INPUT_INVALID, 404 NOT_FOUND, 401 SESSION_REQUIRED, 409 the other
-domain conflicts, 500 UNAVAILABLE. Server errors use exit 1 in the CLI except invalid input
-or syntax (exit 2); success and help exit 0. Each row also allows UNAVAILABLE.
+Define the HTTP paths below in the additive contract router. Trus success is HTTP 200 with
+`{ok:true,data:<result>}`. Failure is `{ok:false,error:{code,message}}`. HTTP 400 maps
+INPUT_INVALID; 401 SESSION_REQUIRED; 404 NOT_FOUND; 409 PIN_MISMATCH, STATE_CONFLICT,
+EVIDENCE_REQUIRED and DEPENDENCY_UNRELEASED; 500 UNAVAILABLE. Each route also allows
+UNAVAILABLE. Keep the runtime transport and middleware, including its readiness
+behavior. The client compatibility and CLI output details follow below.
 
 | Method and path | Request | Success data | Other faults |
 | --- | --- | --- | --- |
@@ -249,10 +234,11 @@ Contract owns shared manifest changes. Add the schema dependency to api-types, s
 and argon2 0.5, rand 0.9 and base64 0.22 to daemon (hashed credential verification and opaque
 session tokens). Forward api-types' schema feature to schema's new opt-in OpenAPI feature so
 domain request/response fields can derive ToSchema where their types are defined. The default
-CLI feature set must not enable it. No new generator or cryptography implementation. Expose `MemoryContractStore`
-in `crates/schema/src/contract_test_support.rs` and `FakeContractApplication` in
-`crates/api-types/src/contract_test_support.rs`, behind additive `test-support` features.
-Use test-support in daemon and service dev-dependencies only. Keep the shared JSON fixture `ui/test/contract-wire.json` and TypeScript type exports
+CLI feature set must not enable it. No new generator or cryptography implementation. Expose one recording store stub in `crates/schema/src/contract_test_support.rs` and
+`FakeContractApplication` in `crates/api-types/src/contract_test_support.rs`, behind
+additive `test-support` features used only by daemon and service dev-dependencies.
+The store stub records calls and returns test-provided results, including a preset
+ExportDocument. It implements no storage, pin, state, evidence or release logic. Keep the shared JSON fixture `ui/test/contract-wire.json` and TypeScript type exports
 `ui/src/contracts/wire.ts` under Contract. The type-only initial module is checked against this
 contract. At Proof, re-export the equivalent generated OpenAPI types through the same module
 names, keeping Web callers unchanged.
@@ -298,7 +284,7 @@ source content. This is a stored-file encoding contract, independent of model ex
 
 On failure leave stdout empty. In default mode stderr is CODE: message plus newline; with
 --json stderr is the failure envelope plus newline. Invalid input or CLI syntax exits 2,
-other failures exit 1. Help exits 0. Leave the scaffold commands' output contracts intact.
+other failures exit 1. Success and help exit 0. Never print a definition after a pin error. Keep scaffold help/usage formatting and existing scaffold command output.
 
 The trus handlers catch Json and Query extractor errors before default axum rejection and
 emit HTTP 400 INPUT_INVALID in the trus envelope. Runtime middleware can emit a different
@@ -366,10 +352,12 @@ No baseline column is removed. Preview-only synthetic fixture labels are not sto
 ### Web sign-in rules
 
 SessionToken is an opaque base64url string of 32 cryptographically random bytes. Store only
-live sessions and expiry in memory. On successful sign-in return the session cookie
+live sessions and expiry in memory. In POST /trus/session, a valid SignInRequest returns SessionInfo and the cookie
 `trus_session` with HttpOnly, SameSite=Strict, Path=/trus and Max-Age equal to the
 session TTL. Set Secure on HTTPS; permit non-Secure cookies for loopback HTTP only.
-On sign-out set the same attributes and Max-Age=0 and invalidate the token. Any sign-in,
+DELETE /trus/session takes no body. Invalidate the token, send the same cookie attributes
+with Max-Age=0, and return {signed_out:true}. Malformed sign-in input fails INPUT_INVALID.
+Sessions are cleared by process restart. Any sign-in,
 sign-out or session-protected action requires an Origin that exactly matches the request's
 server origin (scheme, host and effective port). Missing or mismatched origins fail 401
 SESSION_REQUIRED. The loopback default uses HTTP; do not trust forwarded host/origin
@@ -386,7 +374,7 @@ Server time and cookie validation remain authoritative. No session-query route i
 
 ## Contract
 
-Strut owns this brief. Plan record paths: `docs/trus-schema/requirements`. Records: REQ-TRS-0001, ADR-TRS-0003, ADR-TRS-0004.
+Strut owns this brief. Plan record paths: `docs/trus-schema/requirements`. Records: REQ-TRS-0001, ADR-TRS-0003.
 
 Owned paths: `crates/schema/src/lib.rs`, `crates/schema/src/contract.rs`, `crates/schema/tests/contract.rs`, `crates/api-types/src/lib.rs`, `crates/api-types/src/contract.rs`, `crates/api-types/tests/contract.rs`, `Cargo.toml`, `Cargo.lock`, `crates/schema/Cargo.toml`, `crates/daemon/Cargo.toml`, `crates/service/Cargo.toml`, `ui/test/contract-wire.json`, `crates/cli/Cargo.toml`, `crates/api-types/Cargo.toml`, `crates/store-sqlite/Cargo.toml`, `boundaries/trus-api-types/trus-api-types.toml`, `boundaries/trus-schema/trus-schema.toml`, `boundaries/trus-cli/trus-cli.toml`, `boundaries/trus-daemon/trus-daemon.toml`, `boundaries/trus-service/trus-service.toml`, `boundaries/trus-store-sqlite/trus-store-sqlite.toml`, `crates/schema/src/contract_test_support.rs`, `crates/api-types/src/contract_test_support.rs`, `ui/src/contracts/wire.ts`.
 
@@ -399,9 +387,9 @@ Delete: no whole paths.
 See **Shared contract** above for the Rust and TypeScript signatures, CLI grammar and HTTP table.
 
 2. Use the Shared contract route and outcome table. Consumes no new boundary artifact; delivers TypeKey, ContractStore, TrusRequest, ErrorCode, ContractApplication, SignInRequest, SessionInfo, EvidenceRequest, CaseReport, QaReview, Clock, evidence_digest, review_token, ui::ContractWire, sha256_hex, validate_key, canonical_definition, digest, ContractStore::export.
-3. Add the Shared contract types, request fixtures, doubles and dependencies. Keep the original widget public seams. Implement a golden digest and request round trip without modifying routes or removing consumers. Specify both DTO shapes, credential and endpoint wire examples. Compile a ContractApplication caller with a fake ContractStore that is specifically not Clone.
+3. Add the Shared contract types, request fixtures, recording store stub, fake application and dependencies. Keep the original widget public seams. Add a golden byte/digest fixture and request round trip, matching Rust/TypeScript wire shapes, credential fields and endpoint examples. Keep route registration and consumers additive.
 4. Base seams: API type consumers at the base are cli/lib.rs, daemon/ops.rs, daemon/routes.rs, daemon/mcp.rs and service/lib.rs; OpenAPI and generated UI types follow the wire. Schema consumers are store-sqlite and service. Update those users through the listed boundary beads. Preserve cron, observability and readiness.
-5. Compile a generic caller that needs Send futures, verify workspace builds, and run boundary lint. Exercise the shared hash, key and encoder helpers across raw byte/newline cases. Give MemoryContractStore the same export method and assert locked/released state checks, mismatched pin refusal and exact persisted export bytes. Compile the API schema feature against the domain ToSchema derives and type-check the initial browser wire module in the existing UI build. Round-trip keyed proposal, list, source/schema bytes, typed store faults including INPUT_INVALID for an empty required case list and EVIDENCE_REQUIRED for skipped required cases, report and QA, sign-in, version summary and group omissions against shared fixtures. Include a golden digest and verify array order and raw source whitespace affect it. Validate key bounds and reserved characters, golden canonical bytes with preserve_order, digest recovery, ordered summary cases, response normalization fixtures, and app Clone without requiring a Clone store. Build UI and both binaries as in the commands. Run `cargo test -p trus-schema -p trus-api-types && just build-cli && just build-daemon && sc-lint lint sc-boundary --root . --config sc-lint.toml && npm --prefix ui run build`.
+5. Use one generic caller check for Send futures. Check workspace builds, boundary lint, the API schema feature with ToSchema derives and the stable browser module's UI build. Verify hash/key/encoder helpers with key bounds, reserved characters, raw byte/newline and preserve_order vectors. Round-trip serialized keyed proposal, list, source/schema, typed fault, report and QA, sign-in, version order and group omission fixtures. The golden digest varies with array order and raw source whitespace and is recoverable from canonical export bytes; exercise response normalization fixtures. Run `cargo test -p trus-schema -p trus-api-types && just build-cli && just build-daemon && sc-lint lint sc-boundary --root . --config sc-lint.toml && npm --prefix ui run build`.
 6. Estimate 298 added production lines; line_budget: 343. Removal estimate 0; removal target 0. Test and fixture lines are counted separately.
 
 ## Store
@@ -422,9 +410,9 @@ pub async fn open(config: &OpenConfig) -> Result<Store, StoreError>;
 ```
 
 2. Use the Shared contract route and outcome table. Consumes ContractStore, evidence_digest, review_token, canonical_definition, digest, ContractStore::export; delivers store_sqlite::Store.
-3. Implement the shared port, including typed faults and persisted schema_match. Enforce state, pins, reviewed tokens, required case evidence, QA binding and reference membership in the same SharedDb release transaction. Reuse the relevant transaction fixture from trus commit e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626, crates/store-sqlite/tests/shareddb_spike.rs. Update membership.toml and tbls descriptions to include both legacy and contract tables; hand them and the test to Proof. Persist canonical_definition bytes and build summaries and common preview from the Shared contract rules. Export checks the type/version, locked or released state and digest, then reads and returns the persisted bytes through ContractStore::export. Before INSERT check the parent and conflicting target for released state, covering REPLACE and upsert; BEFORE UPDATE and DELETE also check released owners. For child UPDATE check both old and new owner. Store historical release sequence in transition history. Keep legacy migration and transition membership metadata.
+3. Implement the shared port with typed faults and persisted schema_match and canonical_definition bytes. Export validates type/version, locked or released state and digest before returning stored bytes unchanged. Use one SharedDb release transaction for state, reviewed tokens, required evidence, QA and exact references. Build summaries and the common preview using release sequence and the rules in Shared contract. Check released parents and conflict targets before INSERT (REPLACE/upsert), and released owners before UPDATE or DELETE, including both old and new owners on child UPDATE. Reuse the transaction fixture from trus e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626, crates/store-sqlite/tests/shareddb_spike.rs. Keep the applied migration. Update membership.toml and tbls descriptions for legacy and contract tables, then hand those files and the membership test to Proof.
 4. Base seams: Existing facade consumers are service and daemon readiness/composition via Stores. A referenced legacy migration can be applied to an existing app database; retain it and test upgrading from it. No CLI links the SQL adapter.
-5. Use temporary SQLite and controlled inputs. Prove proposal replacement and rejection for locked/released keys, list and stored schema_match, stale review token refusal, empty stored required_cases with passing QA only (EVIDENCE_REQUIRED), replacement of a failed report with a passing report and required QA renewal, missing, failed and skipped cases, stale QA, omitted references, mutual references accepted, injected failure rollback and direct SQL guards. In membership.rs copy every actual migration and then plant the next version. Count missing descriptions dynamically across all tables and find the target by name rather than tables[0]. No readiness waits. Use fixed transaction fixtures: stale tokens, evidence replacement clears QA, missing/failed/skipped reports, mutual references and fixed-point omission cascade, empty review, release order 0.10 versus 0.9, and rollback. For released parent and child tables attempt UPDATE, DELETE, INSERT OR REPLACE, upsert and new child INSERT; assert rejection and unchanged digest, report and QA. Run `cargo test -p trus-store-sqlite`.
+5. Use temporary SQLite and controlled fixtures, with no readiness waits. Verify proposal replacement, locked/released refusal, list and schema_match readback, exact persisted export on a correct pin and refusal on wrong pin or wrong state. Test stale tokens, an empty stored required_cases with passing QA, missing/failed/skipped evidence, case replacement requiring renewed QA, and stale QA. Verify fixed-point omission cascade, empty review, mutual references, release order 0.10 versus 0.9 and rollback on injected failure. Attempt UPDATE, DELETE, INSERT OR REPLACE, upsert and new released child INSERT against released parent/child data as applicable; verify guard refusal and unchanged digest, report and QA. In membership.rs copy every actual migration and plant the next version. Count missing descriptions across all tables and find the target by name, not tables[0]. Run `cargo test -p trus-store-sqlite`.
 6. Estimate 390 added production lines; line_budget: 448. Removal estimate 0; removal target 0. Test and fixture lines are counted separately.
 
 ## Service
@@ -454,14 +442,14 @@ impl<S: ContractStore> Contracts<S> {
 ```
 
 2. Use the Shared contract route and outcome table. Consumes ContractStore, TypeKey, ContractApplication, Clock, sha256_hex, validate_key, ContractStore::export; delivers service::Contracts, Contracts::new.
-3. Use the Shared contract request and outcome fields. Validate request shape, schema-pair hashes and evidence structure, reject invalid input before writes, then use Contracts::new’s shared Clock to fill TransitionRequest.at in seconds and pass the actor and request to the store. The daemon uses the same Clock trait instance for session expiry. Retain legacy callable service functions until Proof. Never execute model or tests. Implement the Arc-backed Contracts facade with manual Clone, validate the key grammar and pass only the unchanged ExportDocument from ContractStore::export. Store owns pin, state and persisted-byte validation. Service validates request keys and delegates; it does not canonicalize the parsed record. The schema ContractStore port is the injected seam; Service's production and tests do not require the concrete SQLite implementation.
+3. Implement the Arc-backed Contracts facade with manual Clone and the shared ContractStore port. Validate request shape, key grammar, both model/schema hashes, schema-match outcome and evidence structure before writing. Delegate export with the exact pin; pass the unchanged ExportDocument back without re-encoding. Store validates state and pin. Reject an absent trusted actor and fill TransitionRequest.at in seconds from the Clock shared with the daemon's session expiry. Retain legacy callable functions until Proof. No model or test execution. Use the Contract recording stub rather than the concrete SQLite implementation.
 4. Base seams: The existing service exposes Stores and widget operations to daemon routes, ops and mcp. Keep non-widget store selection and readiness so cron and observability retain composition. Daemon consumes the contract application interface, verified with a fake until Proof.
-5. Use the fixed memory store or a hand-controlled test double to check both input-hash failures, incompatible manifest fields and wrong-pin reporting. Reject empty required_cases and schema-match fail/skip as INPUT_INVALID and assert no store write. Assert no write for other malformed submissions, exactly one transition port call with the injected clock’s timestamp for a valid request, and propagation of store gate faults. Assert a transition without a trusted actor returns SESSION_REQUIRED without calling the port. Keep legacy services compiling. Check the key grammar and test that Service passes the exact pin once and forwards the port result unchanged. A port stub returns deliberately chosen bytes to detect re-encoding. The real SQLite accessor is exercised by Proof, outside this brief. Run `cargo test -p trus-service`.
+5. Use the Contract recording stub and a fixed clock. Verify key grammar, both input-hash failures, incompatible manifest fields and invalid outcome. Fail, skip, an empty required case list and malformed submissions yield INPUT_INVALID before writes. No trusted actor yields SESSION_REQUIRED without a port call. Verify the exact export pin is forwarded once, wrong-pin faults propagate, and the response preserves preset canonical bytes without re-encoding. A valid transition calls the port once with the injected timestamp and preserves its faults. Keep legacy services compiling; Proof exercises the SQLite accessor. Run `cargo test -p trus-service`.
 6. Estimate 272 added production lines; line_budget: 313. Removal estimate 0; removal target 0. Test and fixture lines are counted separately.
 
 ## Cli
 
-Strut owns this brief. Plan record paths: `docs/trus-cli/requirements`. Records: REQ-TRS-0005, ADR-TRS-0004.
+Strut owns this brief. Plan record paths: `docs/trus-cli/requirements`. Records: REQ-TRS-0005.
 
 Owned paths: `crates/cli/src/lib.rs`, `crates/cli/src/main.rs`, `crates/cli/tests/contracts.rs`, `crates/cli/tests/config_failure.rs`, `crates/cli/tests/support/report_only.rs`, `crates/cli/tests/open/sqlite.rs`.
 
@@ -477,14 +465,14 @@ pub async fn execute(operation: Operation) -> (ExitCode, String);
 ```
 
 2. Use the Shared contract route and outcome table. Consumes TrusRequest, ErrorCode, sha256_hex, validate_key, digest; delivers cli::Command.
-3. Implement the Shared contract grammar, HTTP paths and exit codes, including Client::post for /trus/types/drop. Add --evidence submits the exact locked pin and one report or QA payload. Keep existing widget commands and both widget test files unchanged until the atomic cleanup in Proof. Add only the new routes, grammar and regression cases. The new CLI commands do not consume widget operations. Implement stable default stdout, stderr and --json behavior from the Shared contract; use Client::post for /trus/types/drop. Decode legacy INPUT.INVALID and unknown HTTP response errors per contract. Preserve local configuration and transport scaffold codes and recovery text on stderr. Keep widget commands/test fixtures intact until Proof removes their consumers.
+3. Implement the Shared contract grammar, HTTP paths, exits and stdout/stderr/--json behavior. Drop uses Client::post at /trus/types/drop; add --evidence sends the exact locked pin and one report or QA payload. Decode legacy INPUT.INVALID and unknown HTTP response errors as specified. Keep local config/transport scaffold codes and recovery text on stderr. Add only the new routes, grammar and regressions. Keep widget commands and both widget test files unchanged until Proof's atomic cleanup.
 4. Base seams: The entry point is cli/main.rs; CLI tests consume parse/execute and HTTP output. Existing widget CLI/MCP test files are replaced by contract cases. Cron commands and daemon spawning retain their existing paths.
-5. Use injected transport. Assert definitions and reports use the stated files, flags, paths and field names; malformed JSON and incompatible flags exit 2; a PIN_MISMATCH exits 1 without definition bytes. Assert no programmatic release action is exposed through CLI. Test all operations with and without --json, compact Pin output, correct stdout/stderr and exit codes, exact export bytes, digest recovery, POST drop, legacy input error and unknown HTTP response UNAVAILABLE fallback. Verify local config and transport errors retain their scaffold codes and recovery text on stderr. Run `cargo test -p trus-cli`.
+5. Use injected transport to test stated files, flags, HTTP paths and fields, including POST drop. Malformed JSON and incompatible flags exit 2. PIN_MISMATCH exits 1 and prints no definition. The CLI exposes no lock, unlock or release action. Test operations with and without --json, compact Pin stdout, exact export bytes and digest recovery, stderr and exits, preserved local config/transport diagnostics, legacy INPUT.INVALID and unknown HTTP UNAVAILABLE fallback. Run `cargo test -p trus-cli`.
 6. Estimate 185 added production lines; line_budget: 213. Removal estimate 0; removal target 0. Test and fixture lines are counted separately.
 
 ## Daemon
 
-Strut owns this brief. Plan record paths: `docs/trus-service/requirements`. Records: REQ-TRS-0009, ADR-TRS-0004.
+Strut owns this brief. Plan record paths: `docs/trus-service/requirements`. Records: REQ-TRS-0009.
 
 Owned paths: `crates/daemon/src/routes.rs`, `crates/daemon/src/auth.rs`, `crates/daemon/tests/contracts.rs`, `crates/daemon/src/lib.rs`.
 
@@ -509,16 +497,16 @@ pub fn contract_openapi() -> utoipa::openapi::OpenApi;
 ```
 
 2. Use the Shared contract route and outcome table. Consumes TrusRequest, ErrorCode, ContractApplication, SignInRequest, SessionInfo, Clock; delivers daemon::routes::contract_routes, WebSessions::new, daemon::routes::contract_openapi.
-3. Use the shared schema Clock in WebSessions and serve drop as POST /trus/types/drop. Add auth and contract OpenApiRouter in routes.rs and declare `pub mod auth;` in lib.rs. Keep existing widget, readiness, Cron and MCP registrations, ops::describe() and API snapshots unchanged in this bead. Build contract_openapi() from the same route annotations, following the existing ready_openapi() pattern. It must require no opened database, clock, credentials or web session. Expose the additive live router and description independently to tests. Proof merges contract_routes into runtime wiring and contract_openapi() into ops::describe() together and re-blesses API snapshots. Add POST/DELETE session handlers using configured credentials, opaque tokens, origin checks, and the eight-hour TTL from the injected clock. Use the api_types::contract::Clock and Actor re-exports, with WebSessions receiving this shared Clock. Add the stated cookie and origin rules, PHC credential verification and disabled sign-in fallback. Catch extractor errors in each handler and return typed HTTP 400.
+3. Add auth and the contract OpenApiRouter in routes.rs. Declare `pub mod auth;` in lib.rs. Use the api_types::contract Clock and Actor re-exports. Serve drop as POST /trus/types/drop and turn extractor rejections into typed HTTP 400. Implement POST and DELETE session handlers with the configured PHC hash, opaque token, cookie/origin rules, eight-hour injected-clock expiry and disabled sign-in fallback. From the same route annotations, build contract_openapi() like ready_openapi() without a database, clock, credentials or session. Expose the additive router and description separately for tests. Keep widget, readiness, Cron and MCP registration, ops::describe() and API snapshots unchanged until Proof merges routes and metadata and re-blesses API snapshots.
 4. Base seams: HTTP consumers are CLI and UI, including the generated OpenAPI client. MCP and readiness probes consume registration and route behavior, so preserve their non-widget paths and test the sample removal. Never source actor names from request bodies.
-5. Run isolated annotated router tests in daemon/tests/contracts.rs with a fake application and injected clock. Verify session cookie issue and revocation, invalid credentials, exact TTL boundary and rejection of anonymous, expired or foreign-origin lock/unlock/release. Assert route description works without runtime state and contains the same methods as the live additive router. Do not alter the live registration or v0.7.1 snapshots before Proof; existing daemon tests and parity continue using widget paths. Test malformed JSON and query extraction, missing credentials, valid and invalid Origin (including absent), cookie attrs and expiry boundary, sign-out invalidation, and state-free OpenAPI. Proof repeats extraction checks through real middleware. Run `SC_UI_NODE="$(command -v node)" cargo test -p trus-daemon`.
+5. Use the isolated annotated router, fake application and injected clock in daemon/tests/contracts.rs. Verify malformed JSON and query rejection, absent or invalid credentials, correct cookie issue/attributes/revocation, exact expiry and sign-out invalidation. Refuse anonymous, expired, absent-origin and foreign-origin lock, unlock and release. Compare the state-free OpenAPI document's methods with the live additive router. Existing daemon and parity tests keep using the scaffold registrations until Proof, which repeats extraction checks through the runtime middleware. Run `SC_UI_NODE="$(command -v node)" cargo test -p trus-daemon`.
 6. Estimate 313 added production lines; line_budget: 360. Removal estimate 0; removal target 0. Test and fixture lines are counted separately.
 
 ## Web
 
-Lintel owns this brief. Plan record paths: `docs/trus-web/requirements`. Records: REQ-TRS-0009, REQ-TRS-0011, ADR-TRS-0004.
+Lintel owns this brief. Plan record paths: `docs/trus-web/requirements`. Records: REQ-TRS-0009, REQ-TRS-0011.
 
-Owned paths: `ui/src/App.vue`, `ui/src/WidgetForm.vue`, `ui/test/contracts.spec.ts`, `ui/test/WidgetForm.test.ts`, `ui/vitest.config.ts`, `ui/test/contract-layout.spec.ts`, `ui/playwright.config.ts`, `ui/src/contracts/Home.vue`, `ui/src/contracts/Types.vue`, `ui/src/contracts/Type.vue`, `ui/src/contracts/Evidence.vue`, `ui/src/contracts/SignIn.vue`, `ui/src/contracts/GroupReview.vue`, `ui/src/contracts/client.ts`, `ui/src/contracts/state.ts`.
+Owned paths: `ui/src/App.vue`, `ui/src/WidgetForm.vue`, `ui/test/contracts.spec.ts`, `ui/test/WidgetForm.test.ts`, `ui/vitest.config.ts`, `ui/src/contracts/Home.vue`, `ui/src/contracts/Types.vue`, `ui/src/contracts/Type.vue`, `ui/src/contracts/Evidence.vue`, `ui/src/contracts/SignIn.vue`, `ui/src/contracts/GroupReview.vue`, `ui/src/contracts/client.ts`, `ui/src/contracts/state.ts`.
 
 Delete: ui/src/WidgetForm.vue, ui/test/WidgetForm.test.ts
 
@@ -536,9 +524,9 @@ async function signOut(): Promise<void>;
 ```
 
 2. Use the Shared contract route and outcome table. Consumes TrusRequest, ErrorCode, SignInRequest, SessionInfo, ui::ContractWire; delivers ui::ContractApp.
-3. Deliver (1) version, before/after, history links and selection in home.html, (2) catalogue and status in types.html, (3) changes, schema, renderings, sourced samples, evidence and history in type.html, (4) separate repo/language/case views in evidence-report.html, (5) sign-in and authenticated sign-out in sign-in.html and application navigation, (6) list and type transitions and the review response showing selected types and omissions. Each filename refers to docs/prds/report-baseline/. Import TypeSummary, StoredType and GroupReview through the Contract-owned ui/src/contracts/wire.ts. Do not depend on the final generated snapshot during Web work. Show lock ID and evidence digest on the type page. Own a fetch adapter in ui/src/contracts/ for the /trus methods, with same-origin credentials and TrusResponse decoding. The existing src/main.ts mount still mounts App.vue; these routes bypass the runtime UI POST-only operation client. Replace widget UI only in owned Vue/test paths. Replace the stale Vitest include with test/contracts.spec.ts and src/contracts/**/*.test.ts. Render the catalogue, version diffs, type/evidence views, sign-in and group review from the explicit field mapping in the Shared contract. Use the stable wire module and same-origin fetch. Keep only SessionInfo in sessionStorage; clear it on expiry or 401. Render unknown HTTP response errors as UNAVAILABLE; distinguish fetch connection failures. Use the owned Vitest and Playwright configuration for behavior and layout.
+3. Deliver (1) version, before/after, history links and selection in home.html, (2) catalogue and status in types.html, (3) changes, schema, renderings, sourced samples, evidence and history in type.html, (4) separate repo/language/case evidence in evidence-report.html, (5) sign-in and authenticated sign-out on sign-in.html and app navigation, and (6) list/type transitions and review showing selected types and omissions. Use docs/prds/report-baseline/ and the Shared contract column mapping. Import TypeSummary, StoredType and GroupReview through the Contract-owned wire.ts before generated snapshots change. Show lock ID and evidence digest on the type page. The /trus fetch adapter uses same-origin credentials and TrusResponse decoding, separates connection errors from unknown HTTP errors, and leaves src/main.ts mounting App.vue. Keep only SessionInfo in sessionStorage; clear it on expiry or 401. Replace widget UI in owned Vue/test paths. In Vitest replace the stale include with test/contracts.spec.ts and src/contracts/**/*.test.ts.
 4. Base seams: App.vue is mounted by main.ts and currently passes the runtime UI client to WidgetForm. Reuse that client boundary. WidgetForm has only App.vue and its vitest consumer. Smoke, type parity and daemon-backed tests move in Proof.
-5. Build the Web boundary against the stable Contract module while the generated snapshot still contains scaffold types. In Vitest use ui/test/contracts.spec.ts with injected fetch to assert methods, credentials, envelope and session failures, and wire fixtures to check all six deliverables, keyboard state, omitted reasons, signin/signout and 401. In Playwright add contract-layout.spec.ts to testMatch alongside the existing smoke.spec.ts. Start the fixture Vite server on an ephemeral port inside ui/test/contract-layout.spec.ts, await its listen result, and intercept requests with shared wire fixtures. At 1280 and 1600, assert before/after columns do not overlap and keyboard selection and focus work. Use locators and controlled event readiness, no waits. Test injected fetch, 401 clearing the stored SessionInfo after reload, UNAVAILABLE fallback, fixture column mapping, review of mutual references and omission reasons. Use Vitest for state and Playwright viewport and keyboard assertions with fixed requests. Run `npm --prefix ui run build && npm --prefix ui test && npm --prefix ui run test:e2e -- test/contract-layout.spec.ts`. The build runs vue-tsc.
+5. Build with vue-tsc against the stable Contract module while generated snapshots still describe the scaffold. In Vitest use ui/test/contracts.spec.ts with injected fetch and wire fixtures to assert methods, credentials, envelopes, HTTP fallback, sign-in/out, 401 clearing reloaded SessionInfo and connection errors. Exercise all six page deliverables, field-to-column mapping, keyboard selection/focus, mutual references, and omitted reasons. Proof owns the real-daemon viewport overlap assertion. Run `npm --prefix ui run build && npm --prefix ui test`.
 6. Estimate 415 added production lines; line_budget: 477. Removal estimate 165; removal target 140. Test and fixture lines are counted separately.
 
 ## Evidence
@@ -567,13 +555,13 @@ The Python fixture module exposes the equivalent `read_report(text)`, `write_rep
 2. File results are a typed report or QA record, or a parser failure with no output file.
 3. Own the evidence reference format in fixtures/phase-a/FORMAT.md (points to the Shared contract) and sample JSON in fixtures/phase-a/. Implement test-only readers in fixtures/phase-a/test_evidence.py and crates/api-types/tests/phase_a_evidence.rs that round-trip the same checked-in report and QA files. Provide fixtures/phase-a/verify_schema.py for the external Pydantic comparison, runnable with `uv run --with pydantic python fixtures/phase-a/verify_schema.py` against checked-in pairs. Stage the first batch fixtures for pin, status, evidence report and QA review, including verified-pair examples. Explain bootstrap in docs/user/ and the skill: test the checked-in format first, then submit and verify its own contract. Remove private values and source details that cannot be shared before submission. This bead runs against the additive Contract and does not need daemon or store. Document how to point a consumer at the daemon: trus --endpoint tcp:127.0.0.1:4177 export <type> --version <version> --digest <digest>, or GET http://127.0.0.1:4177/trus/export with name/version/digest query parameters. Say how to substitute the actual bound endpoint. Document default features (cron off) as the release deployment scope. Generate a credential with an existing tool, e.g. uv run --with argon2-cffi python -c 'from argon2 import PasswordHasher; from getpass import getpass; print(PasswordHasher().hash(getpass("Approver password: ")))' and store the PHC string in operator configuration, outside Git. Do not ship a credential tool.
 4. No shipped service entry point changes. Proof reads the fixture files and operator workflow.
-5. Run the Rust test module and Python unittest in the brief commands. Each reads then writes the same CaseReport and QaReview fixtures and tests key/digest binding and malformed fields. Both consume four representative first-batch inputs. Run verify_schema.py on the checked-in pairs and require exit 0. Docs and skill explain submission, reproduction and removing private sample values. Run Rust/Python format readers and external schema matching. Check the operator instructions include authority/port, a PHC hash command and default-features deployment scope. Run `cargo test -p trus-api-types --test phase_a_evidence && python3 -m unittest discover -s fixtures/phase-a -p "test_*.py" && uv run --with pydantic python fixtures/phase-a/verify_schema.py`.
+5. Run the Rust and Python readers and writers on the same checked-in CaseReport and QaReview fixtures, including key/digest binding and malformed fields. Both consume the four representative first-batch inputs. Run verify_schema.py on the pairs and require exit 0. Review that docs and the skill explain submission, reproduction, removing private sample values, daemon authority/port, the PHC hash command and default-feature deployment. Run `cargo test -p trus-api-types --test phase_a_evidence && python3 -m unittest discover -s fixtures/phase-a -p "test_*.py" && uv run --with pydantic python fixtures/phase-a/verify_schema.py`.
 6. Estimate 0 production lines (all reader/writer code is test-only), about 100 fixture/test
    lines and 130 documentation lines. Production line_budget: 0.
 
 ## Proof
 
-Lintel owns this brief. Plan record paths: `docs/trus-integration/requirements`. Records: REQ-TRS-0012, ADR-TRS-0004.
+Lintel owns this brief. Plan record paths: `docs/trus-integration/requirements`. Records: REQ-TRS-0012.
 
 Owned paths: `crates/daemon/src/composition.rs`, `crates/daemon/src/lib.rs`, `api/`, `ui/src/api/types.ts`, `ui/test/smoke.spec.ts`, `ui/test/daemon.ts`, `ui/test/parity.mjs`, `config/default.json`, `README.md`, `crates/service/src/layouts/common.rs`, `crates/service/src/layouts/store_map.rs`, `crates/service/src/layouts/sqlite/sqlite.rs`, `crates/schema/membership.toml`, `crates/schema/tests/pairing.rs`, `crates/schema/tests/support/engine_store_contract.rs`, `crates/store-sqlite/tests/membership.rs`, `crates/api-types/src/lib.rs`, `crates/schema/src/lib.rs`, `crates/store-sqlite/src/lib.rs`, `crates/daemon/src/main.rs`, `crates/daemon/src/ops.rs`, `crates/daemon/src/mcp.rs`, `crates/daemon/tests/parity.rs`, `crates/daemon/tests/response_schema.rs`, `crates/daemon/tests/application_storage.rs`, `ui/parity.json`, `boundaries/trus-api-types/trus-api-types.toml`, `schema/widgets/.tbls.yml`, `schema/widgets/sqlite.tbls.json`, `crates/cli/src/lib.rs`, `crates/cli/tests/widget.rs`, `crates/cli/tests/widget_mcp.rs`, `crates/cli/tests/runtime_mcp.rs`, `crates/cli/tests/contracts.rs`, `crates/cli/tests/config_failure.rs`, `crates/cli/tests/support/report_only.rs`, `fixtures/phase-a/export_probe.py`, `ui/src/contracts/wire.ts`, `crates/cli/tests/phase_a.rs`.
 
@@ -642,13 +630,15 @@ the clock and fixed Evidence fixtures, and drive readiness by an explicit signal
 6. Read released evidence and actor/time history for the exported pin. In the same real runtime, send malformed JSON and a missing export query field, and verify trus HTTP 400 INPUT_INVALID without changing state.
 7. Run `npm --prefix ui run test:e2e -- test/smoke.spec.ts` against the real daemon.
    In ui/test/smoke.spec.ts, compare before/after, status catalogue, type reference,
-   evidence/history and group confirmation with the baseline. Run the workspace commands.
+   evidence/history and group confirmation with the baseline. At a 1280-wide viewport, assert
+   that the Home before and after columns do not overlap. Use the real daemon's explicit
+   readiness signal and Playwright locators. Do not add timed waits. Run the workspace commands.
 
 ### Requirement ownership and verification
 
 The owner implements the listed clause. Proof owns the corresponding feature-level test, with one independent outside-repository acceptance gate.
 Where a requirement spans both, each separately stated deliverable has one owner.
-Numbers refer to MUST bullet order. ADR-TRS-0001 supplies the Store transaction decision. ADR-TRS-0003 is owned by Contract and used by Store and Service. ADR-TRS-0004 is owned by Contract and used by CLI, Daemon, Web and Proof.
+Numbers refer to MUST bullet order. ADR-TRS-0001 supplies the Store transaction decision. ADR-TRS-0003 is owned by Contract and used by Store and Service.
 
 | Record and clause | Owning brief | Deliverable and check |
 | --- | --- | --- |
@@ -663,7 +653,7 @@ Numbers refer to MUST bullet order. ADR-TRS-0001 supplies the Store transaction 
 | REQ-TRS-0009 1 | Daemon | Trusted actor from an active web session. Test anonymous, expired and logged-out requests; Proof 2 tests the live router. |
 | REQ-TRS-0009 2 | Web | Review selected locked types, accepted evidence and QA, and show omissions. Test the review response and confirmation in Vitest. |
 | REQ-TRS-0009 3, 4 | Store | Recheck displayed tokens and exact referenced type/version keys in the release transaction. Test stale tokens, mutual references, missing dependencies and group rollback. Proof 5 repeats the feature-level gate. |
-| REQ-TRS-0011 1–3 | Web | Home before/after, catalogue, type reference, evidence/history and signed-in group actions. Check keyboard/state in Vitest and layout in Playwright; Proof 6–7 compares the live pages to the baseline. |
+| REQ-TRS-0011 1–3 | Web | Home before/after, catalogue, type reference, evidence/history and signed-in group actions. Check keyboard and state in Vitest. Proof 6–7 compares the live pages to the baseline and checks Home columns at 1280 pixels. |
 | REQ-TRS-0012 1 | Evidence | One skill, consumer docs, privacy guidance and a pre-release format bootstrap for the four first-batch types. Run the checked-in Python/Rust format and schema-pair fixtures. |
 | REQ-TRS-0012 2, trus-owned proof | Proof | Run the first-batch flow in the real composition with Rust and Python on the same locked export. Proof 1–6 names the commands. |
 | REQ-TRS-0012 2, outside repo | trs-phase-a.acceptance | Owner names the repo. Compare its checked pin bytes, then change a consumer fixture and show its own test fails against the unchanged digest. |
