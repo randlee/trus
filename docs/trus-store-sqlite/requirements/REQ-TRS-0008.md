@@ -1,14 +1,14 @@
-# Requirement: Verify the published pin
+# Requirement: Exact pinned consumer export
 
 **Status:** Proposed
 **Version:** 1.0.0
-**Created:** 2026-12-23
-**Last Updated:** 2026-12-23
-**Owner:** Rand Lee
+**Created:** 2026-12-24
+**Last Updated:** 2026-12-24
+**Owner:** Project owner
 
 ---
 
-## REQ-TRS-0008: Verify the published pin
+## REQ-TRS-0008: Exact pinned consumer export
 
 **Status:** Proposed
 
@@ -16,16 +16,15 @@
 
 **MUST statements:**
 
-- Use the configured project, version and digest for reads; the version and digest must match before results are returned.
-- Use the latest release recorded in the published read-only database to determine stale pins.
+- Read the exact stored type/version for a locked or released export, checking the supplied digest before returning data.
+- Return the stored model, schema, renderings and samples without regeneration.
 
 ### Rationale
 
-Phase A implements the behavior traced to ANC-001, ANC-010, ANC-011, ANC-015.
+Phase A implements ANC-001, ANC-010, ANC-011.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Verify a differing content row fails its existing pin and an incorrect project/version selection fails.
-- [ ] Check the current and older version pins against one published database containing both releases.
+- [ ] Compare the bytes returned to two consumers, then show that a bad digest fails from the outside repository.

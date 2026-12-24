@@ -1,133 +1,201 @@
-# Wave 1 design
+# Wave 1 — type release MVP
 
-Wave 1 proves storage and model behavior before publishing command interfaces. No trus-facing command is added here.
+Single review cycle across one product workflow. Owner-approved scope is in the PRD. Wave branch: `wave/phase-a-1`. Base commit is assigned when the actual wave branch is cut.
 
-## Schema
+Use one trus response shape: success `{ok:true,data:<result>}` and failure
+`{ok:false,error:{code,message}}`. Success maps HTTP 200 and CLI exit 0. Parse/invalid inputs:
+400/2 `INPUT_INVALID`; absent type: 404/1 `NOT_FOUND`; bad pin: 409/1 `PIN_MISMATCH`;
+wrong state or stale review: 409/1 `STATE_CONFLICT`; missing/failed evidence or QA:
+409/1 `EVIDENCE_REQUIRED`; unresolved group reference: 409/1 `DEPENDENCY_UNRELEASED`;
+anonymous/expired: 401/1 `SESSION_REQUIRED`; storage/transport failure: 500/1
+`UNAVAILABLE`. Keep scaffold help/usage formatting. Never return a definition after a pin error.
 
-REQ-TRS-0001, REQ-TRS-0002 and REQ-TRS-0007, ANC-003, ANC-004 and ANC-011. Own `crates/schema/`.
+`Definition` carries model/schema bytes, renderings, samples, optional layout and enum data,
+references and required case IDs. `AddRequest` carries `key`, `definition` and `schema_match`
+with both input hashes. `EvidenceRequest` carries `pin` and either `report` or `qa`.
+Case rows carry `repo, language, suite, case_id, outcome, revision, artifacts`.
+`GroupRequest` carries an action and selected key/digest/review tokens. The actor is assigned from
+the signed-in session. `StoredType` includes `pin, definition, state, evidence, qa, history`.
+List returns summaries with status and release blocker. Drop and evidence return the affected key.
+Export returns the pinned definition with existing encoded byte fields unchanged.
 
-```rust
-pub struct ContractVersion {
-    pub number: u64,
-    pub state: VersionState,
-    pub digest: Option<String>,
-    pub parent: Option<u64>,
-    pub created: String,
-}
-pub enum VersionState { Candidate, Released }
-pub enum TypeKind { Enum, Struct, SetupProperty, CaptureResult }
-pub struct ContractEntry {
-    pub name: String,
-    pub kind: TypeKind,
-    pub model: String,
-    pub layout: Layout,
-    pub enum_text: Option<EnumText>,
-}
-pub struct ContractSample { pub type_name: String, pub name: String, pub valid: bool, pub json: String }
-pub struct RuleSpec {
-    pub id: String,
-    pub applies_to: TypeKind,
-    pub check: String,
-    pub parameters: serde_json::Value,
-    pub exceptions: Vec<RuleException>,
-}
-pub struct Layout { pub size: u32, pub alignment: u32, pub kind: LayoutKind }
-pub enum LayoutKind { Struct { members: Vec<LayoutMember> }, Enum { repr: Scalar, members: Vec<EnumValue> } }
-pub struct LayoutMember { pub name: String, pub offset: u32, pub size: u32, pub member_type: LayoutType }
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum LayoutType {
-    Scalar { name: Scalar },
-    Named { name: String },
-    Array { length: u32, element: Box<LayoutType> },
-}
-pub enum Scalar { I8, I16, I32, I64, U8, U16, U32, U64, F32, F64 }
-pub struct EnumValue { pub name: String, pub value: String }
-pub struct EnumText { pub members: Vec<EnumMemberText>, pub parser_accepts_unlisted: bool }
-pub struct EnumMemberText { pub name: String, pub write: String, pub read: Vec<String> }
-pub struct RuleException { pub type_name: String, pub member: Option<String> }
-pub struct ContractSnapshot {
-    pub version: ContractVersion,
-    pub entries: Vec<ContractEntry>,
-    pub samples: Vec<ContractSample>,
-    pub rules: Vec<RuleSpec>,
-}
-```
+## Contract
 
-Use these owned JSON shapes. Layout is a tagged object. Struct layout has `kind: "struct"`, `size`, `alignment` and ordered `members`. Each member has `name`, `offset`, `size` and `type`. A scalar type is `{"kind":"scalar","name":"u32"}`; named types use `{"kind":"named","name":"point"}`; fixed arrays use `{"kind":"array","length":N,"element":TYPE}`. Scalar names are i8/i16/i32/i64/u8/u16/u32/u64/f32/f64. Enum layout has `kind: "enum"`, size, alignment, its scalar integer `repr` and ordered `members` with names and decimal-string integer `value` so all fixed-width values survive cross-language JSON. Enum text is `{"members":[{"name":NAME,"write":TEXT,"read":[TEXT,...]}],"parser_accepts_unlisted":BOOL}`. A rule exception is `{"type":NAME,"member":NAME_OR_NULL}`. For histogram and outline, C uses a struct layout with one fixed-array member, while the JSON projection remains a top-level array. A model source is UTF-8 Python text defining the exported name `Model`, which is a Pydantic BaseModel subclass or RootModel for top-level enum and array shapes. JSON source and sample text retain their input form. Check the fixed-width, nested, array and enum layouts with pilot-independent fixtures. Duplicate identities within a version are invalid.
+Strut owns this brief. Plan record paths: `docs/trus-schema/requirements`. Records: REQ-TRS-0001.
 
-The schema module also owns the contract store port and the single digest implementation. The port returns typed values and does not open a database. Dynamic calls are object-safe through the returned future type.
+Owned paths: `crates/schema/src/lib.rs`, `crates/schema/src/contract.rs`, `crates/schema/tests/contract.rs`, `crates/api-types/src/lib.rs`, `crates/api-types/src/contract.rs`, `crates/api-types/tests/contract.rs`, `boundaries/`, `Cargo.toml`, `Cargo.lock`, `crates/schema/Cargo.toml`, `crates/daemon/Cargo.toml`, `crates/service/Cargo.toml`, `ui/test/contract-wire.json`, `crates/cli/Cargo.toml`, `crates/api-types/Cargo.toml`, `crates/store-sqlite/Cargo.toml`.
+
+Delete: no whole paths; remove superseded items in the owned source files where stated.
+
+### Designed result
+
+1. Public shape:
 
 ```rust
-pub type StoreFuture<'a, T> =
-    std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, ContractStoreError>> + Send + 'a>>;
-pub enum ContractStoreError {
-    VersionMissing, CandidateMissing, CandidateConflict, PinMismatch, InvalidContent,
-    ReadOnly, Storage, PublishFailed,
+pub struct TypeKey { pub name: String, pub version: String }
+pub struct Pin { pub key: TypeKey, pub digest: String }
+pub enum TypeState { Proposed, Locked, Released }
+pub trait ContractStore: Send + Sync {
+    async fn get(&self, key: &TypeKey) -> Result<StoredType, StoreError>;
+    async fn put_proposal(&self, definition: Definition) -> Result<Pin, StoreError>;
+    async fn drop_proposal(&self, key: &TypeKey) -> Result<(), StoreError>;
+    async fn record_evidence(&self, pin: &Pin, input: EvidenceInput) -> Result<(), StoreError>;
+    async fn transition(&self, request: TransitionRequest, actor: Actor) -> Result<Vec<StoredType>, StoreError>;
 }
-pub trait ContractStorePort: Send + Sync {
-    fn snapshot(&self, version: u64) -> StoreFuture<'_, ContractSnapshot>;
-    fn latest_released(&self) -> StoreFuture<'_, Option<u64>>;
-    fn candidate(&self) -> StoreFuture<'_, Option<ContractVersion>>;
-    fn write_candidate<'a>(&'a self, snapshot: ContractSnapshot, expected_digest: Option<&'a str>) -> StoreFuture<'a, ()>;
-    fn promote<'a>(&'a self, version: u64, reviewed_digest: &'a str) -> StoreFuture<'a, ContractVersion>;
-    fn publish_release<'a>(&'a self, version: u64, digest: &'a str, destination: &'a std::path::Path) -> StoreFuture<'a, ()>;
-    fn drop_candidate(&self, version: u64) -> StoreFuture<'_, ()>;
+pub fn digest(key: &TypeKey, definition: &Definition) -> Digest;
+pub enum TrusRequest { Add(AddRequest), Evidence(EvidenceRequest), Drop(TypeKey), Export(Pin), List, Show(TypeKey), Transition(GroupRequest) }
+pub trait ContractApplication: Clone + Send + Sync + 'static {
+    fn handle(&self, request: TrusRequest, actor: Option<Actor>) -> impl Future<Output = Result<TrusResponse, Fault>> + Send;
 }
-pub fn digest_snapshot(snapshot: &ContractSnapshot) -> Result<String, ContractStoreError>;
 ```
 
-The schema sprint owns the canonical JSON and SHA-256 dependency additions in the workspace manifest and lockfile before the SQLite sprint takes those files. Hash normalized content with an established SHA-256 library, emitting lowercase hex. Frame entry, sample and rule sections in that order. Each section is its ASCII label followed by newline, a big-endian u64 row count, then each row as a big-endian u64 byte length followed by RFC 8785 canonical UTF-8 JSON. Sort entry rows by name, samples by the (type, name) tuple, and rules by id, using UTF-8 ordering. Preserve model/sample text as JSON string values. Version identity and release metadata remain outside the content digest.
+2. Outcomes use the common wire and exit table. Fields consumed: none; outputs: TypeKey, ContractStore, TrusRequest, ErrorCode.
+3. Added public items are listed above. Add contract types, a fixed in-memory store double, and a request/application fake usable by daemon and CLI tests. Own workspace and affected crate manifests up front, and provide the shared UI wire fixture. Retire widget-only public DTOs and operation IDs with their named consumers. Keep Cron and readiness APIs.
+4. Base seams: API type consumers at the base are cli/lib.rs, daemon/ops.rs, daemon/routes.rs, daemon/mcp.rs and service/lib.rs; OpenAPI and generated UI types follow the wire. Schema consumers are store-sqlite and service. Update those users through the listed boundary beads. Preserve cron, observability and readiness.
+5. Deterministic acceptance: Add contract types, a fixed in-memory store double, and a request/application fake usable by daemon and CLI tests. Own workspace and affected crate manifests up front, and provide the shared UI wire fixture. Retire widget-only public DTOs and operation IDs with their named consumers. Keep Cron and readiness APIs. Run `cargo test -p trus-schema -p trus-api-types`.
+6. Estimate 135 added lines. line_budget: 155. Removal estimate 95 lines; removal target 81 lines at about 85%.
 
-## SQLite
+## Store
 
-REQ-TRS-0002 and REQ-TRS-0008, ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-sqlite/`, including `contract-migrations/`, and inherit root Cargo.toml/Cargo.lock after schema. The adapter implements `schema::ContractStorePort`, reusing `schema::digest_snapshot`. The scaffold's `schema::StoreError` remains for its existing callers.
+Trestle owns this brief. Plan record paths: `docs/trus-store-sqlite/requirements`. Records: REQ-TRS-0002, REQ-TRS-0008, ADR-TRS-0001.
+
+Owned paths: `crates/store-sqlite/src/lib.rs`, `crates/store-sqlite/src/contract.rs`, `crates/store-sqlite/migrations/0002_contracts.sql`, `crates/store-sqlite/tests/contract.rs`.
+
+Delete: no whole paths; remove superseded items in the owned source files where stated.
+
+### Designed result
+
+1. Public shape:
 
 ```rust
-pub struct ContractStore { /* private reader or owner writer */ }
-impl ContractStore {
-    pub async fn open_read_only(path: &std::path::Path) -> Result<Self, ContractStoreError>;
-    pub async fn open_read_write(path: &std::path::Path) -> Result<Self, ContractStoreError>;
-    pub async fn publish_release(&self, version: u64, digest: &str, destination: &std::path::Path)
-        -> Result<(), ContractStoreError>;
+impl ContractStore for Store { /* Contract bead signatures */ }
+pub async fn open(config: &OpenConfig) -> Result<Store, StoreError>;
+```
+
+2. Outcomes use the common wire and exit table. Fields consumed: ContractStore; outputs: store_sqlite::Store.
+3. Added public items are listed above. Replace widget functions with the type store. Keep existing applied migration history so an existing scaffold database opens. Use the SharedDb transaction fixture from trus e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626, crates/store-sqlite/tests/shareddb_spike.rs. Prove guards with direct SQL and rollback with a controlled failure.
+4. Base seams: Existing facade consumers are service and daemon readiness/composition via Stores. A referenced legacy migration can be applied to an existing app database; retain it and test upgrading from it. No CLI links the SQL adapter.
+5. Deterministic acceptance: Replace widget functions with the type store. Keep existing applied migration history so an existing scaffold database opens. Use the SharedDb transaction fixture from trus e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626, crates/store-sqlite/tests/shareddb_spike.rs. Prove guards with direct SQL and rollback with a controlled failure. Run `cargo test -p trus-store-sqlite`.
+6. Estimate 290 added lines. line_budget: 334. Removal estimate 65 lines; removal target 55 lines at about 85%.
+
+## Service
+
+Trestle owns this brief. Plan record paths: `docs/trus-service/requirements`. Records: REQ-TRS-0004, REQ-TRS-0009.
+
+Owned paths: `crates/service/src/lib.rs`, `crates/service/src/contracts.rs`, `crates/service/tests/contracts.rs`.
+
+Delete: no whole paths; remove superseded items in the owned source files where stated.
+
+### Designed result
+
+1. Public shape:
+
+```rust
+pub struct Contracts<S> { /* injected contract store */ }
+impl<S: ContractStore> ContractApplication for Contracts<S> { /* shared handle signature */ }
+impl<S: ContractStore> Contracts<S> {
+    pub async fn submit(&self, input: AddRequest) -> Result<Pin, Fault>;
+    pub async fn evidence(&self, input: EvidenceRequest) -> Result<(), Fault>;
+    pub async fn drop(&self, key: TypeKey) -> Result<(), Fault>;
+    pub async fn export(&self, pin: Pin) -> Result<Definition, Fault>;
+    pub async fn transition(&self, req: GroupRequest, actor: Actor) -> Result<Vec<StoredType>, Fault>;
 }
 ```
 
-Consumers use an existing SQLx SQLite connection configured read-only with creation disabled, outside SharedDb's writer startup. This path runs no migrations, creates no directories, and performs no journal-mode switch. It refuses missing files, and mutation methods return `ReadOnly`. The separate owner working database uses SharedDb with its normal writer and the contract migrations; it never runs the scaffold widget migration. The store sprint implements `publish_release` behind the owner adapter. After a release transaction commits, copy a consistent SQLite snapshot to a temporary file beside the configured destination. The snapshot includes released history only. Strip any candidate rows in the temporary copy and verify its head and content digest against the requested release. Switch the temporary database to DELETE journal mode, close it and atomically rename the file over the destination. Never write to the configured destination in place. Recheck the working database's released head under the same writer serialization used for promotion before replacement, so an older publisher cannot replace a newer release. A missing or mismatched released head fails without replacing the file. A failed write or rename leaves the previous publication intact and returns `PublishFailed`; release state is untouched and the identical version/digest can be published again if it is still the head. Readers receive one immutable file with no WAL or SHM sidecars. The read-only adapter cannot publish. Prove published reads from a file on a read-only path, no creation on a missing path, no mutation or sidecars, owner edits/rollback in the working database, and failed publication followed by retry. Drive publish failure with a fixed failing destination or injected filesystem error.
+2. Outcomes use the common wire and exit table. Fields consumed: ContractStore, TypeKey; outputs: service::Contracts.
+3. Added public items are listed above. Replace widget-only service facade members, retain readiness and store selection for daemon. Stub only the lower port in tests. Check both input hashes, case/QA binding and group reference readiness. Store rechecks state and reviewed revisions inside its transaction.
+4. Base seams: The existing service exposes Stores and widget operations to daemon routes, ops and mcp. Keep non-widget store selection and readiness so cron and observability retain composition. Daemon consumes the contract application interface, verified with a fake until Proof.
+5. Deterministic acceptance: Replace widget-only service facade members, retain readiness and store selection for daemon. Stub only the lower port in tests. Check both input hashes, case/QA binding and group reference readiness. Store rechecks state and reviewed revisions inside its transaction. Run `cargo test -p trus-service`.
+6. Estimate 245 added lines. line_budget: 282. Removal estimate 45 lines; removal target 38 lines at about 85%.
 
-Use keys scoped by version and enforce at most one active candidate. `candidate()` locates it for add, drop and candidate inspection. A new candidate has the next version following the current released head, or version 1 for an empty project; check that selection inside the store transaction. Replacing a candidate requires the caller's expected content digest, recomputed within the write transaction. Reject stale edits without changing rows. Promotion recomputes the explicitly reviewed digest before recording released state. Keep sample/rule decisions outside storage.
+## Cli
 
-Start by cherry-picking adaptable tests from trus commit `e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626`, `crates/store-sqlite/tests/shareddb_spike.rs`. Keep transaction and rollback assertions, move setup to production migrations, and use version-scoped reads and the shared digest. The older separate candidate table from `1325159` is evidence only.
+Strut owns this brief. Plan record paths: `docs/trus-cli/requirements`. Records: REQ-TRS-0005, REQ-TRS-0008.
 
-## Python model
+Owned paths: `crates/cli/src/lib.rs`, `crates/cli/src/main.rs`, `crates/cli/tests/contracts.rs`, `crates/cli/tests/widget.rs`, `crates/cli/tests/widget_mcp.rs`.
 
-REQ-TRS-0003 and REQ-TRS-0007, ADR-TRS-0002, ANC-003, ANC-004, ANC-005 and ANC-015. Lintel owns `python/trus/model/`, its fixtures, and `python/pyproject.toml` with the single runtime pin list: Python 3.11.16 for verification, Pydantic 2.14.4, pydantic-core 2.50.5, rfc8785 0.1.4, annotated-types 0.8.0, typing-extensions 4.16.0 and typing-inspection 0.4.5. Wave 1 ships a pure-Python model wheel including `python/trus/model/__main__.py`. Wave 2 may change packaging backend to include the Rust binding; retain the one dependency definition.
+Delete: crates/cli/tests/widget.rs, crates/cli/tests/widget_mcp.rs.
 
-`trs-phase-a.43` proposes the following model contract: take a snapshot-scoped map of entry name to verified source. Evaluate a named entry once per operation. Let its explicit references resolve through that map, with missing entries and cycles returning a model-load error. No imports from a different snapshot. For every named C layout, resolve its declared size and alignment against the referenced entry and reject inconsistent embedded size or alignment. No copy of a child's model is authored in the parent. The functions and launcher stay gated on this decision and the batch decision `trs-phase-a.18`.
+### Designed result
 
-```python
-def model_schema(type_name: str, sources: dict[str, str]) -> ModelResult: ...
-def write_model(type_name: str, sources: dict[str, str], original_json: bytes) -> ModelResult: ...
-def check_model(type_name: str, sources: dict[str, str], original_json: bytes, consumer_json: bytes) -> ModelResult: ...
-def accepts_sample(type_name: str, sources: dict[str, str], sample_json: bytes) -> ModelResult: ...
+1. Public shape:
+
+```rust
+pub fn parse(args: &[String]) -> Result<Command, ParseError>;
+pub async fn execute(operation: Operation) -> (ExitCode, String);
 ```
 
-The private `python -I -m trus.model` request contains `op`, `type_name`, `sources`, and raw JSON text fields named `original_json`, `consumer_json` or `sample_json` as required by those signatures. The operations are `schema`, `write`, `check` and `accepts`. The response is one JSON object with `ok`, `value` and `error`: on success value is schema JSON, encoded output JSON text, null for a matched check, or a boolean; error is null. On failure value is null and error has stable `code` and diagnostic `message`. Model load failures, invalid input/output, wire mismatches and RFC 8785 limits are typed separately. A sample rejected by an otherwise valid model yields false. The CLI transport additionally distinguishes interpreter absent and installed module absent. This is a private protocol; public stdin for single-value check remains raw consumer JSON.
+2. Outcomes use the common wire and exit table. Fields consumed: TrusRequest, ErrorCode; outputs: cli::Command.
+3. Added public items are listed above. Replace widget subcommands with add/drop/export and keep CLI-to-daemon JSON envelopes and CLI-only daemon subprocess behavior. Preserve cron, conditional MCP launcher and diagnostics. Fake HTTP proves pinned credentials/fields, exact payload and no approval subcommands.
+4. Base seams: The entry point is cli/main.rs; CLI tests consume parse/execute and HTTP output. Existing widget CLI/MCP test files are replaced by contract cases. Cron commands and daemon spawning retain their existing paths.
+5. Deterministic acceptance: Replace widget subcommands with add/drop/export and keep CLI-to-daemon JSON envelopes and CLI-only daemon subprocess behavior. Preserve cron, conditional MCP launcher and diagnostics. Fake HTTP proves pinned credentials/fields, exact payload and no approval subcommands. Run `cargo test -p trus-cli`.
+6. Estimate 125 added lines. line_budget: 144. Removal estimate 290 lines; removal target 246 lines at about 85%.
 
-Only run released model source after pin verification in the application; owner authoring uses the trusted workspace. Compare canonical raw consumer JSON with canonical model serialization of the original input. Reject duplicate object keys before comparison and use the same RFC 8785 implementation limit for encoding errors.
+## Daemon
 
-Cherry-pick adaptable comparison and fixed-case fixtures from trus commit `e29421332c8a7c2526504b6ed469e7f8e41b871f`, `prototypes/cli-python/trus_fixture/__init__.py` and `prototypes/cli-python/check_parity.py`. Move the synthetic model into test fixtures and leave the scratch request envelope behind. Run Wave 1 tests with a freshly built model wheel in the pinned interpreter; Wave 2 CLI tests install the same artifact before the compiled wheel exists.
+Lintel owns this brief. Plan record paths: `docs/trus-service/requirements`. Records: REQ-TRS-0009.
 
-From the repository root, test the installed Wave 1 model wheel:
+Owned paths: `crates/daemon/src/routes.rs`, `crates/daemon/src/ops.rs`, `crates/daemon/src/mcp.rs`, `crates/daemon/src/auth.rs`, `crates/daemon/tests/contracts.rs`.
 
-```sh
-model_tmp="$(mktemp -d)" && \
-uv build --wheel --out-dir "$model_tmp/dist" python && \
-uv venv --python 3.11.16 "$model_tmp/venv" && \
-uv pip install --python "$model_tmp/venv/bin/python" "$model_tmp"/dist/trus-*.whl && \
-"$model_tmp/venv/bin/python" -m unittest discover -s python/tests/model && \
-just lint
+Delete: no whole paths; remove superseded items in the owned source files where stated.
+
+### Designed result
+
+1. Public shape:
+
+```rust
+pub fn contract_routes<A: ContractApplication>(contracts: A, web: WebSessions) -> axum::Router;
+pub fn actor_from_session(headers: &HeaderMap, web: &WebSessions) -> Result<Actor, Fault>;
 ```
 
-## First stack layer
+2. Outcomes use the common wire and exit table. Fields consumed: TrusRequest, ErrorCode; outputs: daemon::routes::contract_routes.
+3. Added public items are listed above. Register replaceable HTTP routes. Existing readiness and cron stay registered. Remove widget-only HTTP/MCP registrations without adding new MCP operations. Reject unauthenticated/expired requests on each group route; the CLI-facing routes never perform group changes. Test with a fake application and explicit fixed sessions.
+4. Base seams: HTTP consumers are CLI and UI, including the generated OpenAPI client. MCP and readiness probes consume registration and route behavior, so preserve their non-widget paths and test the sample removal. Never source actor names from request bodies.
+5. Deterministic acceptance: Register replaceable HTTP routes. Existing readiness and cron stay registered. Remove widget-only HTTP/MCP registrations without adding new MCP operations. Reject unauthenticated/expired requests on each group route; the CLI-facing routes never perform group changes. Test with a fake application and explicit fixed sessions. Run `cargo test -p trus-daemon`.
+6. Estimate 220 added lines. line_budget: 253. Removal estimate 85 lines; removal target 72 lines at about 85%.
 
-Wave 1 starts from the actual integration cut, recorded as the full commit SHA. The stack number is initially 0 (unminted). Trus-lead closes the first wave PR bead once that single PR is open and mergeable, records the single-PR exception, and links both PRs when Wave 2 opens. Wave 0 is already on the integration branch.
+## Web
+
+Lintel owns this brief. Plan record paths: `docs/trus-web/requirements`. Records: REQ-TRS-0011.
+
+Owned paths: `ui/src/App.vue`, `ui/src/contracts/`, `ui/src/WidgetForm.vue`, `ui/test/contracts.spec.ts`, `ui/test/WidgetForm.test.ts`.
+
+Delete: ui/src/WidgetForm.vue, ui/test/WidgetForm.test.ts.
+
+### Designed result
+
+1. Public shape:
+
+```typescript
+type Pin = { key: { name: string; version: string }; digest: string };
+type GroupRequest = { action: "lock" | "unlock" | "release"; selection: ReviewedType[] };
+async function transition(request: GroupRequest): Promise<StoredType[]>;
+```
+
+2. Outcomes use the common wire and exit table. Fields consumed: TrusRequest, ErrorCode; outputs: ui::ContractApp.
+3. Added public items are listed above. Replace WidgetForm in App.vue. Render the five approved views off the agreed wire fixture; preserve sc-runtime mounting. Keep transition confirmation and case evidence drill-down. Test keyboard, statuses, stored diff and missing evidence without timed assertions.
+4. Base seams: App.vue is mounted by main.ts and currently passes the runtime UI client to WidgetForm. Reuse that client boundary. WidgetForm has only App.vue and its vitest consumer. Smoke, type parity and daemon-backed tests move in Proof.
+5. Deterministic acceptance: Replace WidgetForm in App.vue. Render the five approved views off the agreed wire fixture; preserve sc-runtime mounting. Keep transition confirmation and case evidence drill-down. Test keyboard, statuses, stored diff and missing evidence without timed assertions. Run `npm --prefix ui run test`.
+6. Estimate 310 added lines. line_budget: 356. Removal estimate 165 lines; removal target 140 lines at about 85%.
+
+## Proof
+
+Lintel owns this brief. Plan record paths: `docs/trus-integration/requirements`. Records: REQ-TRS-0012, REQ-TRS-0004, REQ-TRS-0009, REQ-TRS-0011.
+
+Owned paths: `crates/daemon/src/composition.rs`, `crates/daemon/src/lib.rs`, `crates/daemon/tests/phase_a.rs`, `api/`, `ui/src/api/types.ts`, `ui/test/smoke.spec.ts`, `ui/test/daemon.ts`, `ui/test/parity.mjs`, `schema/widgets/`, `config/default.json`, `README.md`, `docs/user/`, `fixtures/phase-a/`, `.agents/skills/trus-contracts/`.
+
+Delete: schema/widgets/.tbls.yml, schema/widgets/sqlite.tbls.json.
+
+### Designed result
+
+1. Public shape:
+
+```rust
+pub async fn start(/* existing runtime inputs */) -> Result<(), sc_runtime::RuntimeError>;
+```
+
+2. Outcomes use the common wire and exit table. Fields consumed: store_sqlite::Store, service::Contracts, cli::Command, daemon::routes::contract_routes, ui::ContractApp; outputs: phase_a::workflow.
+3. Added public items are listed above. Wire the real store, service, HTTP and UI in the existing composition root. Replace sample-based smoke steps and regenerate OpenAPI and TypeScript. Retire the widget schema exports and matching config only after verifying no consumer remains. Keep old migration compatibility. Own the sole integrated propose/lock/unlock/evidence/release/export acceptance, docs and one skill. The outside repo named in .3 gates phase acceptance only.
+4. Base seams: Existing composition serves the executable daemon, CLI and embedded UI. Integration owns schema snapshots, the one E2E acceptance and docs. Keep cron, readiness and observability smoke coverage. Tests drive group outcomes from fixed locked candidates and injected evidence, with no waits or timing assertions.
+5. Deterministic acceptance: Wire the real store, service, HTTP and UI in the existing composition root. Replace sample-based smoke steps and regenerate OpenAPI and TypeScript. Retire the widget schema exports and matching config only after verifying no consumer remains. Keep old migration compatibility. Own the sole integrated propose/lock/unlock/evidence/release/export acceptance, docs and one skill. The outside repo named in .3 gates phase acceptance only. Run `just lint && SC_UI_NODE="$(command -v node)" just test && just build-cli && just build-daemon && just api-check && just schema-check`.
+6. Estimate 110 added lines. line_budget: 126. Removal estimate 125 lines; removal target 106 lines at about 85%.

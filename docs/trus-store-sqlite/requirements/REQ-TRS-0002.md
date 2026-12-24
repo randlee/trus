@@ -1,14 +1,14 @@
-# Requirement: Versioned project database
+# Requirement: Type state and released immutability
 
 **Status:** Proposed
 **Version:** 1.0.0
-**Created:** 2026-12-23
-**Last Updated:** 2026-12-23
-**Owner:** Rand Lee
+**Created:** 2026-12-24
+**Last Updated:** 2026-12-24
+**Owner:** Project owner
 
 ---
 
-## REQ-TRS-0002: Versioned project database
+## REQ-TRS-0002: Type state and released immutability
 
 **Status:** Proposed
 
@@ -16,19 +16,17 @@
 
 **MUST statements:**
 
-- Use one SQLite database per project with version, entry, sample and rule tables.
-- Store candidate or released state, parent, creation value and digest with each version.
-- Only allow supported candidate writes while the version is a candidate.
-- Record release state and the digest over entries, samples and rules atomically.
+- Use SQLite with one row per type and version label and proposed, locked and released states.
+- Allow edits or drop only while proposed and allow unlock only before release.
+- Record each group state transition, authenticated name and time atomically.
+- Guard released definitions, evidence and reviews against changes and duplicate release.
 
 ### Rationale
 
-Phase A implements the behavior traced to ANC-001, ANC-011.
+Phase A implements ANC-001, ANC-011.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Inspect one migrated project file for the version, entry, sample and rule tables and version metadata.
-- [ ] Induce failures within candidate and promotion transactions and observe rollback.
-- [ ] Verify an earlier release stays unchanged across candidate operations and promotion records state and digest atomically.
+- [ ] Use plain SQL to attempt edits to released data, including child rows. Inject a group transition failure and verify rollback.

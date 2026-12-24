@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="report.css"><title>trus: types</title></head><body><main>
+<div class="head"><span class="brand">trus</span><span class="dim">project: example</span><nav class="nav"><a href="home.html">Home</a> · <a href="home.html#rules">Rules</a> · <a href="home.html#versions">Versions</a> · <a href="home.html#style-guide">Style guide</a></nav></div>
+<div class="card"><h3>All types</h3>
+<div class="controls">
+<label>Find a type<input id="query" type="search" placeholder="Type name"></label>
+<label>Status<select id="state"><option value="">All statuses</option><option>Proposed</option><option>Locked</option><option>Ready to release</option><option>Released</option></select></label>
+<label>Kind<select id="kind"><option value="">All kinds</option><option value="struct">Struct</option><option value="array">Array</option></select></label>
+<label>Version<select id="version"><option value="">All versions</option><option value="0.2">0.2</option><option value="0.1">0.1</option></select></label>
+<label>Sort<select id="sort"><option value="name">Name</option><option value="status">Status</option></select></label>
+</div>
+<div id="actions"></div>
+<div class="scroll"><table><thead><tr><th scope="col" style="width:6%"><input id="select-page" type="checkbox" aria-label="Select visible types"></th><th scope="col" style="width:21%">Type</th><th scope="col" style="width:9%">Kind</th><th scope="col" style="width:16%">Status</th><th scope="col" style="width:10%">Released</th><th scope="col" style="width:10%">In progress</th><th scope="col" style="width:12%">Passing tests</th><th scope="col" style="width:16%">Last change</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="foot"><span id="range" role="status"></span></div>
+</div></main><script src="cron-data.js"></script><script src="review.js"></script><script>TrusReview.summary();</script></body></html>

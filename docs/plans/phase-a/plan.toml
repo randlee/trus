@@ -8,94 +8,72 @@ reduce = []
 
 [review_modes]
 wave1 = "normal"
-wave2 = "normal"
-wave3 = "normal"
-wave4 = "conservative"
-wave5 = "conservative"
 
 [core_cut]
-waves = [1, 2]
+waves = [1]
 scaffold_commit = "9d89a693e7caea2cdd485b23893ad4818da0285f"
 
-[roadmap]
-wave0 = "Verified sc-runtime scaffold"
-wave1 = "Contract schema, SQLite and model execution"
-wave2 = "Core operations, CLI, wheel and synthetic pilot"
-wave3 = "Naming and two-language proof handoff"
-wave4 = "Fuzz, diff and baseline report"
-wave5 = "Acceptance and final review of the ten-type release"
-
-[tracks.schema]
+[tracks.contract]
 wave = 1
 module = "trus-schema"
 records_dir = "docs/trus-schema/requirements"
-paths = ["crates/schema/", "Cargo.toml", "Cargo.lock"]
-records = ["REQ-TRS-0001", "REQ-TRS-0002", "REQ-TRS-0007"]
-delivers = ["schema::ContractVersion", "schema::ContractEntry", "schema::ContractSample", "schema::RuleSpec", "schema::ContractSnapshot", "schema::ContractStorePort", "schema::ContractStoreError", "schema::ContractStorePort::publish_release", "schema::digest_snapshot"]
+paths = ["crates/schema/src/lib.rs", "crates/schema/src/contract.rs", "crates/schema/tests/contract.rs", "crates/api-types/src/lib.rs", "crates/api-types/src/contract.rs", "crates/api-types/tests/contract.rs", "boundaries/", "Cargo.toml", "Cargo.lock", "crates/schema/Cargo.toml", "crates/daemon/Cargo.toml", "crates/service/Cargo.toml", "ui/test/contract-wire.json", "crates/cli/Cargo.toml", "crates/api-types/Cargo.toml", "crates/store-sqlite/Cargo.toml"]
+records = ["REQ-TRS-0001"]
+consumes = []
+delivers = ["TypeKey", "ContractStore", "TrusRequest", "ErrorCode", "ContractApplication"]
 
 [tracks.store]
 wave = 1
 module = "trus-store-sqlite"
-records_dir = "docs/trus-store-sqlite/adr"
-paths = ["crates/store-sqlite/", "Cargo.toml", "Cargo.lock"]
-records = ["REQ-TRS-0002", "ADR-TRS-0001", "REQ-TRS-0008"]
-consumes = ["schema::ContractSnapshot", "schema::ContractStorePort", "schema::digest_snapshot"]
-delivers = ["store_sqlite::ContractStore", "store_sqlite::open_read_only", "store_sqlite::open_read_write", "store_sqlite::publish_release"]
-
-[tracks.model]
-wave = 1
-module = "trus-model"
-records_dir = "docs/trus-model/requirements"
-paths = ["python/trus/model/", "python/tests/model/", "python/pyproject.toml", "python/trus/__init__.py"]
-records = ["REQ-TRS-0003", "ADR-TRS-0002", "REQ-TRS-0007"]
-delivers = ["model_schema", "write_model", "check_model", "accepts_sample", "python/trus/model/__main__.py", "trus-model-only wheel"]
+records_dir = "docs/trus-store-sqlite/requirements"
+paths = ["crates/store-sqlite/src/lib.rs", "crates/store-sqlite/src/contract.rs", "crates/store-sqlite/migrations/0002_contracts.sql", "crates/store-sqlite/tests/contract.rs"]
+records = ["REQ-TRS-0002", "REQ-TRS-0008", "ADR-TRS-0001"]
+consumes = ["ContractStore"]
+delivers = ["store_sqlite::Store"]
 
 [tracks.service]
-wave = 2
+wave = 1
 module = "trus-service"
 records_dir = "docs/trus-service/requirements"
-paths = ["crates/service/", "Cargo.toml", "Cargo.lock"]
-records = ["REQ-TRS-0003", "REQ-TRS-0004", "REQ-TRS-0005", "ADR-TRS-0001", "ADR-TRS-0002", "REQ-TRS-0007", "REQ-TRS-0008", "REQ-TRS-0009", "REQ-TRS-0010"]
-consumes = ["schema::ContractSnapshot", "schema::ContractStorePort", "schema::digest_snapshot", "schema::ContractStorePort::publish_release", "model::check_model"]
-delivers = ["service::run_core", "service::CoreOperation", "service::ProjectSession"]
-
-[tracks.pilot]
-wave = 2
-module = "trus-pilot"
-kind = "data"
-records_dir = "docs/trus-pilot/requirements"
-paths = ["fixtures/pilot/"]
-records = ["REQ-TRS-0001", "REQ-TRS-0006", "REQ-TRS-0007"]
-consumes = ["schema::ContractEntry", "trus add", "trus check", "trus-*.whl"]
-delivers = ["fixtures/pilot/verify.py", "fixtures/pilot/manifest.json"]
+paths = ["crates/service/src/lib.rs", "crates/service/src/contracts.rs", "crates/service/tests/contracts.rs"]
+records = ["REQ-TRS-0004", "REQ-TRS-0009"]
+consumes = ["ContractStore", "TypeKey", "ContractApplication"]
+delivers = ["service::Contracts"]
 
 [tracks.cli]
-wave = 2
+wave = 1
 module = "trus-cli"
-records_dir = "docs/requirements"
-paths = ["crates/cli/", "Cargo.toml", "Cargo.lock", "scripts/consumer_checks.py"]
-records = ["REQ-TRS-0003", "REQ-TRS-0005", "ADR-TRS-0002", "REQ-TRS-0010"]
-consumes = ["service::run_core", "service::CoreOperation", "store_sqlite::ContractStore", "python/trus/model/__main__.py", "trus-model-only wheel"]
-delivers = ["trus add", "trus show", "trus export", "trus check", "trus rules", "trus release", "trus drop"]
+records_dir = "docs/trus-cli/requirements"
+paths = ["crates/cli/src/lib.rs", "crates/cli/src/main.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/widget.rs", "crates/cli/tests/widget_mcp.rs"]
+records = ["REQ-TRS-0005", "REQ-TRS-0008"]
+consumes = ["TrusRequest", "ErrorCode"]
+delivers = ["cli::Command"]
 
-[tracks.wheel]
-wave = 2
-module = "trus-wheel"
-records_dir = "docs/requirements"
-paths = ["crates/wheel/", "python/trus/__init__.py", "python/pyproject.toml", "python/tests/wheel/", "Cargo.toml", "Cargo.lock", "Justfile", "boundaries/trus-service/trus-service.toml"]
-records = ["REQ-TRS-0003", "REQ-TRS-0005", "ADR-TRS-0002", "REQ-TRS-0010"]
-consumes = ["service::run_core", "model::check_model", "store_sqlite::ContractStore", "trus check"]
-delivers = ["trus-*.whl", "trus.run_core", "python/tests/wheel/check_parity.py"]
+[tracks.daemon]
+wave = 1
+module = "trus-daemon"
+records_dir = "docs/trus-service/requirements"
+paths = ["crates/daemon/src/routes.rs", "crates/daemon/src/ops.rs", "crates/daemon/src/mcp.rs", "crates/daemon/src/auth.rs", "crates/daemon/tests/contracts.rs"]
+records = ["REQ-TRS-0009"]
+consumes = ["TrusRequest", "ErrorCode", "ContractApplication"]
+delivers = ["daemon::routes::contract_routes"]
 
-[shared_files]
-wave1 = "Strut owns Cargo.toml/Cargo.lock for the schema port and digest, then Trestle owns them for the store adapter."
-wave2 = "Cargo.toml and Cargo.lock have one owner at a time in dependency order: service, CLI, wheel, then cleanup. Wheel and cleanup may also edit Justfile in that order. Pilot reads shared files after wheel."
+[tracks.web]
+wave = 1
+module = "trus-web"
+records_dir = "docs/trus-web/requirements"
+kind = "web"
+paths = ["ui/src/App.vue", "ui/src/contracts/", "ui/src/WidgetForm.vue", "ui/test/contracts.spec.ts", "ui/test/WidgetForm.test.ts"]
+records = ["REQ-TRS-0011"]
+consumes = ["TrusRequest", "ErrorCode"]
+delivers = ["ui::ContractApp"]
 
-[tracks.cleanup]
-wave = 2
-module = "trus-scaffold"
+[tracks.proof]
+wave = 1
+module = "trus-integration"
+records_dir = "docs/trus-integration/requirements"
 kind = "integration"
-records_dir = "docs/requirements"
-paths = ["crates/api-types/", "crates/daemon/", "crates/cli/", "crates/schema/", "crates/service/", "crates/store-sqlite/", "ui/", "api/", "schema/", "config/default.json", "README.md", "boundaries/trus-api-types/trus-api-types.toml", "boundaries/trus-schema/trus-schema.toml", "boundaries/trus-store-sqlite/trus-store-sqlite.toml", "boundaries/trus-service/trus-service.toml", "boundaries/trus-cli/trus-cli.toml", "boundaries/trus-daemon/trus-daemon.toml", "Cargo.toml", "Cargo.lock", "Justfile"]
-records = ["REQ-TRS-0002", "REQ-TRS-0005", "REQ-TRS-0010"]
-consumes = ["trus-*.whl", "trus check", "fixtures/pilot/verify.py"]
+paths = ["crates/daemon/src/composition.rs", "crates/daemon/src/lib.rs", "crates/daemon/tests/phase_a.rs", "api/", "ui/src/api/types.ts", "ui/test/smoke.spec.ts", "ui/test/daemon.ts", "ui/test/parity.mjs", "schema/widgets/", "config/default.json", "README.md", "docs/user/", "fixtures/phase-a/", ".agents/skills/trus-contracts/"]
+records = ["REQ-TRS-0012", "REQ-TRS-0004", "REQ-TRS-0009", "REQ-TRS-0011"]
+consumes = ["store_sqlite::Store", "service::Contracts", "cli::Command", "daemon::routes::contract_routes", "ui::ContractApp"]
+delivers = ["phase_a::workflow"]

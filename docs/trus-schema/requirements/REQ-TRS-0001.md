@@ -1,14 +1,14 @@
-# Requirement: Authoritative interop definitions
+# Requirement: Type definition
 
 **Status:** Proposed
 **Version:** 1.0.0
-**Created:** 2026-12-23
-**Last Updated:** 2026-12-23
-**Owner:** Rand Lee
+**Created:** 2026-12-24
+**Last Updated:** 2026-12-24
+**Owner:** Project owner
 
 ---
 
-## REQ-TRS-0001: Authoritative interop definitions
+## REQ-TRS-0001: Type definition
 
 **Status:** Proposed
 
@@ -16,17 +16,17 @@
 
 **MUST statements:**
 
-- Store each contract's language-neutral name, kind, Pydantic source, labeled JSON samples, C layout and applicable enum text in the project database.
-- Record emitted enum text, accepted alternatives and whether a parser accepts more alternatives.
-- Leave consumer parsing, production type generation, source-host workflows and unspecified input policy with the consumer.
+- Identify a definition by project, language-neutral type key and version label.
+- Store the exact Pydantic model, JSON Schema, any supplied renderings, samples with source, and supplied layout and enum data.
+- Include exact type/version references in the stored definition.
+- Hash a canonical framing of the type/version identity and definition to verify pinned exports.
 
 ### Rationale
 
-Phase A implements the behavior traced to ANC-001, ANC-002, ANC-003, ANC-004, ANC-017.
+Phase A implements ANC-001, ANC-003, ANC-004.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Verify storage retains the language-neutral name, kind, model, sample text and labels, C layout and enum-text data for a fixed definition.
-- [ ] Verify emitted and alternate enum text and the unlisted-parser flag are present, and that the tool leaves consumer-only work outside its supported operations.
+- [ ] Inspect stored fields and verify a changed byte or reference invalidates the original pin.

@@ -1,14 +1,14 @@
-# Requirement: Require reviewed approval for release
+# Requirement: Authenticated group transitions
 
 **Status:** Proposed
 **Version:** 1.0.0
-**Created:** 2026-12-23
-**Last Updated:** 2026-12-23
-**Owner:** Rand Lee
+**Created:** 2026-12-24
+**Last Updated:** 2026-12-24
+**Owner:** Project owner
 
 ---
 
-## REQ-TRS-0009: Require reviewed approval for release
+## REQ-TRS-0009: Authenticated group transitions
 
 **Status:** Proposed
 
@@ -16,17 +16,17 @@
 
 **MUST statements:**
 
-- Provide a read-only review of the candidate digest and earlier sample compatibility before release.
-- Require the project owner's explicit approval for every release.
-- Permit a change to earlier sample behavior only after showing the compatibility evidence to the project owner and obtaining approval.
+- Require a signed-in web session for lock, unlock and release. Refuse those actions when the session is absent or invalid.
+- Review the selected locked types and accepted evidence and QA before attempting release.
+- Recheck the displayed group and release gates in the same transaction, releasing all selected types or none.
+- Require each referenced type/version to be already released or included in the group.
 
 ### Rationale
 
-Phase A implements the behavior traced to ANC-001, ANC-010, ANC-012, ANC-015.
+Phase A implements ANC-010, ANC-011, ANC-012, ANC-015.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] Verify the owner can preview the digest and compatibility changes without mutating state.
-- [ ] Verify a compatible candidate cannot release without approval and an incompatible older sample can change only after its evidence is shown and approved.
+- [ ] Verify anonymous and expired sessions cannot perform any transition. Verify stale review or a missing reference blocks the whole group and mutual references can release together.

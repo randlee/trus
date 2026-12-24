@@ -1,17 +1,19 @@
-# Phase A layers and ownership
+# Phase A boundary map
 
-The product obligation for each planned track is listed in plan.toml. The Rust boundary files for existing crates match the integration scaffold. The dev sprint that introduces a dependency changes its allowlist with the manifest. Planned boundary files reserve ownership for the Python model and Rust wheel binding. Pilot data and serialized scaffold retirement are tracks, without a fictitious crate or facade. The CLI, wheel and scaffold retirement share REQ-TRS-0005 and REQ-TRS-0010 in the cross-module `docs/requirements/` directory. Their tracks name that record directory and each owns a separate boundary file.
+Base inspected: trus 9d89a693e7caea2cdd485b23893ad4818da0285f, the integrated sc-runtime scaffold.
+The plan branch carries the contracts and design. Integration and implementation start after review.
 
-| Layer | Module | Owns |
+| Boundary | Change | Named consumer or dependency |
 | --- | --- | --- |
-| Domain | trus-schema | Entry, sample, rule, layout and version shapes, the store port and canonical digest |
-| Outbound | trus-store-sqlite | Read-only published access, SharedDb writer transactions and version storage |
-| Outbound | trus-model | Pydantic execution, schema derivation and raw JSON comparison |
-| Application | trus-service | Shared project configuration, core operation orchestration, rule evaluation and release decisions |
-| Inbound | trus-cli | Command parsing, standard input and output, and Python launch |
-| Inbound | trus-wheel | Python packaging and a binding to the shared application |
-| Data | trus-pilot | Manufactured model, layout and sample data for the ten approved types |
+| trus-schema | Define type key, stored definition, digest, state, evidence and transactional store port. | SQLite implements the port. Service consumes the domain and port. |
+| trus-api-types | Define request/response fields and structured error codes for CLI, daemon and browser. | CLI and daemon consume Rust wire types. UI uses the generated TypeScript shapes. |
+| trus-store-sqlite | Add project SQLite tables, released-row guards and group compare-and-transition. | Service calls the port. Daemon composition injects the adapter. |
+| trus-service | Validate file hashes, required evidence, QA and pinned reads; gate group release. | Daemon maps application results to HTTP. |
+| trus-daemon | Reuse sc-runtime HTTP registration, authenticate the approver and map requests. | CLI and browser use common read/authoring HTTP routes. Group routes require a signed-in session. |
+| trus-cli | Send add, drop and export to daemon without a store dependency. | Authors submit definition/evidence; consumers export pinned bytes. |
+| trus-web | Render the baseline and submit signed-in group actions. | Uses the HTTP request and response shapes. |
+| trus-integration | Wire the existing composition root, regenerate snapshots, ship docs and skill, prove the workflow. | Consumes all adapter entry points. |
 
-The consumer owns its serializer and generated tests. The existing daemon and MCP scaffold retain their roles. This core cut defines no new HTTP or MCP exposure.
-
-Scaffold retirement is assigned to the integration cleanup at the tail of Wave 2. It is serialized after all overlapping crate and presentation work. Its scope is removing the sample while retaining the runtime infrastructure. It serves the storage and CLI records shared with the core tracks.
+The contract bead owns shared boundary files and wire definitions. Five boundary beads use the
+same fixed doubles and edit distinct paths. One vertical integration bead owns the single
+submitted-to-released workflow, including its user documentation and end-to-end proof.
