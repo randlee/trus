@@ -1,0 +1,189 @@
+{
+  "reviewer": "hexide-bd-reviewer cross-cutting",
+  "mode": "normal",
+  "scope": [
+    "dependency edges and public ports",
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "boundaries",
+    "sc-lint.toml",
+    "ui/src/contracts/wire.ts",
+    "ui/src/api/types.ts"
+  ],
+  "frozen_head": "cf0319a687d92fd21b0f2a73a74bcf2042aa50d3",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 728,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1533,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 691,
+      "limit": 715
+    },
+    {
+      "crate": "trus-service",
+      "lines": 305,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 847,
+      "limit": 875
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.58",
+      "severity": "important",
+      "location": "boundaries/trus-api-types.toml:7,14",
+      "summary": "The api-types boundary still names the deleted Widget as its facade and composition root.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.59",
+      "severity": "important",
+      "location": "store-sqlite/contract.rs:272-277",
+      "summary": "Export rebuilds the definition-pin preimage by hand, so the pin framing is defined in both schema and store-sqlite.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.60",
+      "severity": "important",
+      "location": "store-sqlite/contract.rs:81-91,510-521",
+      "summary": "Contract error codes cross the store as string literals and fall back to UNAVAILABLE on any unmatched text.",
+      "net_line_delta": -10,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.61",
+      "severity": "minor",
+      "location": "schema/lib.rs:194-216",
+      "summary": "The domain crate depends on the sc-storage library, and since api-types now depends on schema the HTTP-only CLI compiles it too.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.62",
+      "severity": "minor",
+      "location": "ui/client.ts:16-17",
+      "summary": "The browser decoder neither maps the legacy INPUT.INVALID code nor maps unrecognised error responses to UNAVAILABLE, though the record requires both of CLI and browser.",
+      "net_line_delta": 3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.63",
+      "severity": "minor",
+      "location": "ui/client.ts:15",
+      "summary": "The browser replaces every 401 fault with a fixed \"Sign in again.\", including a failed first sign-in.",
+      "net_line_delta": -1,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.64",
+      "severity": "minor",
+      "location": "boundaries/trus-cli.toml:16-18",
+      "summary": "No automated gate stops the CLI from taking a normal dependency on service or daemon.",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.65",
+      "severity": "minor",
+      "location": "service/layouts/sqlite/sqlite.rs:8-21",
+      "summary": "The application crate owns and exposes the concrete SQLite adapter and its database handle (departure by record).",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.66",
+      "severity": "important",
+      "location": "daemon/mcp.rs:45-80",
+      "summary": "The mcp-app feature serves a widget view through a crate::view module that does not exist, so it cannot compile.",
+      "net_line_delta": -32,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.67",
+      "severity": "minor",
+      "location": "daemon/Cargo.toml:17-20",
+      "summary": "The general-db and ui-desktop features gate no production code after the widget delete operations were removed.",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.68",
+      "severity": "minor",
+      "location": "daemon/ops.rs:23-32,90-91",
+      "summary": "Operation registration still takes the stores although no registered operation reads them.",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.69",
+      "severity": "important",
+      "location": "cli/lib.rs:365-378,426-431",
+      "summary": "The digest format and the schema-match hash binding are each implemented twice, in cli and in service.",
+      "net_line_delta": -10,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.70",
+      "severity": "minor",
+      "location": "store-sqlite/contract.rs:226-234",
+      "summary": "State names are hand-written in the adapter beside the serde names that the same file uses to read them back.",
+      "net_line_delta": -7,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.71",
+      "severity": "minor",
+      "location": "schema/lib.rs:43-94",
+      "summary": "Public Postgres and MySQL store targets and constructors remain with no engine, consumer or record.",
+      "net_line_delta": -28,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.72",
+      "severity": "minor",
+      "location": "daemon/routes.rs:76-141",
+      "summary": "The daemon redeclares the response envelope that api-types already owns as TrusResponse, with a list branch that serializes identically to the other.",
+      "net_line_delta": -3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.73",
+      "severity": "minor",
+      "location": "cli/lib.rs:25,315,433-451",
+      "summary": "HTTP route paths are written as literals separately in the CLI and the daemon.",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.74",
+      "severity": "minor",
+      "location": "ui/App.vue:31-37",
+      "summary": "The \"ready to release\" rule is written four times across App.vue and Home.vue.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -96
+}

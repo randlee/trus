@@ -1,0 +1,225 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive web",
+  "mode": "aggressive",
+  "scope": [
+    "ui/src",
+    "ui/test",
+    "fixtures/phase-a",
+    "scripts/check_crate_line_limits.py",
+    "scripts/test_crate_line_limits.py",
+    "docs/user/type-release.md"
+  ],
+  "frozen_head": "cf0319a687d92fd21b0f2a73a74bcf2042aa50d3",
+  "crates": [],
+  "findings": [
+    {
+      "id": "trs-phase-a.135",
+      "severity": "important",
+      "location": "ui/src/App.vue:190",
+      "summary": "A pending review is rendered on every page and only a checkbox change or a successful confirm clears it. Opening another type, changing page or changing a filter leaves it. inspect() (App.vue:96-113) also does not clear it when it starts or fails: with a lock review of A open, pressing Lock on B and getting an error shows the error while the enabled 'Confirm lock' still locks A. On type B's page the approver sees B's Lock/Release buttons above a live confirm for A.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.136",
+      "severity": "important",
+      "location": "ui/src/App.vue:107",
+      "summary": "Two overlapping inspect() calls share review and reviewedDetails. The first call's loop keeps iterating its own selection and pushes its types into the array the second call has reset, so sign-offs of A appear under a lock review of B. The later response also wins regardless of click order. This is separate from trs-phase-a.77 (Confirm enabled before details load): even after loading, the details can belong to another selection.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.137",
+      "severity": "important",
+      "location": "ui/src/App.vue:77",
+      "summary": "openType() changes the summary before its reads succeed, and Type.vue:15 renders only when item && summary. A reference need not exist (service submit() only validates the key), so clicking a 'Uses' link to a type that is not in trus sets the summary to null, the read returns NOT_FOUND and the whole Type page goes blank. If the target is listed but a read fails, the old definition is shown with the new type's before/change. If the target was added after the list was loaded, the read succeeds and the page is blank with no error. Two quick clicks can mix two types the same way. trs-phase-a.82 covers staleness, not this.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.138",
+      "severity": "important",
+      "location": "ui/src/App.vue:181",
+      "summary": "Home uses its single open prop for both the type-name button (Home.vue:57) and the History link (Home.vue:63). App binds it to openHistory, so clicking a type name scrolls past Changes to the History section at the bottom of the type page. The approver lands beyond the before/after they opened the type to read.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.139",
+      "severity": "important",
+      "location": "ui/src/contracts/Home.vue:27",
+      "summary": "Neither Home nor Types can find a type by name. The baseline has a 'Find a type' search on both pages, plus Kind, Version and Sort controls on Types, a 'Needs attention' default on Home and an 'N shown' / 'No matching types' line. The product has Version and Status on Home and only Status on Types, defaults to every version in every state, and does not sort. With about 1000 types the approver has to scroll or use the browser's find to locate one, and an empty table looks the same whether loading, failed or unmatched.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.140",
+      "severity": "important",
+      "location": "ui/src/contracts/Home.vue:68",
+      "summary": "The action buttons are below the table, and the confirmation is below them at the end of the page (App.vue:190). With 1000 rows, ticking a row shows nothing on screen, pressing Review puts the confirmation out of view, and errors appear at the top of the page (App.vue:169). The baseline puts '<n> selected', the actions and 'Clear selection' above the table and confirms in a modal dialog with Cancel, included/left-out counts and 'Released types are permanent.' The product has no Cancel, no count and no permanence notice, and does not say that Unlock deletes the lock's reports and QA (store-sqlite contract.rs:465-468).",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.141",
+      "severity": "important",
+      "location": "ui/src/App.vue:45",
+      "summary": "Selected drafts and selected rows hidden by a filter are removed before the review request, so the server never reports them as omitted and the confirmation does not mention them. An approver who selects types in two versions and then filters releases only some of them with no notice. A successful confirm then clears the whole selection. The baseline clears the selection when a filter changes and lists every selected type left out, with its reason.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.142",
+      "severity": "important",
+      "location": "ui/src/contracts/Home.vue:54",
+      "summary": "There is no select-all for the visible rows (baseline 'Select visible types'), so locking or releasing a version of hundreds of types takes one click per row. The Review buttons appear for any selected non-draft, so 'Review lock' is offered for released rows; the baseline disables a verb no selected row can take. The Types page has no selection at all.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.143",
+      "severity": "important",
+      "location": "ui/src/App.vue:35",
+      "summary": "The Locked count includes every Ready row, and Ready is counted again beside it, so 10 ready types read as 'locked 10, Ready to release 10'. The Locked filter (line 31) also returns rows whose Status cell says 'Ready to release'. The baseline gives each row one status, and Locked means awaiting verification. trs-phase-a.74 covers the repeated rule, not the double count.",
+      "net_line_delta": -3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.144",
+      "severity": "important",
+      "location": "ui/src/contracts/Types.vue:50",
+      "summary": "Passing languages are merged across all versions of a type. If 1.0 is released with python and rust passing and 2.0 is locked with no evidence, the row says 'python, rust' beside in-progress 2.0. Status (line 47) and Last change (line 51) are also joined without version labels, and Status never shows 'Ready to release', so 'released, locked, proposed' cannot be tied to a version.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.145",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:25",
+      "summary": "The page prints the two whole Pydantic sources side by side with no marking of what changed, although the previous definition is loaded. The previous schema and renderings are never shown, so a change only in a Rust rendering looks identical under Before and After. The baseline shows line diffs of the JSON Schema, the Pydantic source and each rendering.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.146",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:31",
+      "summary": "definition.required_cases is not rendered by any page. Release is blocked until every required case passes, and the store's only reason is 'evidence incomplete' (contract.rs:573), so the approver cannot see which repo, language or case is missing. The Evidence page has the same gap and also omits QA. The baseline shows 'Missing' for a case with no result and a QA review card.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.147",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:28",
+      "summary": "definition.layout and definition.enum_text are stored and part of the pin digest, but no page displays them, so an approver can lock or release a changed C layout or enum alias without seeing it. Only checks beyond store/show are deferred; showing them is in scope. The submitted schema_match outcome and command are not shown either.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.148",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:17",
+      "summary": "The type page omits the pin digest, the value consumers must record and pass to export. It also omits the kind and the release status: summary.release_blocker is available but unused, so a blocked type shows only 'locked' with a Release button. The baseline shows digest, kind and status pills and a 'Release status' line.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.149",
+      "severity": "important",
+      "location": "ui/src/App.vue:89",
+      "summary": "Opening Evidence reads every locked and released type one after another, and each read scans and parses every stored definition for used_by (store contract.rs:174-192). With about 1000 types that is up to 1000 sequential requests with no progress shown, one failure abandons the page, and the result is one unfiltered page of everything. The baseline evidence page covers one type and version, opened from the type page. This is a page-design departure, not a request for scale checks.",
+      "net_line_delta": -8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.150",
+      "severity": "important",
+      "location": "ui/src/App.vue:16",
+      "summary": "The current page and type live only in memory. Browser Back leaves trus, a reload returns to Home, and an approver cannot be sent a link to a type. Scroll position is not reset, so opening a type from far down a 1000-row list starts near the bottom of its page, and returning loses the place. The baseline uses type.html?name=...&version=... URLs with previous/next links through the filtered list.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.151",
+      "severity": "minor",
+      "location": "ui/src/App.vue:117",
+      "summary": "Confirm stays enabled while the request is in flight. A double click sends the transition twice; the second is refused with STATE_CONFLICT, so the approver can see an error for a release that succeeded.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.152",
+      "severity": "minor",
+      "location": "ui/src/App.vue:213",
+      "summary": "The baseline colours status with ok, warn and bad pills. App.vue defines --ok, --okbg, --warn, --warnbg and --bad but nothing uses them, so all states look alike in a long table. The fixed #991b1b on the dark card colour #1f1f1f has a contrast of about 2:1, so blocker reasons are hard to read in dark mode.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.153",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:29",
+      "summary": "Nothing uses ContractClient. Also unused in the UI: the version argument of list() (client.ts:21; the only production call is api.list()) and the GroupRequest and TypeKey imports in App.vue:12. SignIn.vue:16 repeats the Sign out button that the header always shows (App.vue:166), with its own prop and event. The UI is a private application package, so there are no outside importers.",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.154",
+      "severity": "important",
+      "location": "fixtures/phase-a/pairs/pin.json:7",
+      "summary": "The store summarises fields only for kind 'struct' (store contract.rs:654-662). Pin, CaseReport and QaReview use 'record', so Home shows Before 'record' and After 'record' for them whatever fields change. The user guide tells authors to copy these pairs as templates, so real submissions inherit it. The browser test avoids it by overriding the kind to 'struct' (smoke.spec.ts:39). contract-wire.json also uses 'record', and its list_response 'after' holds model source, which the store never returns.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.155",
+      "severity": "minor",
+      "location": "docs/user/type-release.md:89",
+      "summary": "Any report submission clears all QA for the lock, including the first report for another case (store contract.rs:398-399), so a team that signs QA between two languages loses it. The guide also does not say that unlocking deletes every report and QA sign-off (contract.rs:465-468), and never mentions the drop command.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.156",
+      "severity": "important",
+      "location": "ui/test/daemon.ts:24",
+      "summary": "The smoke daemon inherits the whole host environment. load_config() (daemon composition.rs:292-311) reads every variable with the app prefix as configuration, so a developer's or CI's trus settings change the daemon under test. trs-phase-a.90 reports the same fault in the Rust CLI test, not here.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.157",
+      "severity": "important",
+      "location": "ui/test/smoke.spec.ts:25",
+      "summary": "Only beforeAll sets a timeout (line 10). The test body runs under Playwright's default 30 s test limit and 5 s expect limit, because playwright.config.ts sets neither. It makes dozens of requests to a debug-build daemon, including two Argon2 sign-ins, so a loaded machine can fail it with no code change.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.158",
+      "severity": "minor",
+      "location": "ui/test/contracts.spec.ts:313",
+      "summary": "This test and the mocks at lines 77, 95 and 232 build session expiry from the real clock and run against real expiry timers. Only the expiry test at line 285 controls the clock.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.159",
+      "severity": "minor",
+      "location": "ui/test/contracts.spec.ts:170",
+      "summary": "The test claims Types keeps all versions while Home is filtered to 0.10, but the text '0.10' already contains '0.1', so it passes even if version 0.1 is missing.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.160",
+      "severity": "minor",
+      "location": "fixtures/phase-a/verify_schema.py:39",
+      "summary": "verify_schema.py and test_evidence.py are run by no just recipe, sc-lint profile or CI step; only the user guide, FORMAT.md, the skill and the plan mention them. A change to a model, schema or sample can break the published templates with every gate green. trs-phase-a.98 covers only scripts/test_crate_line_limits.py.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -15
+}
