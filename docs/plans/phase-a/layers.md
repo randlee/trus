@@ -14,11 +14,16 @@ The plan branch carries the contracts and design. Integration and implementation
 | trus-web | Render the baseline and submit signed-in group actions. | Uses the HTTP request and response shapes. |
 | trus-integration | Wire the existing composition root, regenerate snapshots, ship docs and skill, prove the workflow. | Consumes all adapter entry points. |
 
-The contract bead owns shared boundary files and wire definitions. Five boundary beads use the
+The contract bead owns shared boundary files and wire definitions. Six boundary and reference-evidence beads use the
 same fixed doubles and edit distinct paths. One vertical integration bead owns the single
 submitted-to-released workflow, including its user documentation and end-to-end proof.
 
-The additive contract leaves widget public seams in place while the five boundaries are
+The additive contract leaves widget public seams in place while the six siblings are
 implemented. Proof takes explicit ownership of the three library entry files after those
 boundaries finish and removes the retired compatibility seams. See the owned paths and test
 handoff in the wave brief. The existing SQLite migration remains applied for legacy databases.
+
+Store owns transitional membership tests and tbls descriptions before Proof refreshes final
+snapshots. The additive daemon exports an annotated OpenApiRouter without changing the active
+registry. Proof integrates the router, API facade and snapshots in one step. The Evidence sibling
+owns Python/Rust reference fixtures, docs and the skill, and starts directly after Contract.
