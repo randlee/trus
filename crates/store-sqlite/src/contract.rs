@@ -269,12 +269,7 @@ impl ContractStore for Store {
                 if !matches!(row.0[2].as_str(), "locked" | "released") {
                     return Err(err("STATE_CONFLICT", "not locked"));
                 }
-                let preimage = format!(
-                    "[\"trus-definition-v1\",{},{}]",
-                    serde_json::json!(p.key),
-                    row.0[4]
-                );
-                if sha256_hex(preimage.as_bytes()) != p.digest {
+                if digest_bytes(&p.key, &row.0[4]) != p.digest {
                     return Err(err("PIN_MISMATCH", "stored content differs"));
                 }
                 Ok(ExportDocument {
@@ -447,6 +442,14 @@ impl ContractStore for Store {
                 let reviewed = preview(tx, request.group.clone()).await?;
                 if let Some(omission) = reviewed.omitted.first() {
                     return Err(omission_error(omission));
+                }
+                if request.group.action == Action::Release {
+                    for item in &reviewed.group.selection {
+                        let row = row_for(tx, &item.pin.key).await?;
+                        if digest_bytes(&item.pin.key, &row.0[4]) != item.pin.digest {
+                            return Err(err("PIN_MISMATCH", "stored content differs"));
+                        }
+                    }
                 }
                 let rows = tx.select::<TypeRow>(&Query::new(Filter::all())).await?;
                 let mut order = rows

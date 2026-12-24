@@ -520,11 +520,21 @@ pub fn canonical_definition(definition: &Definition) -> String {
     canonical_json(serde_json::json!(definition))
 }
 
+/// Hash an exact stored definition using the versioned pin frame.
+pub fn digest_bytes(key: &TypeKey, definition_json: &str) -> Digest {
+    sha256_hex(
+        format!(
+            "[\"trus-definition-v1\",{},{}]",
+            serde_json::json!(key),
+            definition_json
+        )
+        .as_bytes(),
+    )
+}
+
 /// Pin a type/version and its exact definition.
 pub fn digest(key: &TypeKey, definition: &Definition) -> Digest {
-    sha256_hex(
-        canonical_json(serde_json::json!(["trus-definition-v1", key, definition])).as_bytes(),
-    )
+    digest_bytes(key, &canonical_definition(definition))
 }
 
 /// Hash the current lock and its reports, with one report per case key.
