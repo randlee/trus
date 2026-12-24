@@ -479,6 +479,19 @@ async fn fixed_point_review_and_mutual_release() {
     let reviewed = store.review(request.clone()).await.unwrap();
     assert!(reviewed.group.selection.is_empty());
     assert_eq!(reviewed.omitted.len(), 2);
+    let catalogue = store.list(None).await.unwrap();
+    let summary = catalogue.iter().find(|s| s.pin.key == a.pin.key).unwrap();
+    assert_eq!(
+        summary.release_blocker.as_ref().unwrap().code,
+        ErrorCode::DependencyUnreleased
+    );
+    assert_eq!(summary.passing_languages, ["rust"]);
+    assert_eq!(summary.change, ChangeKind::Added);
+    assert!(summary.released_at.is_none());
+    assert_eq!(
+        summary.last_change.as_ref().unwrap().action,
+        HistoryAction::Lock
+    );
     assert!(
         reviewed
             .omitted
@@ -549,6 +562,15 @@ async fn release_order_uses_commit_sequence_not_labels() {
     let listed = store.list(None).await.unwrap();
     let newest = listed.iter().find(|v| v.pin.key.version == "0.9").unwrap();
     assert_eq!(newest.previous.as_ref().unwrap().key.version, "0.10");
+    assert_eq!(newest.change, ChangeKind::Unchanged);
+    assert_eq!(newest.released_at, Some(42));
+    assert_eq!(
+        newest.last_change.as_ref().unwrap().action,
+        HistoryAction::Release
+    );
+    assert!(newest.release_blocker.is_none());
+    assert_eq!(newest.passing_languages, ["rust"]);
+
     assert!(
         listed
             .iter()
@@ -959,4 +981,63 @@ async fn upgrades_populated_contract_database_without_changing_bytes() {
                 .is_err()
         );
     }
+}
+
+#[tokio::test]
+async fn typed_fault_messages_and_invalid_persisted_numbers_are_not_hidden() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("faults.db");
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let missing = store
+        .get(&TypeKey {
+            name: "missing".into(),
+            version: "1".into(),
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    assert_eq!(missing.message, "type not found");
+    let row = ready(&store, sample("A", "1")).await;
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET released_order='bad' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.list(None).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+    assert_eq!(
+        advance(&store, Action::Release, &row)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::Unavailable
+    );
+    db.execute(
+        "UPDATE contract_types SET released_order='', released_at='bad' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.list(None).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+    db.execute(
+        "UPDATE contract_types SET released_at='' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE history SET sequence='bad' WHERE name='A' AND sequence='0'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.get(&row.pin.key).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
 }
