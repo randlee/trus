@@ -18,8 +18,8 @@
 
 - Provide add, drop and export through the Rust CLI over daemon HTTP.
 - Accept one JSON definition file per submission as Draft only when the schema-match report binds both input hashes.
-- Accept one JSON first-review file through add against an exact Draft pin, with a submitted reviewer, outcome and notes.
-- Accept case evidence and QA through add with an evidence manifest before release.
+- Accept JSON first-review files for exact Draft or Proposed pins, and evidence manifests for exact locks.
+- For first and QA sign-offs require a reviewer formatted as `<agent>@<team>`, with a single @ and each part 1–64 ASCII letters, digits, dots, underscores or hyphens. The CLI builds it from `ATM_IDENTITY` and `ATM_TEAM`, refusing missing or invalid values and reviewer fields in sign-off files before making an HTTP call. The Service refuses malformed reviewer identities before writes.
 
 ### Rationale
 
@@ -29,4 +29,4 @@ Phase A implements ANC-010, ANC-015.
 
 **Acceptance Criteria:**
 
-- [ ] Submit Drafts with pass, fail and skip comparisons, and reject each file-hash mismatch. Send a first review over HTTP without web sign-in. Promote an eligible draft, attach case reports and evidence QA after locking, then export and compare exact stored bytes.
+- [ ] Submit Drafts with pass, fail and skip comparisons, and reject each file-hash mismatch. Send first and QA sign-offs using injected valid identity values. Reject malformed identities before writes and reject missing variables or a reviewer field in a sign-off file before HTTP. Verify a case report submits without agent variables. Promote an eligible draft, attach case reports and evidence QA after locking, then export and compare exact stored bytes.

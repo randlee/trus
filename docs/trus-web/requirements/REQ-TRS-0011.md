@@ -16,7 +16,7 @@
 
 **MUST statements:**
 
-- Expose the version before/after, types with status and a Draft count and filter, and a single type view with changes, schema, renderings, samples, history, evidence and the latest first review with submitted reviewer, outcome, notes and time.
+- Expose the version before/after, types with status and a Draft count and filter, and a single type view with changes, schema, renderings, samples, history, evidence and every current sign-off with its submitted agent@team, stage, outcome, notes and time.
 - Render reports from stored evidence for each repo, language and case, showing outcome, evidence, Git URL and exact commit.
 - Use the presentation baseline for web pages and offer group review and actions in the signed-in interface.
 

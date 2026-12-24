@@ -76,8 +76,9 @@ exported from trus, and submit a result per repo, language and case before relea
 Record the tested digest, outcome and reproducible evidence, including the tested repository’s
 Git URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).
 The URL and commit are part of the evidence digest. An agent reviews the evidence and can
-regenerate the schema from the model. A passing QA review identifies the exact tested digest
-and reviewed evidence.
+regenerate the schema from the model. Each QA sign-off identifies the exact tested digest and reviewed evidence. Keep one current
+QA sign-off per reviewer for the lock. Release requires at least one current pass and no
+current fail or skip. Replacing case evidence clears all QA sign-offs.
 
 Trus checks the submitted reports and stores them. It does not execute the tests, the models
 or the QA commands.
@@ -95,14 +96,20 @@ Naming rules and enforcement are later.
 | Command | Does |
 |---|---|
 | `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |
-| `add --review <path>` | records a first review for an exact Draft pin and promotes it to Proposed on an eligible pass |
-| `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |
+| `add --review <path>` | records a first sign-off for an exact Draft or Proposed pin and promotes an eligible Draft on the first pass |
+| `add --evidence <manifest>` | attaches a consumer case report or an evidence-bound QA sign-off to an exact locked digest before release |
 | `drop <type> --version <version>` | removes a draft or proposed type/version |
 | `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |
 
 The Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing
 or a released export using the exact type, version and digest. A signed-in web session is required
 for lock, unlock and release. The daemon refuses those actions without that session.
+
+For first and QA sign-offs the CLI builds the reviewer as `$ATM_IDENTITY@$ATM_TEAM`. Each
+side has 1–64 ASCII letters, digits, dots, underscores or hyphens. Missing or invalid values
+refuse the submission before HTTP. Sign-off files omit the reviewer. The HTTP request includes
+it as submitted attribution. The environment can be set by the caller, including in CI.
+Case reports do not require these variables.
 
 ## 10. Database
 
@@ -112,24 +119,27 @@ cannot release twice at one version. A draft cannot be locked, released or expor
 evidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.
 
 Every submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears
-its first review. Locked and released definitions refuse replacement. A first review records the
-exact draft pin, submitted reviewer name, outcome, notes and server time. Fail or skip stays
-Draft. Pass promotes only a draft that has a passing schema match and at least one required
-case. Promotion records the submitted name and time in history. A first review requires no web
-session. A signed-in approver can lock proposed types, unlock them back to Proposed with their
-first review still in effect, or release a selected locked group. Record the account and time
+all first sign-offs. Locked and released definitions refuse replacement. A first sign-off records
+the exact Draft or Proposed pin, submitted reviewer, outcome, notes and server time. Keep
+one current first sign-off per reviewer. Fail or skip leaves a Draft in place. The first
+eligible pass requires a passing schema match and at least one required case, and records
+promotion with the submitted name and time. Signing again replaces only that reviewer’s
+entry in that stage. Later first sign-offs on Proposed do not change the state. A first
+sign-off requires no web session. A signed-in approver can lock proposed types, unlock them
+back to Proposed with their first sign-offs intact, or release a selected locked group. Record the account and time
 for each authenticated transition. A locked definition is held fixed until unlocked or released.
 
 Release one group in a transaction. Every reference must already be released or belong to the
-group. Recheck passing evidence and QA for each exact locked digest. An incomplete selection
+group. Recheck passing evidence and all current QA sign-offs for each exact locked digest. Review
+tokens include the full current QA sign-off list in reviewer order. An incomplete selection
 leaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.
 
 ## 11. Viewing
 
 **Contract report.** The web interface shows the before and after for the selected version, a
 catalogue with status, and one page per type with changes, schema, renderings, samples and history.
-Draft appears as its own status, count and filter. The type page shows the latest first
-review with its submitted reviewer name, outcome, notes and server time.
+Draft appears as its own status, count and filter. The type page shows every current sign-off with its submitted agent@team, stage, outcome,
+notes and server time. The signed-in approver sees the first sign-offs before locking.
 
 **Consumer evidence report.** From the reports it retains, trus shows each consuming repository,
 language, case, outcome and evidence, including the tested Git URL and exact commit per report.
