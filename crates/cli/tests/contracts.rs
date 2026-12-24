@@ -1,0 +1,170 @@
+use std::process::Command;
+
+use serde_json::{Value, json};
+
+#[test]
+fn local_contract_failures_keep_stdout_empty_and_use_exit_two() {
+    let cwd = tempfile::tempdir().unwrap();
+    let review = cwd.path().join("review.json");
+    std::fs::write(
+        &review,
+        json!({
+            "pin":{"key":{"name":"Rust::Type","version":"0.10"},"digest":"1".repeat(64)},
+            "outcome":"pass","notes":"fixture"
+        })
+        .to_string(),
+    )
+    .unwrap();
+    for json_mode in [false, true] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
+        let result = command
+            .current_dir(cwd.path())
+            .env_remove("ATM_IDENTITY")
+            .env_remove("ATM_TEAM")
+            .args(json_mode.then_some("--json"))
+            .args(["--endpoint", "invalid-endpoint", "add", "--review"])
+            .arg(&review)
+            .output()
+            .unwrap();
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+        if json_mode {
+            let error: Value = serde_json::from_slice(&result.stderr).unwrap();
+            assert_eq!(
+                error,
+                json!({"ok":false,"error":{"code":"INPUT_INVALID","message":"set a valid ATM_IDENTITY"}})
+            );
+        } else {
+            assert_eq!(result.stderr, b"INPUT_INVALID: set a valid ATM_IDENTITY\n");
+        }
+    }
+}
+
+#[test]
+fn contract_local_endpoint_errors_preserve_scaffold_diagnostic() {
+    let cwd = tempfile::tempdir().unwrap();
+    let result = Command::new(env!("CARGO_BIN_EXE_trus"))
+        .current_dir(cwd.path())
+        .args([
+            "--json",
+            "--endpoint",
+            "invalid-endpoint",
+            "drop",
+            "Rust::Type",
+            "--version",
+            "0.10",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(result.status.code(), Some(1));
+    assert!(result.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&result.stderr).starts_with("TRANSPORT.INVALID_ENDPOINT:"));
+}
+
+#[tokio::test]
+async fn contract_binary_sends_drop_as_post_and_export_as_get() {
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::TcpListener;
+
+    let f: Value =
+        serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).unwrap();
+    let cwd = tempfile::tempdir().unwrap();
+    let digest = f["export_query"]["digest"].as_str().unwrap();
+    let export_path = format!("/trus/export?name=Rust::Type&version=0.10&digest={digest}");
+    for (args, request_line, request_body, reply, status, stdout, stderr) in [
+        (
+            vec!["drop", "Rust::Type", "--version", "0.10"],
+            "POST /trus/types/drop HTTP/1.1".into(),
+            Some(f["drop_request"].clone()),
+            json!({"ok":true,"data":f["drop_request"]}),
+            200,
+            format!("{}\n", f["drop_request"]),
+            "",
+        ),
+        (
+            vec![
+                "export",
+                "Rust::Type",
+                "--version",
+                "0.10",
+                "--digest",
+                digest,
+            ],
+            format!("GET {export_path} HTTP/1.1"),
+            None,
+            f["export_response"].clone(),
+            200,
+            f["export_response"]["data"]["definition_json"]
+                .as_str()
+                .unwrap()
+                .into(),
+            "",
+        ),
+        (
+            vec![
+                "export",
+                "Rust::Type",
+                "--version",
+                "0.10",
+                "--digest",
+                digest,
+                "--json",
+            ],
+            format!("GET {export_path} HTTP/1.1"),
+            None,
+            f["fault_response"].clone(),
+            409,
+            String::new(),
+            "{\"ok\":false,\"error\":{\"code\":\"PIN_MISMATCH\",\"message\":\"pin does not match\"}}\n",
+        ),
+    ] {
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let endpoint = format!("tcp:{}", listener.local_addr().unwrap());
+        let server = async {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut stream = BufReader::new(stream);
+            let mut line = String::new();
+            stream.read_line(&mut line).await.unwrap();
+            assert_eq!(line.trim_end(), request_line);
+            let mut length = 0;
+            loop {
+                line.clear();
+                assert_ne!(stream.read_line(&mut line).await.unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+                if let Some(header) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                    length = header.trim().parse().unwrap();
+                }
+            }
+            let mut bytes = vec![0; length];
+            stream.read_exact(&mut bytes).await.unwrap();
+            if let Some(expected) = request_body {
+                assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), expected);
+            } else {
+                assert!(bytes.is_empty());
+            }
+            let body = reply.to_string();
+            let response = format!(
+                "HTTP/1.1 {status} Test\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(response.as_bytes()).await.unwrap();
+        };
+        let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
+        command
+            .current_dir(cwd.path())
+            .args(["--endpoint", &endpoint])
+            .args(args);
+        let client = tokio::task::spawn_blocking(move || command.output());
+        tokio::pin!(client);
+        let result = tokio::select! {
+            biased;
+            () = server => client.await.unwrap().unwrap(),
+            result = &mut client => panic!("CLI exited before its HTTP request completed: {result:?}"),
+        };
+        assert_eq!(result.stdout, stdout.as_bytes());
+        assert_eq!(result.stderr, stderr.as_bytes());
+        assert_eq!(result.status.code(), Some(i32::from(status != 200)));
+    }
+}
