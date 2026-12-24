@@ -75,3 +75,5 @@ The [proposed repository quality policy](../../../.claude/project/quality-policy
 - Before choosing the production seam, specify interpreter configuration, which commands can run without Python, and how the released wheel shares the Rust core and Python model behavior. The prototypes leave other supported platforms, daemon and MCP wiring, duplicate JSON object keys and numbers outside RFC 8785's range unverified.
 
 The current public-interface decisions are the `add` definition document (`trs-phase-a.16`), the optional `scan_setup` C representation (`trs-phase-a.17`), and batch `check` (`trs-phase-a.18`). Their proposals and affected sprints are in Wave 2. Each awaits Rand's confirmation.
+
+The critical review added owner decisions for the narrow CLI dependency gate (`trs-phase-a.42`), same-version composite model references (`trs-phase-a.43`), and explicit rule replacement and type removal (`trs-phase-a.44`). Batch decision `trs-phase-a.18` also gates the model and service interfaces.

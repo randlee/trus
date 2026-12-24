@@ -34,7 +34,12 @@ pub struct RuleSpec {
 pub struct Layout { pub size: u32, pub alignment: u32, pub kind: LayoutKind }
 pub enum LayoutKind { Struct { members: Vec<LayoutMember> }, Enum { repr: Scalar, members: Vec<EnumValue> } }
 pub struct LayoutMember { pub name: String, pub offset: u32, pub size: u32, pub member_type: LayoutType }
-pub enum LayoutType { Scalar(Scalar), Named(String), Array { length: u32, element: Box<LayoutType> } }
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LayoutType {
+    Scalar { name: Scalar },
+    Named { name: String },
+    Array { length: u32, element: Box<LayoutType> },
+}
 pub enum Scalar { I8, I16, I32, I64, U8, U16, U32, U64, F32, F64 }
 pub struct EnumValue { pub name: String, pub value: String }
 pub struct EnumText { pub members: Vec<EnumMemberText>, pub parser_accepts_unlisted: bool }
@@ -50,48 +55,64 @@ pub struct ContractSnapshot {
 
 Use these owned JSON shapes. Layout is a tagged object. Struct layout has `kind: "struct"`, `size`, `alignment` and ordered `members`. Each member has `name`, `offset`, `size` and `type`. A scalar type is `{"kind":"scalar","name":"u32"}`; named types use `{"kind":"named","name":"point"}`; fixed arrays use `{"kind":"array","length":N,"element":TYPE}`. Scalar names are i8/i16/i32/i64/u8/u16/u32/u64/f32/f64. Enum layout has `kind: "enum"`, size, alignment, its scalar integer `repr` and ordered `members` with names and decimal-string integer `value` so all fixed-width values survive cross-language JSON. Enum text is `{"members":[{"name":NAME,"write":TEXT,"read":[TEXT,...]}],"parser_accepts_unlisted":BOOL}`. A rule exception is `{"type":NAME,"member":NAME_OR_NULL}`. For histogram and outline, C uses a struct layout with one fixed-array member, while the JSON projection remains a top-level array. A model source is UTF-8 Python text defining the exported name `Model`, which is a Pydantic BaseModel subclass or RootModel for top-level enum and array shapes. JSON source and sample text retain their input form. Check the fixed-width, nested, array and enum layouts with pilot-independent fixtures. Duplicate identities within a version are invalid.
 
-## SQLite
-
-REQ-TRS-0002, REQ-TRS-0008 and ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-sqlite/` including migrations and store integration tests. Trestle also owns root Cargo.toml and Cargo.lock for this wave, including SHA-256 and Rust RFC 8785 dependencies. The schema sprint uses its existing serde dependencies.
+The schema module also owns the contract store port and the single digest implementation. The port returns typed values and does not open a database. Dynamic calls are object-safe through the returned future type.
 
 ```rust
-pub struct ContractStore { /* private SharedDb handle */ }
+pub type StoreFuture<'a, T> =
+    std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, ContractStoreError>> + Send + 'a>>;
+pub enum ContractStoreError {
+    VersionMissing, CandidateMissing, CandidateConflict, PinMismatch, InvalidContent,
+    ReadOnly, Storage,
+}
+pub trait ContractStorePort: Send + Sync {
+    fn snapshot(&self, version: u64) -> StoreFuture<'_, ContractSnapshot>;
+    fn latest_released(&self) -> StoreFuture<'_, Option<u64>>;
+    fn candidate(&self) -> StoreFuture<'_, Option<ContractVersion>>;
+    fn write_candidate<'a>(&'a self, snapshot: ContractSnapshot, expected_digest: Option<&'a str>) -> StoreFuture<'a, ()>;
+    fn promote<'a>(&'a self, version: u64, reviewed_digest: &'a str) -> StoreFuture<'a, ContractVersion>;
+    fn drop_candidate(&self, version: u64) -> StoreFuture<'_, ()>;
+}
 pub fn digest_snapshot(snapshot: &ContractSnapshot) -> Result<String, ContractStoreError>;
-pub enum ContractStoreError { VersionMissing, CandidateMissing, CandidateConflict, PinMismatch, InvalidContent, Storage }
+```
+
+The schema sprint owns the canonical JSON and SHA-256 dependency additions in the workspace manifest and lockfile before the SQLite sprint takes those files. Hash normalized content with an established SHA-256 library, emitting lowercase hex. Frame entry, sample and rule sections in that order. Each section is its ASCII label followed by newline, a big-endian u64 row count, then each row as a big-endian u64 byte length followed by RFC 8785 canonical UTF-8 JSON. Sort entry rows by name, samples by the (type, name) tuple, and rules by id, using UTF-8 ordering. Preserve model/sample text as JSON string values. Version identity and release metadata remain outside the content digest.
+
+## SQLite
+
+REQ-TRS-0002 and REQ-TRS-0008, ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-sqlite/`, including `contract-migrations/`, and inherit root Cargo.toml/Cargo.lock after schema. The adapter implements `schema::ContractStorePort`, reusing `schema::digest_snapshot`. The scaffold's `schema::StoreError` remains for its existing callers.
+
+```rust
+pub struct ContractStore { /* private reader or owner writer */ }
 impl ContractStore {
-    pub async fn snapshot(&self, version: u64) -> Result<ContractSnapshot, ContractStoreError>;
-    pub async fn latest_released(&self) -> Result<Option<u64>, ContractStoreError>;
-    pub async fn write_candidate(&self, snapshot: ContractSnapshot, expected_digest: Option<&str>) -> Result<(), ContractStoreError>;
-    pub async fn promote(&self, version: u64, reviewed_digest: &str) -> Result<ContractVersion, ContractStoreError>;
-    pub async fn drop_candidate(&self, version: u64) -> Result<(), ContractStoreError>;
+    pub async fn open_read_only(path: &std::path::Path) -> Result<Self, ContractStoreError>;
+    pub async fn open_read_write(path: &std::path::Path) -> Result<Self, ContractStoreError>;
 }
 ```
 
-Open the published contract as a separate SQLite project database with its own migration history. Put the contract migrations in `crates/store-sqlite/contract-migrations/` and never run the scaffold's widget migration on that database. Its application tables are version, entry, sample and rule. Preserve the scaffold `schema::StoreError` while the sample exists. The contract API uses `ContractStoreError` and maps underlying storage failures into it. Use the PRD tables, primary keys based on the version and each row's stable identity, and a version reference for version-owned rows. Constrain the active candidate to one. Creating a candidate requires no previous candidate. Replacing a candidate requires the caller's expected candidate content digest, recomputed within the write transaction before changing rows. An obsolete digest is a conflict and leaves rows untouched. Prove this with two edits derived sequentially from one snapshot. Filter reads by version in SQL. The store checks state within every write transaction. Promotion recomputes the reviewed digest in that transaction and fails if the content changed after review. Use SHA-256 through an established dependency and lowercase hex for the digest. Frame the bytes as fixed section order entry/sample/rule. Each section starts with its ASCII label followed by a single newline, then an unsigned big-endian u64 row count. Each row is an unsigned big-endian u64 byte length followed by RFC 8785 canonical UTF-8 JSON. Rows sort by the UTF-8 contract key, using the tuple (type, name) for samples and id for rules. Use exactly the fields defined for that content row, excluding version and release metadata. Model and sample text are framed as their original JSON string values rather than parsed and re-emitted. The pin carries the version separately. Keep invalid-release decisions above the store. Use SQLite temporary databases, induced rollback via a fixed failing input and controlled steps to prove stale reviewed content cannot promote.
+Consumers use an existing SQLx SQLite connection configured read-only with creation disabled, outside SharedDb's writer startup. This path runs no migrations, creates no directories, and performs no journal-mode switch. It refuses missing files, and mutation methods return `ReadOnly`. The separate owner working database uses SharedDb with its normal writer and the contract migrations; it never runs the scaffold widget migration. Publish a consistent SQLite backup of the committed release in DELETE journal mode. Close the destination before making it available. Readers receive one immutable file with no WAL or SHM sidecars. Prove published reads from a file on a read-only path, no creation on a missing path, no mutation or sidecars, and owner edits/rollback in the working database.
 
-Start by cherry-picking adaptable test material from `e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626`, `crates/store-sqlite/tests/shareddb_spike.rs`. Keep transaction and rollback assertions, move setup to production migrations and use version-scoped reads. Replace its version-number-inclusive digest fixture. Retain Cargo changes only if the final build needs them. The older `1325159` separate candidate table is evidence only.
+Use keys scoped by version and enforce at most one active candidate. `candidate()` locates it for add, drop and candidate inspection. A new candidate has the next version following the current released head, or version 1 for an empty project; check that selection inside the store transaction. Replacing a candidate requires the caller's expected content digest, recomputed within the write transaction. Reject stale edits without changing rows. Promotion recomputes the explicitly reviewed digest before recording released state. Keep sample/rule decisions outside storage.
+
+Start by cherry-picking adaptable tests from trus commit `e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626`, `crates/store-sqlite/tests/shareddb_spike.rs`. Keep transaction and rollback assertions, move setup to production migrations, and use version-scoped reads and the shared digest. The older separate candidate table from `1325159` is evidence only.
 
 ## Python model
 
-REQ-TRS-0003, REQ-TRS-0007 and ADR-TRS-0002, ANC-003, ANC-005 and ANC-015. Own `python/trus/model/` and its fixed fixtures, plus `python/model-requirements.txt`. Pin Python 3.11.16 and the runtime dependencies, including Pydantic 2.14.4, pydantic-core 2.50.5, rfc8785 0.1.4, annotated-types 0.8.0, typing-extensions 4.16.0 and typing-inspection 0.4.5. The wheel reuses the runtime versions. Lintel also owns `python/trus/model/__main__.py`, the private entry point that the CLI runs as `python -I -m trus.model` once the package is installed. Unit tests exercise its dispatcher in the model environment. Installed isolation and CLI-to-Python parity are checked in the wheel sprint.
+REQ-TRS-0003 and REQ-TRS-0007, ADR-TRS-0002, ANC-003, ANC-004, ANC-005 and ANC-015. Lintel owns `python/trus/model/`, its fixtures, and `python/pyproject.toml` with the single runtime pin list: Python 3.11.16 for verification, Pydantic 2.14.4, pydantic-core 2.50.5, rfc8785 0.1.4, annotated-types 0.8.0, typing-extensions 4.16.0 and typing-inspection 0.4.5. Wave 1 ships a pure-Python model wheel including `python/trus/model/__main__.py`. Wave 2 may change packaging backend to include the Rust binding; retain the one dependency definition.
+
+`trs-phase-a.43` proposes the following model contract: take a snapshot-scoped map of entry name to verified source. Evaluate a named entry once per operation. Let its explicit references resolve through that map, with missing entries and cycles returning a model-load error. No imports from a different snapshot. For every named C layout, resolve its declared size and alignment against the referenced entry and reject inconsistent embedded size or alignment. No copy of a child's model is authored in the parent. The functions and launcher stay gated on this decision and the batch decision `trs-phase-a.18`.
 
 ```python
-class CheckResult(Enum):
-    OK = 'CHECK.OK'
-    INVALID_INPUT = 'CHECK.INVALID_INPUT'
-    INVALID_OUTPUT = 'CHECK.INVALID_OUTPUT'
-    WIRE_MISMATCH = 'CHECK.WIRE_MISMATCH'
-    CANONICALIZATION = 'CHECK.CANONICALIZATION'
-
-def model_schema(model_source: str) -> bytes: ...
-def write_model(model_source: str, original_json: bytes) -> bytes: ...
-def check_model(model_source: str, original_json: bytes, consumer_json: bytes) -> CheckResult: ...
-def accepts_sample(model_source: str, sample_json: bytes) -> bool: ...
+def model_schema(type_name: str, sources: dict[str, str]) -> ModelResult: ...
+def write_model(type_name: str, sources: dict[str, str], original_json: bytes) -> ModelResult: ...
+def check_model(type_name: str, sources: dict[str, str], original_json: bytes, consumer_json: bytes) -> ModelResult: ...
+def accepts_sample(type_name: str, sources: dict[str, str], sample_json: bytes) -> ModelResult: ...
 ```
 
-Call model execution only after the published digest guard or in owner-authoring context. Compare canonical raw consumer JSON with canonical model serialization of the original input. Catch parse, validation and wire mismatch separately. Reject duplicate object keys before comparison and return a stable canonicalization error for values the RFC 8785 library cannot represent. Schemas derive on request. A CLI transport envelope is an implementation detail.
+The private `python -I -m trus.model` request contains `op`, `type_name`, `sources`, and raw JSON text fields named `original_json`, `consumer_json` or `sample_json` as required by those signatures. The operations are `schema`, `write`, `check` and `accepts`. The response is one JSON object with `ok`, `value` and `error`: on success value is schema JSON, encoded output JSON text, null for a matched check, or a boolean; error is null. On failure value is null and error has stable `code` and diagnostic `message`. Model load failures, invalid input/output, wire mismatches and RFC 8785 limits are typed separately. A sample rejected by an otherwise valid model yields false. The CLI transport additionally distinguishes interpreter absent and installed module absent. This is a private protocol; public stdin for single-value check remains raw consumer JSON.
 
-Cherry-pick adaptable comparison and fixed-case fixture code from `e29421332c8a7c2526504b6ed469e7f8e41b871f`, `prototypes/cli-python/trus_fixture/__init__.py` and `prototypes/cli-python/check_parity.py`. Move the logic into the model package. The embedded Widget definition stays test data. Do not carry the scratch request envelope or the older parser-normalizes-output approach from `e5f783c`.
+Only run released model source after pin verification in the application; owner authoring uses the trusted workspace. Compare canonical raw consumer JSON with canonical model serialization of the original input. Reject duplicate object keys before comparison and use the same RFC 8785 implementation limit for encoding errors.
+
+Cherry-pick adaptable comparison and fixed-case fixtures from trus commit `e29421332c8a7c2526504b6ed469e7f8e41b871f`, `prototypes/cli-python/trus_fixture/__init__.py` and `prototypes/cli-python/check_parity.py`. Move the synthetic model into test fixtures and leave the scratch request envelope behind. Run Wave 1 tests with a freshly built model wheel in the pinned interpreter; Wave 2 CLI tests install the same artifact before the compiled wheel exists.
 
 ## First stack layer
 

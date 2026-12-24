@@ -19,7 +19,7 @@ Sources: REQ-TRS-0003, REQ-TRS-0005 and REQ-TRS-0010; ANC-005, ANC-015; scratch 
 
 ### Decision
 
-Use one Python model implementation and pass JSON bytes at the Rust boundary. The CLI supplies a configured absolute interpreter and invokes the installed module for model-dependent operations. The wheel exposes the same Rust application path through a narrow PyO3 binding and runs model validation in Python. Store and service share one request and error contract. Decide batching before freezing the command interface; a per-invocation process is adequate for individual pilot checks.
+Use one Python model implementation and pass JSON bytes at the Rust boundary. The CLI supplies a configured absolute interpreter and invokes the installed module for model-dependent operations. The wheel exposes the same Rust application path through a narrow PyO3 binding and runs model validation in Python. Store and service share one request and error contract. Decide batching before freezing the model port, private module protocol or command interface; a per-invocation process is adequate for individual pilot checks.
 
 ### Rationale
 
