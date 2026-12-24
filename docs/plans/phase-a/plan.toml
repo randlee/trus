@@ -12,3 +12,64 @@ wave2 = "aggressive"
 wave3 = "normal"
 wave4 = "conservative"
 wave5 = "conservative"
+
+[core_cut]
+waves = [1, 2]
+scaffold_commit = "9d89a693e7caea2cdd485b23893ad4818da0285f"
+
+[roadmap]
+wave0 = "Verified sc-runtime scaffold"
+wave1 = "Contract schema, SQLite and model execution"
+wave2 = "Core operations, CLI, wheel and synthetic pilot"
+wave3 = "Naming and two-language proof handoff"
+wave4 = "Fuzz, diff and baseline report"
+wave5 = "Acceptance and final review of the ten-type release"
+
+[tracks.schema]
+wave = 1
+module = "trus-schema"
+paths = ["crates/schema/"]
+records = ["REQ-TRS-0001", "REQ-TRS-0002"]
+delivers = ["ContractVersion", "ContractEntry", "ContractSample", "RuleSpec", "ContractSnapshot"]
+
+[tracks.store]
+wave = 1
+module = "trus-store-sqlite"
+paths = ["crates/store-sqlite/"]
+records = ["REQ-TRS-0002", "ADR-TRS-0001"]
+consumes = ["schema::ContractSnapshot"]
+
+[tracks.model]
+wave = 1
+module = "trus-model"
+paths = ["python/trus/model/", "python/tests/model/"]
+records = ["REQ-TRS-0003", "ADR-TRS-0002"]
+delivers = ["model_schema", "write_model", "check_model", "accepts_sample"]
+
+[tracks.service]
+wave = 2
+module = "trus-service"
+paths = ["crates/service/"]
+records = ["REQ-TRS-0003", "REQ-TRS-0004", "REQ-TRS-0005", "ADR-TRS-0001", "ADR-TRS-0002"]
+consumes = ["schema::ContractSnapshot", "store::ContractStore", "model::check_model"]
+
+[tracks.pilot]
+wave = 2
+module = "trus-pilot"
+paths = ["fixtures/pilot/"]
+records = ["REQ-TRS-0001", "REQ-TRS-0006"]
+consumes = ["schema::ContractEntry", "model::check_model", "service::run_core"]
+
+[tracks.cli]
+wave = 2
+module = "trus-cli"
+paths = ["crates/cli/"]
+records = ["REQ-TRS-0003", "REQ-TRS-0005", "ADR-TRS-0002"]
+consumes = ["service::CoreOperation", "model::check_model"]
+
+[tracks.wheel]
+wave = 2
+module = "trus-wheel"
+paths = ["crates/wheel/", "python/trus/__init__.py", "python/pyproject.toml", "python/tests/wheel/"]
+records = ["REQ-TRS-0003", "REQ-TRS-0005", "ADR-TRS-0002"]
+consumes = ["service::CoreOperation", "model::check_model"]

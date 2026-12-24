@@ -1,0 +1,25 @@
+boundary_id = "BOUNDARY-trus-model"
+owner_package = "trus-model"
+owner_crate_path = "model"
+name = "trus-model"
+[public]
+facade = "check_model"
+[implementation]
+type = "planned"
+module = "model"
+visibility = "public"
+constructor = "none"
+[composition]
+roots = ["check_model"]
+[dependencies]
+allowed_dependencies = []
+allowed_dependents = []
+forbidden_edges = []
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+[status]
+state = "planned"

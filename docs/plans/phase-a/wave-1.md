@@ -1,0 +1,79 @@
+# Wave 1 design
+
+Wave 1 proves storage and model behavior before publishing command interfaces. No trus-facing command is added here.
+
+## Schema
+
+REQ-TRS-0001 and REQ-TRS-0002, ANC-003, ANC-004 and ANC-011. Own `crates/schema/`.
+
+```rust
+pub struct ContractVersion {
+    pub number: u64,
+    pub state: VersionState,
+    pub digest: Option<String>,
+    pub parent: Option<u64>,
+    pub created: String,
+}
+pub enum VersionState { Candidate, Released }
+pub enum TypeKind { Enum, Struct, SetupProperty, CaptureResult }
+pub struct ContractEntry {
+    pub name: String,
+    pub kind: TypeKind,
+    pub model: String,
+    pub layout: Layout,
+    pub enum_text: Option<EnumText>,
+}
+pub struct ContractSample { pub type_name: String, pub name: String, pub valid: bool, pub json: String }
+pub struct RuleSpec {
+    pub id: String,
+    pub applies_to: TypeKind,
+    pub check: String,
+    pub parameters: serde_json::Value,
+    pub exceptions: Vec<RuleException>,
+}
+pub struct ContractSnapshot {
+    pub version: ContractVersion,
+    pub entries: Vec<ContractEntry>,
+    pub samples: Vec<ContractSample>,
+    pub rules: Vec<RuleSpec>,
+}
+```
+
+Use these owned JSON shapes. Layout is a tagged object. Struct layout has `kind: "struct"`, `size`, `alignment` and ordered `members`. Each member has `name`, `offset`, `size` and `type`. A scalar type is `{"kind":"scalar","name":"u32"}`; named types use `{"kind":"named","name":"point"}`; fixed arrays use `{"kind":"array","length":N,"element":TYPE}`. Scalar names are i8/i16/i32/i64/u8/u16/u32/u64/f32/f64. Enum layout has `kind: "enum"`, size, alignment, its scalar integer `repr` and ordered `members` with names and decimal-string integer `value` so all fixed-width values survive cross-language JSON. Enum text is `{"members":[{"name":NAME,"write":TEXT,"read":[TEXT,...]}],"parser_accepts_unlisted":BOOL}`. A rule exception is `{"type":NAME,"member":NAME_OR_NULL}`. A model source is UTF-8 Python text defining the exported name `Model`, which is a Pydantic BaseModel subclass or RootModel for top-level enum and array shapes. JSON source and sample text retain their input form. Check the fixed-width, nested, array and enum layouts with pilot-independent fixtures. Duplicate identities within a version are invalid.
+
+## SQLite
+
+REQ-TRS-0002 and ADR-TRS-0001, ANC-001, ANC-010 and ANC-011. Own `crates/store-sqlite/` including migrations and store integration tests.
+
+```rust
+impl ContractStore {
+    pub async fn snapshot(&self, version: u64) -> Result<ContractSnapshot, StoreError>;
+    pub async fn latest_released(&self) -> Result<Option<u64>, StoreError>;
+    pub async fn write_candidate(&self, snapshot: ContractSnapshot, expected_digest: Option<&str>) -> Result<(), StoreError>;
+    pub async fn promote(&self, version: u64, reviewed_digest: &str) -> Result<ContractVersion, StoreError>;
+    pub async fn drop_candidate(&self, version: u64) -> Result<(), StoreError>;
+}
+```
+
+Use the PRD tables, primary keys based on the version and each row's stable identity, and a version reference for version-owned rows. Constrain the active candidate to one. Creating a candidate requires no previous candidate. Replacing a candidate requires the caller's expected candidate content digest, recomputed within the write transaction before changing rows. An obsolete digest is a conflict and leaves rows untouched. Prove this with two edits derived sequentially from one snapshot. Filter reads by version in SQL. The store checks state within every write transaction. Promotion recomputes the reviewed digest in that transaction and fails if the content changed after review. Use SHA-256 through an established dependency and lowercase hex for the digest. Frame the bytes as fixed section order entry/sample/rule. Each section starts with its ASCII label followed by a single newline, then an unsigned big-endian u64 row count. Each row is an unsigned big-endian u64 byte length followed by canonical UTF-8 JSON. Rows sort by the UTF-8 contract key, using the tuple (type, name) for samples and id for rules. Use exactly the fields defined for that content row, excluding version and release metadata. Model and sample text are framed as their original JSON string values rather than parsed and re-emitted. The pin carries the version separately. Keep invalid-release decisions above the store. Use SQLite temporary databases, induced rollback via a fixed failing input and controlled steps to prove stale reviewed content cannot promote.
+
+Start by cherry-picking adaptable test material from `e4d94b0f8ebbb9186dde5c01d817f0b23c0b6626`, `crates/store-sqlite/tests/shareddb_spike.rs`. Keep transaction and rollback assertions, move setup to production migrations and use version-scoped reads. Replace its version-number-inclusive digest fixture. Retain Cargo changes only if the final build needs them. The older `1325159` separate candidate table is evidence only.
+
+## Python model
+
+REQ-TRS-0003 and ADR-TRS-0002, ANC-003, ANC-005 and ANC-015. Own `python/trus/model/` and its fixed fixtures.
+
+```python
+def model_schema(model_source: str) -> bytes: ...
+def write_model(model_source: str, original_json: bytes) -> bytes: ...
+def check_model(model_source: str, original_json: bytes, consumer_json: bytes) -> CheckResult: ...
+def accepts_sample(model_source: str, sample_json: bytes) -> bool: ...
+```
+
+Call model execution only after the published digest guard or in owner-authoring context. Compare canonical raw consumer JSON with canonical model serialization of the original input. Catch parse, validation and wire mismatch separately. Reject duplicate object keys before comparison and return a stable canonicalization error for values the RFC 8785 library cannot represent. Schemas derive on request. A CLI transport envelope is an implementation detail.
+
+Cherry-pick adaptable comparison and fixed-case fixture code from `e29421332c8a7c2526504b6ed469e7f8e41b871f`, `prototypes/cli-python/trus_fixture/__init__.py` and `prototypes/cli-python/check_parity.py`. Move the logic into the model package. The embedded Widget definition stays test data. Do not carry the scratch request envelope or the older parser-normalizes-output approach from `e5f783c`.
+
+## First stack layer
+
+Wave 1 starts from the actual integration cut, recorded as the full commit SHA. The stack number is initially 0 (unminted). Trus-lead closes the first wave PR bead once that single PR is open and mergeable, records the single-PR exception, and links both PRs when Wave 2 opens. Wave 0 is already on the integration branch.

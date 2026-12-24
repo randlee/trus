@@ -1,0 +1,25 @@
+boundary_id = "BOUNDARY-trus-pilot"
+owner_package = "trus-pilot"
+owner_crate_path = "pilot"
+name = "trus-pilot"
+[public]
+facade = "pilot_manifest"
+[implementation]
+type = "planned"
+module = "pilot"
+visibility = "public"
+constructor = "none"
+[composition]
+roots = ["pilot_manifest"]
+[dependencies]
+allowed_dependencies = []
+allowed_dependents = []
+forbidden_edges = []
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+[status]
+state = "planned"
