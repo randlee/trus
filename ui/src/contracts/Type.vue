@@ -7,36 +7,45 @@ function pretty(value: unknown) { return JSON.stringify(value, null, 2) ?? Strin
 function diff(before: string, after: string) {
   if (before === after) return [{ mark: '=', text: 'No changes; inputs are identical' }];
   const left = before.split('\n'), right = after.split('\n');
-  let start = 0, end = 0;
-  while (start < left.length && start < right.length && left[start] === right[start]) {
-    start += 1;
+  if ((left.length + 1) * (right.length + 1) > 100_000) {
+    let start = 0, end = 0;
+    while (start < left.length && start < right.length && left[start] === right[start]) start += 1;
+    while (end < left.length - start && end < right.length - start && left.at(-1 - end) === right.at(-1 - end)) end += 1;
+    const old = left.slice(start, left.length - end), next = right.slice(start, right.length - end);
+    if (old.length === next.length) {
+      const first = old.findIndex((line, index) => line !== next[index]);
+      let last = old.length - 1;
+      while (last > first && old[last] === next[last]) last -= 1;
+      return [
+        { mark: '−', text: old[first]! }, { mark: '+', text: next[first]! },
+        { mark: '…', text: 'Coarse comparison incomplete; showing first and last changed regions.' },
+        ...(last === first ? [] : [{ mark: '−', text: old[last]! }, { mark: '+', text: next[last]! }]),
+      ];
+    }
+    return [
+      ...old.slice(0, 19).map(text => ({ mark: '−', text })),
+      ...next.slice(0, 19).map(text => ({ mark: '+', text })),
+      { mark: '…', text: 'Coarse comparison incomplete; showing first and last changed regions.' },
+      ...old.slice(-19).map(text => ({ mark: '−', text })),
+      ...next.slice(-19).map(text => ({ mark: '+', text })),
+    ];
   }
-  while (end < left.length - start && end < right.length - start && left[left.length - 1 - end] === right[right.length - 1 - end]) {
-    end += 1;
+  const width = right.length + 1, table = new Uint32Array((left.length + 1) * width);
+  for (let i = left.length - 1; i >= 0; i--) for (let j = right.length - 1; j >= 0; j--) {
+    table[i * width + j] = left[i] === right[j] ? table[(i + 1) * width + j + 1]! + 1 : Math.max(table[(i + 1) * width + j]!, table[i * width + j + 1]!);
   }
-  const removed = left.slice(start, left.length - end), added = right.slice(start, right.length - end);
-  let oldLimit = removed.length, newLimit = added.length;
-  if (removed.length + added.length > 79) {
-    oldLimit = removed.length && added.length
-      ? Math.min(removed.length, 39)
-      : Math.min(removed.length, 78);
-    newLimit = added.length && removed.length
-      ? Math.min(added.length, 39)
-      : Math.min(added.length, 78);
-    const extra = 78 - oldLimit - newLimit;
-    if (extra > 0) oldLimit += Math.min(extra, removed.length - oldLimit);
-    if (78 - oldLimit - newLimit > 0) newLimit += Math.min(78 - oldLimit - newLimit, added.length - newLimit);
+  const rows: { mark: string; text: string }[] = [];
+  let i = 0, j = 0;
+  while (i < left.length || j < right.length) {
+    if (i < left.length && j < right.length && left[i] === right[j]) rows.push({ mark: '=', text: left[i++]! }), j++;
+    else if (i < left.length && j < right.length && left.length - i === right.length - j && left[i + 1] !== right[j] && left[i] !== right[j + 1] && table[(i + 1) * width + j]! === table[i * width + j + 1]!) rows.push({ mark: '−', text: left[i++]! }, { mark: '+', text: right[j++]! });
+    else if (j < right.length && (i === left.length || table[i * width + j + 1]! > table[(i + 1) * width + j]!)) rows.push({ mark: '+', text: right[j++]! });
+    else rows.push({ mark: '−', text: left[i++]! });
   }
-  const rows = [
-    ...removed.slice(0, oldLimit).map(text => ({ mark: '−', text })),
-    ...added.slice(0, newLimit).map(text => ({ mark: '+', text })),
-  ];
-  const omittedChanges = removed.length - oldLimit + added.length - newLimit;
-  const omittedContext = start + end;
-  if (omittedChanges || omittedContext) {
-    rows.push({ mark: '…', text: `${omittedChanges} changed and ${omittedContext} unchanged lines omitted` });
-  }
-  return rows;
+  if (rows.length <= 80) return rows;
+  const omitted = rows.slice(39, -39);
+  const kept = [...rows.slice(0, 39), ...rows.slice(-39)];
+  return [...kept.slice(0, 39), { mark: '…', text: `${omitted.filter(row => row.mark !== '=').length} changed and ${omitted.filter(row => row.mark === '=').length} unchanged lines omitted` }, ...kept.slice(39)];
 }
 </script>
 <template>
