@@ -27,15 +27,16 @@ const error = ref('');
 const versionFilter = ref('');
 const stateFilter = ref<'' | TypeState | 'ready'>('');
 const timer = ref<number | undefined>();
-const versions = computed(() => [...new Set(visible.value.map(item => item.pin.key.version))].sort());
+const versions = computed(() => [...new Set(items.value.map(item => item.pin.key.version))].sort());
 const stateFiltered = computed(() => items.value.filter(item => !stateFilter.value || (stateFilter.value === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === stateFilter.value)));
 const visible = computed(() => stateFiltered.value.filter(item => !versionFilter.value || item.pin.key.version === versionFilter.value));
+const versioned = computed(() => items.value.filter(item => !versionFilter.value || item.pin.key.version === versionFilter.value));
 const stateCounts = computed(() => Object.fromEntries(
-  ['draft', 'proposed', 'locked', 'ready', 'released'].map(state => [state, visible.value.filter(item => state === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === state).length]),
+  ['draft', 'proposed', 'locked', 'ready', 'released'].map(state => [state, versioned.value.filter(item => state === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === state).length]),
 ) as Record<TypeState | 'ready', number>);
-const readyCount = computed(() => visible.value.filter(item => item.state === 'locked' && !item.release_blocker).length);
+const readyCount = computed(() => versioned.value.filter(item => item.state === 'locked' && !item.release_blocker).length);
 const releaseSummary = computed(() => {
-  const released = visible.value.filter(item => item.state === 'released');
+  const released = versioned.value.filter(item => item.state === 'released');
   return [...new Set(released.map(item => item.pin.key.version))].map(version => {
     const rows = released.filter(item => item.pin.key.version === version);
     return { version, count: rows.length, latest: Math.max(...rows.map(item => item.released_at ?? 0)) };
@@ -85,7 +86,7 @@ async function openType(name: string, version: string) {
 async function openEvidence() {
   try {
     evidence.value = [];
-    for (const item of items.value.filter(value => (!versionFilter.value || value.pin.key.version === versionFilter.value) && (value.state === 'locked' || value.state === 'released'))) evidence.value.push(await api.show(item.pin.key));
+    for (const item of items.value.filter(value => value.state === 'locked' || value.state === 'released')) evidence.value.push(await api.show(item.pin.key));
     page.value = 'evidence';
     error.value = '';
   } catch (cause) {
@@ -182,7 +183,7 @@ onMounted(load);
       @state="stateFilter = $event"
       @review="inspect($event)"
     />
-    <Types v-if="page === 'types'" :items="visible" :open="openType" :state-filter="stateFilter" @state="stateFilter = $event" @review="inspect" />
+    <Types v-if="page === 'types'" :items="stateFiltered" :open="openType" :state-filter="stateFilter" @state="stateFilter = $event" @review="inspect" />
     <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @review="inspect" />
     <Evidence v-if="page === 'evidence'" :items="evidence" :open="openType" />
     <SignIn v-if="page === 'signin'" :signed-in="session?.name || ''" @submit="signIn" @signout="signOut" />
@@ -197,7 +198,7 @@ body { margin: 0; background: var(--page); color: var(--fg); font: 14px/1.5 syst
 .shell { max-width: 1180px; margin: 0 auto; padding: 24px 16px; }
 header, nav, .toolbar, .actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 header { justify-content: space-between; border-bottom: 1px solid #d1d5db; padding-bottom: 1rem; }
-.brand { color: #111827; font-size: 1.4rem; font-weight: 700; text-decoration: none; }
+.brand { color: var(--fg); font-size: 1.4rem; font-weight: 700; text-decoration: none; }
 button, select, input { font: inherit; }
 button { cursor: pointer; border: 1px solid #9ca3af; border-radius: .3rem; padding: .35rem .7rem; background: #fff; }
 button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
@@ -208,7 +209,7 @@ a { color: inherit; text-underline-offset: 2px; }
 @media (prefers-color-scheme: dark) { :root { --fg: #ededed; --fg2: #9a9a9a; --bd: rgba(255,255,255,.1); --card: #1f1f1f; --page: #141414; --tile: rgba(255,255,255,.07); --ok: #97c459; --okbg: rgba(99,153,34,.16); --warn: #ef9f27; --warnbg: rgba(186,117,23,.18); --bad: #f09595; } }
 table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
 th, td { padding: .55rem; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
-pre { overflow: auto; padding: .75rem; background: #f3f4f6; }
+pre { overflow: auto; padding: .75rem; background: var(--tile); color: var(--fg); }
 .error, .blocker { color: #991b1b; }
 .status { text-transform: capitalize; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; }

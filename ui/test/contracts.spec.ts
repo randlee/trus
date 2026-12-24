@@ -116,14 +116,17 @@ describe('ContractApp views and actions', () => {
     await flushPromises();
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
     expect(wrapper.findAll('tbody')[1].text()).toContain('0.1');
-    expect(Array.from((wrapper.get('[aria-label="Version filter"]').element as HTMLSelectElement).options).map(option => option.value)).toEqual(['', '0.1']);
+    expect(Array.from((wrapper.get('[aria-label="Version filter"]').element as HTMLSelectElement).options).map(option => option.value)).toEqual(['', '0.1', '0.10']);
     expect(wrapper.text()).toContain('draft 0');
     expect(wrapper.text()).toContain('Ready to release: 1');
-    await wrapper.get('[aria-label="Version filter"]').setValue('');
-    await flushPromises();
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await flushPromises();
     expect(wrapper.findAll('tbody')[1].findAll('tr')).toHaveLength(2);
+    expect(wrapper.text()).toContain('draft 1');
+    await wrapper.get('[aria-label="Status filter"]').setValue('draft');
+    await flushPromises();
+    expect(wrapper.text()).toContain('locked 1');
+    expect(wrapper.text()).toContain('Ready to release: 1');
   });
   it('shows all deliverables, attribution, cases, references and history', async () => {
     mockFetch();
@@ -150,6 +153,26 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('a'.repeat(40));
     await nav[3].trigger('click');
     expect(wrapper.text()).toContain('Name');
+  });
+  it('keeps all status-filtered versions on Types and all locked/released evidence', async () => {
+    const requests: string[] = [];
+    const fetcher = (async (url: RequestInfo | URL) => {
+      const path = String(url);
+      requests.push(path);
+      if (path.startsWith('/trus/types')) return envelope([summary, draft, otherVersion]);
+      return envelope(stored);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
+    await wrapper.get('nav').findAll('button')[1].trigger('click');
+    expect(wrapper.text()).toContain('0.1');
+    await wrapper.get('nav').findAll('button')[2].trigger('click');
+    await flushPromises();
+    expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.10');
+    expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.1');
+    expect(requests.some(path => path.includes('Draft%3A%3AType'))).toBe(false);
   });
   it('shows latest released version and in-progress versions grouped by type name', async () => {
     const releasedOld: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'old' }, state: 'released', released_order: 2, released_at: 100 };
