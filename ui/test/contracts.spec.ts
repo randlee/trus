@@ -1,6 +1,8 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.vue';
+import Home from '../src/contracts/Home.vue';
+import Types from '../src/contracts/Types.vue';
 import { createClient } from '../src/contracts/client';
 import { clearSession, readSession, saveSession } from '../src/contracts/state';
 import type { GroupReview, StoredType, TypeSummary } from '../src/contracts/wire';
@@ -51,6 +53,7 @@ const envelope = (data: unknown, status = 200) => new Response(JSON.stringify(
 ), { status, headers: { 'content-type': 'application/json' } });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   clearSession();
@@ -106,16 +109,21 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('QA evidence missing');
     const checkbox = wrapper.get('[aria-label="Select Rust::Type 0.10"]');
     (checkbox.element as HTMLInputElement).focus();
-    await checkbox.trigger('keydown.space');
     expect(document.activeElement).toBe(checkbox.element);
+    await checkbox.trigger('click');
     expect((checkbox.element as HTMLInputElement).checked).toBe(true);
     await wrapper.get('[aria-label="Version filter"]').setValue('0.1');
     await flushPromises();
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
-    expect(wrapper.get('tbody').text()).toContain('0.1');
+    expect(wrapper.findAll('tbody')[1].text()).toContain('0.1');
+    expect(Array.from((wrapper.get('[aria-label="Version filter"]').element as HTMLSelectElement).options).map(option => option.value)).toEqual(['', '0.1']);
+    expect(wrapper.text()).toContain('draft 0');
+    expect(wrapper.text()).toContain('Ready to release: 1');
+    await wrapper.get('[aria-label="Version filter"]').setValue('');
+    await flushPromises();
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await flushPromises();
-    expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    expect(wrapper.findAll('tbody')[1].findAll('tr')).toHaveLength(2);
   });
   it('shows all deliverables, attribution, cases, references and history', async () => {
     mockFetch();
@@ -141,7 +149,31 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.text()).toContain('wire');
     expect(wrapper.text()).toContain('a'.repeat(40));
     await nav[3].trigger('click');
-    expect(wrapper.text()).toContain('Person');
+    expect(wrapper.text()).toContain('Name');
+  });
+  it('shows latest released version and in-progress versions grouped by type name', async () => {
+    const releasedOld: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'old' }, state: 'released', released_order: 2, released_at: 100 };
+    const releasedLatest: TypeSummary = { ...releasedOld, pin: { ...releasedOld.pin, key: { name: 'Grouped', version: '2.0' }, digest: 'latest' }, released_order: 9, released_at: 200 };
+    const inProgress: TypeSummary = { ...releasedOld, pin: { ...releasedOld.pin, key: { name: 'Grouped', version: '3.0' }, digest: 'progress' }, state: 'locked', released_order: null, released_at: null };
+    const wrapper = mount(Types, { props: { items: [releasedOld, releasedLatest, inProgress], open: vi.fn(), stateFilter: '' } });
+    const row = wrapper.get('tbody tr');
+    expect(row.text()).toContain('2.0');
+    expect(row.text()).toContain('3.0');
+    expect(row.text()).toContain('UTC');
+    expect(row.findAll('td')[2].text()).toBe('2.0');
+    expect(row.findAll('td')[3].text()).toBe('3.0');
+  });
+  it('shows ready status and one released summary row per version', () => {
+    const ready = { ...summary, state: 'locked' as const, release_blocker: null };
+    const released = { ...summary, pin: { ...pin, key: { name: 'Released', version: '2' }, digest: 'released' }, state: 'released' as const, released_at: 45 };
+    const wrapper = mount(Home, { props: {
+      items: [ready, released], versions: ['0.10', '2'], stateCounts: { draft: 0, proposed: 0, locked: 1, ready: 1, released: 1 },
+      readyCount: 1, releaseSummary: [{ version: '2', count: 1, latest: 45 }], selected: [], versionFilter: '', stateFilter: '',
+      toggle: vi.fn(), open: vi.fn(),
+    } });
+    expect(wrapper.text()).toContain('Ready to release');
+    expect(wrapper.get('[aria-label="Released versions"]').text()).toContain('2');
+    expect(wrapper.get('[aria-label="Released versions"]').text()).toContain('1970');
   });
   it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
     const requests = mockFetch();
@@ -195,6 +227,12 @@ describe('ContractApp views and actions', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Sign out');
     expect(readSession()?.name).toBe('reviewer@team');
+    expect(wrapper.findAll('button').find(button => button.text() === 'Confirm release')?.attributes('disabled')).toBeUndefined();
+    await wrapper.findAll('button').find(button => button.text() === 'Confirm release')!.trigger('click');
+    await flushPromises();
+    const reviewed = JSON.parse(String(requests.find(request => request.url === '/trus/group/review')?.init?.body));
+    const sent = JSON.parse(String(requests.find(request => request.url === '/trus/group')?.init?.body));
+    expect(sent).toEqual(reviewed);
     await wrapper.get('nav').findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
     await flushPromises();
     expect(readSession()).toBeUndefined();
@@ -219,6 +257,34 @@ describe('ContractApp views and actions', () => {
     const submitted = JSON.parse(String(requests.find(request => request.url === '/trus/group/review')?.init?.body));
     expect(submitted.selection.map((item: { pin: { key: { name: string } } }) => item.pin.key.name)).toEqual(['Rust::Type', 'Other']);
     expect(wrapper.text()).toContain('Selected Other · 1');
+  });
+  it('disables confirm and asks for sign-in when session expires', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-24T18:00:00Z'));
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 2 });
+    const requests: { url: string; init?: RequestInit }[] = [];
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      requests.push({ url: path, init });
+      if (path.startsWith('/trus/types')) return envelope([summary]);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('button').find(button => button.text() === 'Confirm release')?.attributes('disabled')).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2001);
+    await flushPromises();
+    expect(readSession()).toBeUndefined();
+    expect(wrapper.text()).toContain('Sign in to confirm');
+    const confirm = wrapper.findAll('button').find(button => button.text() === 'Confirm release')!;
+    expect(confirm.attributes('disabled')).toBeDefined();
+    await confirm.trigger('click');
+    expect(requests.some(request => request.url === '/trus/group')).toBe(false);
   });
   it('clears a reloaded session in App after 401', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 600 });

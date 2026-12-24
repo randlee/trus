@@ -25,23 +25,28 @@ const reviewedDetails = ref<StoredType[]>([]);
 const session = ref<SessionInfo | undefined>(readSession());
 const error = ref('');
 const versionFilter = ref('');
-const stateFilter = ref<'' | TypeState>('');
+const stateFilter = ref<'' | TypeState | 'ready'>('');
 const timer = ref<number | undefined>();
-const versions = computed(() => [...new Set(items.value.map(item => item.pin.key.version))].sort());
-const visible = computed(() => items.value.filter(item =>
-  (!versionFilter.value || item.pin.key.version === versionFilter.value) &&
-  (!stateFilter.value || item.state === stateFilter.value)));
+const versions = computed(() => [...new Set(visible.value.map(item => item.pin.key.version))].sort());
+const stateFiltered = computed(() => items.value.filter(item => !stateFilter.value || (stateFilter.value === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === stateFilter.value)));
+const visible = computed(() => stateFiltered.value.filter(item => !versionFilter.value || item.pin.key.version === versionFilter.value));
 const stateCounts = computed(() => Object.fromEntries(
-  ['draft', 'proposed', 'locked', 'released'].map(state => [state, items.value.filter(item => item.state === state).length]),
-) as Record<TypeState, number>);
-const readyCount = computed(() => items.value.filter(item => item.state === 'locked' && !item.release_blocker).length);
+  ['draft', 'proposed', 'locked', 'ready', 'released'].map(state => [state, visible.value.filter(item => state === 'ready' ? item.state === 'locked' && !item.release_blocker : item.state === state).length]),
+) as Record<TypeState | 'ready', number>);
+const readyCount = computed(() => visible.value.filter(item => item.state === 'locked' && !item.release_blocker).length);
 const releaseSummary = computed(() => {
-  const released = items.value.filter(item => item.state === 'released');
-  const latest = released.map(item => item.last_change?.at ?? 0).sort((a, b) => b - a)[0];
-  return { count: released.length, latest };
+  const released = visible.value.filter(item => item.state === 'released');
+  return [...new Set(released.map(item => item.pin.key.version))].map(version => {
+    const rows = released.filter(item => item.pin.key.version === version);
+    return { version, count: rows.length, latest: Math.max(...rows.map(item => item.released_at ?? 0)) };
+  });
 });
 const eligible = computed(() => visible.value.filter(item => selected.value.includes(item.pin.digest) && item.state !== 'draft'));
 const currentSummaryForDetail = computed(() => currentSummary.value);
+async function openHistory(name: string, version: string) {
+  await openType(name, version);
+  window.setTimeout(() => document.getElementById(`history-${detail.value?.pin.digest}`)?.scrollIntoView?.(), 0);
+}
 
 function fail(cause: unknown) {
   error.value = cause instanceof Error ? cause.message : String(cause);
@@ -52,7 +57,7 @@ function fail(cause: unknown) {
 }
 async function load() {
   try {
-    items.value = await api.list(versionFilter.value || undefined);
+    items.value = await api.list();
     error.value = '';
   } catch (cause) {
     fail(cause);
@@ -80,18 +85,12 @@ async function openType(name: string, version: string) {
 async function openEvidence() {
   try {
     evidence.value = [];
-    for (const item of items.value) evidence.value.push(await api.show(item.pin.key));
+    for (const item of items.value.filter(value => (!versionFilter.value || value.pin.key.version === versionFilter.value) && (value.state === 'locked' || value.state === 'released'))) evidence.value.push(await api.show(item.pin.key));
     page.value = 'evidence';
     error.value = '';
   } catch (cause) {
     fail(cause);
   }
-}
-function selectedGroup(action: Action): GroupRequest {
-  return {
-    action,
-    selection: eligible.value.map(item => ({ pin: item.pin, review_token: item.review_token })),
-  };
 }
 async function inspect(action: Action, keys = eligible.value.map(item => item.pin.key)) {
   try {
@@ -112,7 +111,7 @@ async function inspect(action: Action, keys = eligible.value.map(item => item.pi
   }
 }
 async function confirmReview() {
-  if (!review.value || !session.value || !review.value.group.selection.length || review.value.omitted.length) return;
+  if (!review.value || !session.value || !review.value.group.selection.length) { if (review.value?.group.selection.length && !session.value) error.value = 'Sign in to confirm'; return; }
   try {
     await api.transition(review.value.group);
     review.value = null;
@@ -178,16 +177,16 @@ onMounted(load);
       :version-filter="versionFilter"
       :state-filter="stateFilter"
       :toggle="changedSelection"
-      :open="openType"
-      @version="versionFilter = $event; load()"
+      :open="openHistory"
+      @version="versionFilter = $event"
       @state="stateFilter = $event"
       @review="inspect($event)"
     />
-    <Types v-if="page === 'types'" :items="visible" :open="openType" @review="inspect" />
+    <Types v-if="page === 'types'" :items="visible" :open="openType" :state-filter="stateFilter" @state="stateFilter = $event" @review="inspect" />
     <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @review="inspect" />
     <Evidence v-if="page === 'evidence'" :items="evidence" :open="openType" />
     <SignIn v-if="page === 'signin'" :signed-in="session?.name || ''" @submit="signIn" @signout="signOut" />
-    <GroupReview :review="review" :details="reviewedDetails" :confirm="confirmReview" />
+    <GroupReview :review="review" :details="reviewedDetails" :confirm="confirmReview" :signed-in="Boolean(session)" />
   </main>
 </template>
 

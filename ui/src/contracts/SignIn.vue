@@ -9,7 +9,7 @@ const password = ref('');
   <section>
     <h1>Sign in</h1>
     <form @submit.prevent="emit('submit', name, password)">
-      <label>Person <input v-model="name" autocomplete="username"></label>
+      <label>Name <input v-model="name" autocomplete="username"></label>
       <label>Password <input v-model="password" type="password" autocomplete="current-password"></label>
       <button>Sign in</button>
     </form>
