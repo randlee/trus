@@ -19,6 +19,18 @@ the signed-in session. `StoredType` includes `pin, definition, state, evidence, 
 List returns summaries with status and release blocker. Drop and evidence return the affected key.
 Export returns the pinned definition with existing encoded byte fields unchanged.
 
+## Cut
+
+| Track | Closure | Boundaries |
+| --- | --- | --- |
+| Contract | Contract | Schema and API types |
+| Store, service, CLI, daemon, web | Boundary (five independent briefs) | SQLite, application, native CLI, HTTP, browser |
+| Proof | Integration | Composition and acceptance |
+
+The critical path is Contract → one boundary → Proof (three work beads). The graph width is five.
+There are ten named must-follow edges across seven work beads and two held review briefs.
+The wave cut and reviews are lifecycle gates outside these counts.
+
 ## Contract
 
 Strut owns this brief. Plan record paths: `docs/trus-schema/requirements`. Records: REQ-TRS-0001.
