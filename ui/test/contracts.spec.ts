@@ -4,6 +4,7 @@ import App from '../src/App.vue';
 import Home from '../src/contracts/Home.vue';
 import Types from '../src/contracts/Types.vue';
 import TypePage from '../src/contracts/Type.vue';
+import Evidence from '../src/contracts/Evidence.vue';
 import { createClient } from '../src/contracts/client';
 import { clearSession, readSession, saveSession } from '../src/contracts/state';
 import type { GroupReview, StoredType, TypeSummary } from '../src/contracts/wire';
@@ -322,7 +323,46 @@ describe('ContractApp views and actions', () => {
       item: { ...stored, definition: { ...stored.definition, model: Array.from({ length: 100 }, (_, index) => `new ${index}`).join('\n') } },
       summary, previous: { ...previous, definition: { ...previous.definition, model: Array.from({ length: 100 }, (_, index) => `old ${index}`).join('\n') } }, open: vi.fn(),
     } });
-    expect(longPage.text()).toContain('Diff truncated at 80 lines');
+    expect(longPage.text()).toContain('changed and');
+  });
+  it('finds late model, schema and rendering changes after a long common prefix', () => {
+    const prefix = Array.from({ length: 100 }, (_, index) => `same ${index}`).join('\n');
+    const previous = { ...stored, definition: { ...stored.definition, model: prefix, schema: prefix, renderings: { rust: prefix } } };
+    const item = { ...stored, definition: { ...stored.definition, model: `${prefix}\nmodel-late`, schema: `${prefix}\nschema-late`, renderings: { rust: `${prefix}\nrust-late` } } };
+    const wrapper = mount(TypePage, { props: { item, summary, previous, open: vi.fn() } });
+    expect(wrapper.text()).toContain('+ model-late');
+    expect(wrapper.text()).toContain('+ schema-late');
+    expect(wrapper.text()).toContain('+ rust-late');
+  });
+  it('marks identical definitions as unchanged and keeps both sides of bounded replacements', () => {
+    const identical = mount(TypePage, { props: { item: stored, summary, previous: stored, open: vi.fn() } });
+    expect(identical.text()).toContain('No changes; inputs are identical');
+    const before = Array.from({ length: 100 }, (_, index) => `old ${index}`).join('\n');
+    const after = Array.from({ length: 100 }, (_, index) => `new ${index}`).join('\n');
+    const replaced = mount(TypePage, { props: {
+      item: { ...stored, definition: { ...stored.definition, model: after } }, summary,
+      previous: { ...stored, definition: { ...stored.definition, model: before } }, open: vi.fn(),
+    } });
+    const diff = replaced.get('#changes pre').text();
+    expect(diff).toContain('− old 0');
+    expect(diff).toContain('+ new 0');
+    expect(diff).toContain('changed and');
+    expect(diff.split('\n').length).toBeLessThanOrEqual(80);
+  });
+  it('keeps case reports distinct when slash-delimited labels would collide', () => {
+    const first = { repo: 'a/b', language: 'c', suite: 'd', case_id: 'e' };
+    const second = { repo: 'a', language: 'b/c', suite: 'd', case_id: 'e' };
+    const item = { ...stored, definition: { ...stored.definition, required_cases: [first, second] }, reports: [
+      { ...stored.reports[0]!, case: first, outcome: 'pass' as const },
+      { ...stored.reports[0]!, case: second, outcome: 'fail' as const, commit: 'b'.repeat(40) },
+    ] };
+    const wrapper = mount(Evidence, { props: { item, open: vi.fn() } });
+    const groups = wrapper.findAll('article').filter(group => group.find('h2').exists());
+    expect(groups).toHaveLength(2);
+    expect(groups[0]!.text()).toContain('a/b / c / d / e');
+    expect(groups[0]!.text()).toContain('pass');
+    expect(groups[1]!.text()).toContain('a / b/c / d / e');
+    expect(groups[1]!.text()).toContain('fail');
   });
   it('does not show Draft actions and clears reviewed selection before confirmation', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });

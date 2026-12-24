@@ -10,15 +10,21 @@ export function clearSession(storage: Storage = sessionStorage) { storage.remove
 export function displayStatus(item: TypeSummary) {
   return item.state === 'locked' ? (item.release_blocker ? 'locked' : 'ready') : item.state;
 }
-const caseId = (item: CaseKey) => `${item.repo}/${item.language}/${item.suite}/${item.case_id}`;
+const caseId = (item: CaseKey) =>
+  JSON.stringify([item.repo, item.language, item.suite, item.case_id]);
 export function evidenceCases(item: StoredType) {
   const cases = new Map<string, { key: CaseKey; reports: CaseReport[] }>();
-  for (const key of item.definition.required_cases) cases.set(caseId(key), { key, reports: [] });
+  for (const key of item.definition.required_cases) {
+    cases.set(caseId(key), { key, reports: [] });
+  }
   for (const report of item.reports) {
     const id = caseId(report.case);
-    const group = cases.get(id) ?? { key: report.case, reports: [] };
-    group.reports.push(report);
-    cases.set(id, group);
+    const found = cases.get(id);
+    if (found) found.reports.push(report);
+    else cases.set(id, { key: report.case, reports: [report] });
   }
-  return [...cases.entries()].map(([id, value]) => ({ id, ...value }));
+  return [...cases.entries()].map(([id, value]) => ({
+    id,
+    ...value,
+  }));
 }
