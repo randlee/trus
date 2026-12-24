@@ -195,7 +195,7 @@ describe('ContractApp views and actions', () => {
     await wrapper.get('[aria-label="Version filter"]').setValue('0.10');
     await wrapper.get('nav').findAll('button')[1].trigger('click');
     expect(wrapper.text()).toContain('0.1');
-    await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.get('button').trigger('click');
+    await wrapper.findAll('tbody tr').find(row => row.text().includes('Rust::Type'))!.findAll('button').find(button => button.text() === '0.10')!.trigger('click');
     await flushPromises();
     await wrapper.findAll('button').find(button => button.text() === 'Open evidence report')!.trigger('click');
     await flushPromises();
@@ -240,9 +240,10 @@ describe('ContractApp views and actions', () => {
   it('filters Home by name and kind, orders versions stably, and separates history navigation', async () => {
     const history = vi.fn();
     const open = vi.fn();
+    const clear = vi.fn();
     const wrapper = mount(Home, { props: {
       items: [otherVersion, summary, draft], versions: ['0.1', '0.10'], stateCounts: { draft: 1, proposed: 0, locked: 0, ready: 2, released: 0 },
-      readyCount: 2, releaseSummary: [], selected: [], versionFilter: '', stateFilter: '', toggle: vi.fn(), open, history,
+      readyCount: 2, releaseSummary: [], selected: [], versionFilter: '', stateFilter: '', toggle: vi.fn(), open, history, clear,
     } });
     expect(wrapper.findAll('tbody tr').map(row => row.text())).toEqual([
       expect.stringContaining('Draft::Type'), expect.stringContaining('Rust::Type'), expect.stringContaining('Rust::Type'),
@@ -251,6 +252,7 @@ describe('ContractApp views and actions', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2);
     await wrapper.get('[aria-label="Kind filter"]').setValue('record');
     expect(wrapper.findAll('tbody tr')).toHaveLength(2);
+    expect(clear).toHaveBeenCalledTimes(2);
     await wrapper.get('[aria-label="Find a type"]').setValue('missing');
     expect(wrapper.text()).toContain('No types match these filters.');
     await wrapper.get('[aria-label="Find a type"]').setValue('Rust::Type');
@@ -263,10 +265,48 @@ describe('ContractApp views and actions', () => {
     const old = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '1.0' }, digest: 'group-old' }, passing_languages: ['python'] };
     const current = { ...summary, pin: { ...pin, key: { name: 'Grouped', version: '2.0' }, digest: 'group-current' }, passing_languages: ['rust'], last_change: { action: 'release', actor: 'two@team', at: 20 } };
     const wrapper = mount(Types, { props: { items: [current, old], open: vi.fn(), stateFilter: '' } });
-    const versions = wrapper.get('tbody tr').findAll('td')[4].text();
-    expect(versions).toContain('1.0 · Ready to release · python · lock by one@team');
-    expect(versions).toContain('2.0 · Ready to release · rust · release by two@team');
-    expect(wrapper.get('thead').text()).toContain('Kind');
+    const cells = wrapper.get('tbody tr').findAll('td');
+    expect(wrapper.get('thead').text()).toContain('In progress');
+    expect(wrapper.get('thead').text()).toContain('Passing tests');
+    expect(wrapper.get('thead').text()).toContain('Last change');
+    expect(cells[4].text()).toContain('1.0');
+    expect(cells[5].text()).toContain('1.0 · python');
+    expect(cells[5].text()).toContain('2.0 · rust');
+    expect(cells[6].text()).toContain('1.0 · lock by one@team');
+    expect(cells[6].text()).toContain('2.0 · release by two@team');
+  });
+  it('filters Types by kind on the visible version and displays only visible kinds', async () => {
+    const record: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Mixed', version: '1' }, digest: 'mixed-record' }, kind: 'record' };
+    const enumeration: TypeSummary = { ...summary, pin: { ...pin, key: { name: 'Mixed', version: '2' }, digest: 'mixed-enum' }, kind: 'enum' };
+    const wrapper = mount(Types, { props: { items: [record, enumeration], open: vi.fn(), stateFilter: '' } });
+    await wrapper.get('[aria-label="Version filter"]').setValue('1');
+    expect(wrapper.get('tbody tr').findAll('td')[1].text()).toBe('record');
+    await wrapper.get('[aria-label="Version filter"]').setValue('2');
+    await wrapper.get('[aria-label="Kind filter"]').setValue('record');
+    expect(wrapper.text()).toContain('No types match these filters.');
+  });
+  it('clears selected pins and pending review when Home name or kind filters change', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    mockFetch();
+    const wrapper = mount(App, { props: { client: {} as never } });
+    await flushPromises();
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(true);
+    await wrapper.get('[aria-label="Find a type"]').setValue('Draft');
+    await flushPromises();
+    expect(wrapper.text()).toContain('0 selected');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
+    await wrapper.get('[aria-label="Find a type"]').setValue('');
+    await wrapper.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await wrapper.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(true);
+    await wrapper.get('[aria-label="Kind filter"]').setValue('record');
+    await flushPromises();
+    expect(wrapper.text()).toContain('0 selected');
+    expect(wrapper.findAll('button').some(button => button.text() === 'Confirm release')).toBe(false);
   });
   it('shows bounded model, schema and rendering diffs and disables blocked release', () => {
     const previous = { ...stored, pin: { ...pin, key: { ...key, version: '0.9' } }, definition: { ...stored.definition, model: 'before source', schema: '{"type":"string"}', renderings: { rust: 'struct Before;' } } };

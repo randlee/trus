@@ -15,9 +15,12 @@ const groups = computed(() => {
   for (const item of props.items) byName.set(item.pin.key.name, [...(byName.get(item.pin.key.name) ?? []), item]);
   return [...byName.entries()].map(([name, rows]) => {
     const released = rows.filter(item => item.state === 'released').sort((a, b) => (b.released_order ?? 0) - (a.released_order ?? 0));
-    const visible = rows.filter(item => (!version.value || item.pin.key.version === version.value) && (!props.stateFilter || displayStatus(item) === props.stateFilter));
+    const visible = rows.filter(item => (!version.value || item.pin.key.version === version.value)
+      && (!props.stateFilter || displayStatus(item) === props.stateFilter)
+      && (!kind.value || item.kind === kind.value))
+      .sort((a, b) => a.pin.key.version.localeCompare(b.pin.key.version));
     return { name, rows, visible, released: released[0] };
-  }).filter(group => group.visible.length && group.name.toLowerCase().includes(query.value.toLowerCase()) && (!kind.value || group.rows.some(item => item.kind === kind.value)))
+  }).filter(group => group.visible.length && group.name.toLowerCase().includes(query.value.toLowerCase()))
     .sort((a, b) => (sort.value === 'name' ? a.name.localeCompare(b.name) : displayStatus(a.visible[0]!).localeCompare(displayStatus(b.visible[0]!)) || a.name.localeCompare(b.name)));
 });
 function readable(at: number | undefined) {
@@ -35,16 +38,46 @@ function readable(at: number | undefined) {
       <label>Sort<select aria-label="Sort types" v-model="sort"><option value="name">Name</option><option value="status">Status</option></select></label>
     </div>
     <table>
-      <thead><tr><th>Name</th><th>Kind</th><th>Status</th><th>Released</th><th>Versions</th><th>Actions</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Name</th><th>Kind</th><th>Status</th><th>Released</th>
+          <th>In progress</th><th>Passing tests</th><th>Last change</th><th>Actions</th>
+        </tr>
+      </thead>
       <tbody>
         <tr v-for="group in groups" :key="group.name">
-          <td>{{ group.name }}</td><td>{{ group.rows[0]?.kind }}</td>
+          <td>{{ group.name }}</td>
+          <td>{{ [...new Set(group.visible.map(item => item.kind))].join(', ') }}</td>
           <td>{{ [...new Set(group.visible.map(item => displayStatus(item) === 'ready' ? 'Ready to release' : displayStatus(item)))].join(', ') }}</td>
           <td>{{ group.released?.pin.key.version ?? '—' }}</td>
-          <td><div v-for="item in group.visible" :key="item.pin.digest"><button @click="open(item.pin.key.name, item.pin.key.version)">{{ item.pin.key.version }}</button> · {{ displayStatus(item) === 'ready' ? 'Ready to release' : displayStatus(item) }} · {{ item.passing_languages.join(', ') || '—' }} · {{ item.last_change ? `${item.last_change.action} by ${item.last_change.actor} at ${readable(item.last_change.at)}` : '—' }}</div></td>
-          <td class="actions"><template v-for="item in group.visible" :key="`actions/${item.pin.digest}`"><button v-if="item.state === 'proposed'" @click="emit('review', 'lock', [item.pin.key])">Lock {{ item.pin.key.version }}</button><button v-if="item.state === 'locked'" @click="emit('review', 'unlock', [item.pin.key])">Unlock {{ item.pin.key.version }}</button><button v-if="item.state === 'locked'" @click="emit('review', 'release', [item.pin.key])">Release {{ item.pin.key.version }}</button></template></td>
+          <td>
+            <div v-for="item in group.visible.filter(value => value.state !== 'released')" :key="item.pin.digest">
+              <button @click="open(item.pin.key.name, item.pin.key.version)">{{ item.pin.key.version }}</button>
+              · {{ displayStatus(item) === 'ready' ? 'Ready to release' : displayStatus(item) }}
+            </div>
+            <span v-if="!group.visible.some(item => item.state !== 'released')">—</span>
+          </td>
+          <td>
+            <div v-for="item in group.visible" :key="item.pin.digest">
+              <button @click="open(item.pin.key.name, item.pin.key.version)">{{ item.pin.key.version }}</button>
+              · {{ item.passing_languages.join(', ') || '—' }}
+            </div>
+          </td>
+          <td>
+            <div v-for="item in group.visible" :key="item.pin.digest">
+              <button @click="open(item.pin.key.name, item.pin.key.version)">{{ item.pin.key.version }}</button>
+              · {{ item.last_change ? `${item.last_change.action} by ${item.last_change.actor} at ${readable(item.last_change.at)}` : '—' }}
+            </div>
+          </td>
+          <td class="actions">
+            <template v-for="item in group.visible" :key="`actions/${item.pin.digest}`">
+              <button v-if="item.state === 'proposed'" @click="emit('review', 'lock', [item.pin.key])">Lock {{ item.pin.key.version }}</button>
+              <button v-if="item.state === 'locked'" @click="emit('review', 'unlock', [item.pin.key])">Unlock {{ item.pin.key.version }}</button>
+              <button v-if="item.state === 'locked'" @click="emit('review', 'release', [item.pin.key])">Release {{ item.pin.key.version }}</button>
+            </template>
+          </td>
         </tr>
-        <tr v-if="!groups.length"><td colspan="6">No types match these filters.</td></tr>
+        <tr v-if="!groups.length"><td colspan="8">No types match these filters.</td></tr>
       </tbody>
     </table>
   </section>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { Action, TypeState, TypeSummary } from './wire';
 import { displayStatus } from './state';
 const props = defineProps<{
@@ -25,7 +25,10 @@ const emit = defineEmits<{
 }>();
 const query = ref('');
 const kind = ref('');
-const items = computed(() => props.items.filter(item => item.pin.key.name.toLowerCase().includes(query.value.toLowerCase()) && (!kind.value || item.kind === kind.value)).sort((a, b) => a.pin.key.name.localeCompare(b.pin.key.name) || a.pin.key.version.localeCompare(b.pin.key.version)));
+watch([query, kind], () => props.clear?.());
+const items = computed(() => props.items
+  .filter(item => item.pin.key.name.toLowerCase().includes(query.value.toLowerCase()) && (!kind.value || item.kind === kind.value))
+  .sort((a, b) => a.pin.key.name.localeCompare(b.pin.key.name) || a.pin.key.version.localeCompare(b.pin.key.version)));
 const selectedItems = computed(() => items.value.filter(item => props.selected.includes(item.pin.digest)));
 const visiblePins = computed(() => items.value.map(item => item.pin.digest));
 const hasSelected = (state: TypeState) => selectedItems.value.some(item => item.state === state);
