@@ -19,15 +19,15 @@ module = "trus-schema"
 records_dir = "docs/trus-schema/requirements"
 paths = ["crates/schema/src/lib.rs", "crates/schema/src/contract.rs", "crates/schema/tests/contract.rs", "crates/api-types/src/lib.rs", "crates/api-types/src/contract.rs", "crates/api-types/tests/contract.rs", "Cargo.toml", "Cargo.lock", "crates/schema/Cargo.toml", "crates/daemon/Cargo.toml", "crates/service/Cargo.toml", "ui/test/contract-wire.json", "crates/cli/Cargo.toml", "crates/api-types/Cargo.toml", "crates/store-sqlite/Cargo.toml", "boundaries/trus-api-types/trus-api-types.toml", "boundaries/trus-schema/trus-schema.toml", "boundaries/trus-cli/trus-cli.toml", "boundaries/trus-daemon/trus-daemon.toml", "boundaries/trus-service/trus-service.toml", "boundaries/trus-store-sqlite/trus-store-sqlite.toml", "crates/schema/src/contract_test_support.rs", "crates/api-types/src/contract_test_support.rs", "ui/src/contracts/wire.ts"]
 records = ["REQ-TRS-0001", "ADR-TRS-0003", "ADR-TRS-0004"]
-delivers = ["TypeKey", "ContractStore", "TrusRequest", "ErrorCode", "ContractApplication", "SignInRequest", "SessionInfo", "EvidenceRequest", "CaseReport", "QaReview", "Clock", "evidence_digest", "review_token", "ui::ContractWire"]
+delivers = ["TypeKey", "ContractStore", "TrusRequest", "ErrorCode", "ContractApplication", "SignInRequest", "SessionInfo", "EvidenceRequest", "CaseReport", "QaReview", "Clock", "evidence_digest", "review_token", "ui::ContractWire", "sha256_hex", "validate_key", "canonical_definition", "digest", "ContractStore::export"]
 
 [tracks.store]
 wave = 1
 module = "trus-store-sqlite"
 records_dir = "docs/trus-store-sqlite/requirements"
 paths = ["crates/store-sqlite/src/lib.rs", "crates/store-sqlite/src/contract.rs", "crates/store-sqlite/migrations/0002_contracts.sql", "crates/store-sqlite/tests/contract.rs", "crates/store-sqlite/tests/membership.rs", "crates/schema/membership.toml", "schema/widgets/.tbls.yml"]
-records = ["REQ-TRS-0001", "REQ-TRS-0002", "REQ-TRS-0004", "REQ-TRS-0009", "ADR-TRS-0001", "ADR-TRS-0003"]
-consumes = ["ContractStore", "evidence_digest", "review_token"]
+records = ["REQ-TRS-0001", "REQ-TRS-0002", "REQ-TRS-0004", "REQ-TRS-0009", "ADR-TRS-0001", "ADR-TRS-0003", "REQ-TRS-0008"]
+consumes = ["ContractStore", "evidence_digest", "review_token", "canonical_definition", "digest", "ContractStore::export"]
 delivers = ["store_sqlite::Store"]
 
 [tracks.service]
@@ -35,8 +35,8 @@ wave = 1
 module = "trus-service"
 records_dir = "docs/trus-service/requirements"
 paths = ["crates/service/src/lib.rs", "crates/service/src/contracts.rs", "crates/service/tests/contracts.rs"]
-records = ["REQ-TRS-0005", "REQ-TRS-0008", "ADR-TRS-0003"]
-consumes = ["ContractStore", "TypeKey", "ContractApplication", "Clock"]
+records = ["REQ-TRS-0005", "ADR-TRS-0003"]
+consumes = ["ContractStore", "TypeKey", "ContractApplication", "Clock", "sha256_hex", "validate_key", "ContractStore::export"]
 delivers = ["service::Contracts", "Contracts::new"]
 
 [tracks.cli]
@@ -45,7 +45,7 @@ module = "trus-cli"
 records_dir = "docs/trus-cli/requirements"
 paths = ["crates/cli/src/lib.rs", "crates/cli/src/main.rs", "crates/cli/tests/contracts.rs", "crates/cli/tests/config_failure.rs", "crates/cli/tests/support/report_only.rs", "crates/cli/tests/open/sqlite.rs"]
 records = ["REQ-TRS-0005", "ADR-TRS-0004"]
-consumes = ["TrusRequest", "ErrorCode"]
+consumes = ["TrusRequest", "ErrorCode", "sha256_hex", "validate_key", "digest"]
 delivers = ["cli::Command"]
 
 [tracks.daemon]

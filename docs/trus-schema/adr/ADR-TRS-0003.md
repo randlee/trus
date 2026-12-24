@@ -21,8 +21,8 @@ REQ-TRS-0001 and REQ-TRS-0008 require the same type/version bytes for every cons
 
 Use SHA-256 over a version-tagged JSON tuple containing the type/version key and
 canonical definition. Explicitly sort nested object keys, preserve arrays and strings,
-and use compact JSON. Store the canonical definition bytes. HTTP returns those bytes
-as a JSON string. The default export writes them directly. The daemon's configured
+and use compact JSON. Store the canonical definition bytes. Store checks the pin and state and returns those
+bytes unchanged. HTTP returns them as a JSON string. The default export writes them directly. The daemon's configured
 database scopes each pin by project.
 
 ### Rationale
