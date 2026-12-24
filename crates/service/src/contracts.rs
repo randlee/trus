@@ -27,13 +27,6 @@ fn hash(s: &str) -> bool {
         && s.bytes()
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
-fn pin(p: &Pin) -> Result<(), Fault> {
-    validate_key(&p.key)?;
-    if !hash(&p.digest) {
-        return Err(invalid("invalid digest"));
-    }
-    Ok(())
-}
 fn reviewer(s: &str) -> bool {
     s.split_once('@')
         .is_some_and(|(a, b)| valid_signer_part(a) && valid_signer_part(b))
@@ -48,7 +41,7 @@ fn validate_group(g: &GroupRequest) -> Result<(), Fault> {
         return Err(invalid("empty selection"));
     }
     for item in &g.selection {
-        pin(&item.pin)?;
+        validate_pin(&item.pin)?;
         if !hash(&item.review_token) {
             return Err(invalid("invalid review token"));
         }
@@ -77,15 +70,14 @@ impl<S: ContractStore> Contracts<S> {
                 .any(|s| !nonempty(&s.id) || !nonempty(&s.source))
             || d.required_cases.iter().any(|c| !case(c))
             || d.references.iter().any(|r| validate_key(r).is_err())
-            || input.schema_match.model_hash != sha256_hex(d.model.as_bytes())
-            || input.schema_match.schema_hash != sha256_hex(d.schema.as_bytes())
+            || validate_schema_match(d, &input.schema_match).is_err()
         {
             return Err(invalid("invalid definition or schema match"));
         }
         self.store.put_draft(input).await
     }
     pub async fn first_review(&self, input: FirstReview) -> Result<(), Fault> {
-        pin(&input.pin)?;
+        validate_pin(&input.pin)?;
         if !reviewer(&input.reviewer) {
             return Err(invalid("invalid reviewer"));
         }
@@ -94,7 +86,7 @@ impl<S: ContractStore> Contracts<S> {
             .await
     }
     pub async fn evidence(&self, input: EvidenceRequest) -> Result<(), Fault> {
-        pin(&input.pin)?;
+        validate_pin(&input.pin)?;
         if !nonempty(&input.lock_id) {
             return Err(invalid("missing lock"));
         }
@@ -142,7 +134,7 @@ impl<S: ContractStore> Contracts<S> {
         self.store.drop_unlocked(&key).await
     }
     pub async fn export(&self, p: Pin) -> Result<ExportDocument, Fault> {
-        pin(&p)?;
+        validate_pin(&p)?;
         self.store.export(&p).await
     }
     pub async fn transition(
@@ -195,8 +187,8 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
             }
             TrusRequest::Export(v) => json!(self.export(v).await?),
             TrusRequest::List(v) => {
-                if v.as_ref().is_some_and(|v| !nonempty(v)) {
-                    return Err(invalid("invalid version"));
+                if let Some(version) = &v {
+                    validate_version(version)?;
                 }
                 json!(self.store.list(v.as_deref()).await?)
             }
@@ -564,5 +556,25 @@ mod tests {
         let mut value = serde_json::to_value(input()).unwrap();
         value["definition"]["samples"] = serde_json::json!("wrong shape");
         assert!(serde_json::from_value::<AddRequest>(value).is_err());
+    }
+    #[tokio::test]
+    async fn catalogue_filter_uses_exact_version_grammar() {
+        let app = app(StoreResults {
+            list: Some(Ok(vec![])),
+            ..Default::default()
+        });
+        for bad in ["", "a&b", "é", &"x".repeat(65)] {
+            assert_invalid(app.handle(TrusRequest::List(Some(bad.into())), None).await);
+            assert!(app.store.calls().is_empty());
+        }
+        for good in ["1", "Rust::v1", &"x".repeat(64)] {
+            app.handle(TrusRequest::List(Some(good.into())), None)
+                .await
+                .unwrap();
+            assert_eq!(
+                app.store.calls().last(),
+                Some(&StoreCall::List(Some(good.into())))
+            );
+        }
     }
 }
