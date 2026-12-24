@@ -1,0 +1,268 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "fixtures/phase-a",
+    "scripts",
+    "boundaries",
+    "sc-lint.toml",
+    ".github/workflows/ci.yml"
+  ],
+  "frozen_head": "da33efe2e7370965f284582706a13774f623f147",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1452,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 880,
+      "limit": 880
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.162",
+      "severity": "important",
+      "location": "ui/src/App.vue:114-157",
+      "summary": "The list is not re-read on navigation or group review (openType discards its fresh read), so Home and Types show old state and review sends stale tokens until a browser reload.",
+      "net_line_delta": 5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.163",
+      "severity": "important",
+      "location": "ui/src/App.vue:137-193",
+      "summary": "After a transition started outside the type page, or a refused one, the type and Evidence pages keep the old state, including reports and QA an unlock deleted.",
+      "net_line_delta": 5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.164",
+      "severity": "important",
+      "location": "ui/src/App.vue:83-99",
+      "summary": "Any UI event that bumps the review generation also discards the list response in flight, leaving an empty or pre-transition catalogue shown as current.",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.165",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:17-33",
+      "summary": "With two changes more than 39 lines apart the diff omits the later one and marks unchanged lines between them as removed and added.",
+      "net_line_delta": 12,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.166",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:16-18",
+      "summary": "An error body with no error object throws a raw TypeError, and an unrecognised code keeps the untrusted server message.",
+      "net_line_delta": 3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.167",
+      "severity": "minor",
+      "location": "sc-lint.toml:71,75",
+      "summary": "The two new Pydantic fixture gates resolve unpinned pydantic/jsonschema at run time yet require exact schema equality, so one commit can pass or fail by day or machine.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.168",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:370-376",
+      "summary": "The CLI picks its digest message by matching schema validate_pin's message text, and the digest rule is still written again in service hash() (residual of trs-phase-a.69).",
+      "net_line_delta": -6,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.169",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:17",
+      "summary": "The browser keeps a hand-written second list of wire error codes behind an `as ErrorCode` cast, so check:types cannot detect drift.",
+      "net_line_delta": 3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.170",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:129-140 (api/openapi.json:646)",
+      "summary": "The daemon rejects unknown members inside key, definition and schema_match, but OpenAPI publishes those objects as open (residual of trs-phase-a.101).",
+      "net_line_delta": 5,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.171",
+      "severity": "important",
+      "location": "crates/store-sqlite/src/contract.rs:97-105",
+      "summary": "Wave 2 fix drops the cause of every genuine storage fault; nothing returns or logs it",
+      "net_line_delta": 3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.172",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:15",
+      "summary": "Browser still replaces every 401 message with a fixed \"Sign in again.\"",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.173",
+      "severity": "minor",
+      "location": "ui/src/contracts/GroupReview.vue:25",
+      "summary": "Release confirmation lists accepted reports without their artifact paths and digests",
+      "net_line_delta": 5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.174",
+      "severity": "minor",
+      "location": "ui/src/App.vue:268",
+      "summary": "Group confirmation still renders at the end of the page, away from the action buttons",
+      "net_line_delta": 6,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.175",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:85-92",
+      "summary": "ContractList still duplicates ContractSuccess<Vec<T>> after the X-B-7 fix",
+      "net_line_delta": -9,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": 34,
+  "triage": [
+    {
+      "finding": "trs-phase-a.162",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_review",
+      "reason": "App.vue:114-157 discards the fresh list and reuses cached tokens on inspection. Refresh from the daemon on catalogue entry and before review, and build the request from that same fresh list. Required by REQ-TRS-0009/-0011 and incomplete .82."
+    },
+    {
+      "finding": "trs-phase-a.163",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_review",
+      "reason": "App.vue:137-193 can show removed reports and QA as current after unlock and stale actions after conflict. QA reproduced this with fixed inputs. Invalidate affected exact-version snapshots on both outcomes and re-read the still-selected key without stealing navigation."
+    },
+    {
+      "finding": "trs-phase-a.164",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_review",
+      "reason": "App.vue:83-99 binds catalogue responses to unrelated review/navigation events. Supersede a catalogue read only with a newer catalogue read and present explicit loading, empty and failure states."
+    },
+    {
+      "finding": "trs-phase-a.165",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_diff",
+      "reason": "Type.vue:17-37 treats a distant changed span as one replacement, hiding the later change and overstating removed lines. Compare complete inputs and show bounded real change regions or an explicit coarse/incomplete large-input view with no exact changed-count claim."
+    },
+    {
+      "finding": "trs-phase-a.166",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_fault",
+      "reason": "client.ts:16-18 reads an absent nested error and publishes foreign debug text for unknown codes, both contrary to the Shared contract requirement. Validate the runtime envelope and expose only known typed messages."
+    },
+    {
+      "finding": "trs-phase-a.167",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate",
+      "reason": "sc-lint.toml:71-75 resolves arbitrary Pydantic and jsonschema versions for exact committed-schema assertions. Pin tested validation inputs and share the Pydantic version across both commands."
+    },
+    {
+      "finding": "trs-phase-a.168",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "cli/lib.rs:370-376 branches on the diagnostic of the shared validator, but the currently tested digest outcomes are correct. Plan a compatible shared digest-diagnostic API with Service in Phase B; no current release or stored-data defect requires this cleanup."
+    },
+    {
+      "finding": "trs-phase-a.169",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_fault",
+      "reason": "client.ts:17 uses a cast over a repeated code list. While repairing the same decoder, make its allowed runtime keys exhaustive against generated ErrorCode so build catches code drift."
+    },
+    {
+      "finding": "trs-phase-a.170",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "schema/contract.rs:129-140 publishes nested request objects more permissively than author ingress. The daemon rejects extra content before write. Defer request-specific OpenAPI closure to Phase B to preserve tolerant read components and review generated client compatibility."
+    },
+    {
+      "finding": "trs-phase-a.171",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic",
+      "reason": "store-sqlite/contract.rs:97-105 drops the internal cause for unexpected transaction failures. Record it once at the existing internal tracing boundary while keeping public UNAVAILABLE generic and preserving typed fault messages."
+    },
+    {
+      "finding": "trs-phase-a.172",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_fault",
+      "reason": "client.ts:15 discards messages for known SESSION_REQUIRED envelopes. Keep the validated server message and status semantics for legitimate auth faults and use safe fallback text for malformed or unknown bodies."
+    },
+    {
+      "finding": "trs-phase-a.173",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_review",
+      "reason": "GroupReview.vue:22-25 omits artifact path/digest at the approval point although detail and evidence pages retain them. Render those accepted artifacts with their exact case so the confirmer can audit the shown group."
+    },
+    {
+      "finding": "trs-phase-a.174",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_review",
+      "reason": "App.vue:268 places confirmation below the full catalogue. Make the published current confirmation visibly reachable with the existing DOM update/focus mechanism, and retain cancel and keyboard behavior."
+    },
+    {
+      "finding": "trs-phase-a.175",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/routes.rs:85-92 retains a separate generic OpenAPI list type after removing duplicate dispatch. Its JSON shape and checked snapshots are equivalent. Defer the generated-schema refactor without changing the published contract in the landing pass."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "trus-schema",
+      "from": 715,
+      "to": 748,
+      "reason": "Schema Input planning gap after removing duplicate parser; measured +49 from the 699 baseline. Decision trs-phase-a.final_fix-wave_2.7."
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "from": 875,
+      "to": 880,
+      "reason": "Store Faults typed rollback and fail-closed decoding after the bounded recut. Decision trs-phase-a.final_fix-wave_2.11."
+    }
+  ],
+  "summary": "## Landing call\nHold MVP and LandStack. QA reproduced the stale-state path: a release or unlock can leave obsolete evidence and QA presented as current. The daemon rejects outdated review tokens. The hold concerns misleading stale evidence and blocked legitimate reviews. Findings .162–.164 supersede the claimed delivery of Wave 1 .82 for browser freshness. Wave 2 remains frozen.\nBoth source panels are conservative and pinned to this commit. Neither reviewer marked any finding blocking; the architect treats the three related approval-integrity observations as a landing blocker. QA reported its local gates passed, with phase_a and browser end-to-end tests left to CI.\n14 calls, 11 accepted and 3 Phase B deferrals. Five defined fix groups with sizes {'web_review': 5, 'web_diff': 1, 'web_fault': 3, 'fixture_gate': 1, 'store_diagnostic': 1}.\nThe owner-approved successor is linked below.\n\n## Finding decisions\nDecider arch-trus, triage bead trs-phase-a.final_fix-wave_2.wave_end-hexide_wave_triage.\n\n| Finding | Call | Fix bead or group | Reason |\n| --- | --- | --- | --- |\n| trs-phase-a.162 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_review | App.vue:114-157 discards the fresh list and reuses cached tokens on inspection. Refresh from the daemon on catalogue entry and before review, and build the request from that same fresh list. Required by REQ-TRS-0009/-0011 and incomplete .82. |\n| trs-phase-a.163 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_review | App.vue:137-193 can show removed reports and QA as current after unlock and stale actions after conflict. QA reproduced this with fixed inputs. Invalidate affected exact-version snapshots on both outcomes and re-read the still-selected key without stealing navigation. |\n| trs-phase-a.164 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_review | App.vue:83-99 binds catalogue responses to unrelated review/navigation events. Supersede a catalogue read only with a newer catalogue read and present explicit loading, empty and failure states. |\n| trs-phase-a.165 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_diff | Type.vue:17-37 treats a distant changed span as one replacement, hiding the later change and overstating removed lines. Compare complete inputs and show bounded real change regions or an explicit coarse/incomplete large-input view with no exact changed-count claim. |\n| trs-phase-a.166 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_fault | client.ts:16-18 reads an absent nested error and publishes foreign debug text for unknown codes, both contrary to the Shared contract requirement. Validate the runtime envelope and expose only known typed messages. |\n| trs-phase-a.167 | fix | trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate | sc-lint.toml:71-75 resolves arbitrary Pydantic and jsonschema versions for exact committed-schema assertions. Pin tested validation inputs and share the Pydantic version across both commands. |\n| trs-phase-a.168 | decision | — | cli/lib.rs:370-376 branches on the diagnostic of the shared validator, but the currently tested digest outcomes are correct. Plan a compatible shared digest-diagnostic API with Service in Phase B; no current release or stored-data defect requires this cleanup. |\n| trs-phase-a.169 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_fault | client.ts:17 uses a cast over a repeated code list. While repairing the same decoder, make its allowed runtime keys exhaustive against generated ErrorCode so build catches code drift. |\n| trs-phase-a.170 | decision | — | schema/contract.rs:129-140 publishes nested request objects more permissively than author ingress. The daemon rejects extra content before write. Defer request-specific OpenAPI closure to Phase B to preserve tolerant read components and review generated client compatibility. |\n| trs-phase-a.171 | fix | trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic | store-sqlite/contract.rs:97-105 drops the internal cause for unexpected transaction failures. Record it once at the existing internal tracing boundary while keeping public UNAVAILABLE generic and preserving typed fault messages. |\n| trs-phase-a.172 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_fault | client.ts:15 discards messages for known SESSION_REQUIRED envelopes. Keep the validated server message and status semantics for legitimate auth faults and use safe fallback text for malformed or unknown bodies. |\n| trs-phase-a.173 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_review | GroupReview.vue:22-25 omits artifact path/digest at the approval point although detail and evidence pages retain them. Render those accepted artifacts with their exact case so the confirmer can audit the shown group. |\n| trs-phase-a.174 | fix | trs-phase-a.final_repair-wave_3.wave-fix_web_review | App.vue:268 places confirmation below the full catalogue. Make the published current confirmation visibly reachable with the existing DOM update/focus mechanism, and retain cancel and keyboard behavior. |\n| trs-phase-a.175 | decision | — | daemon/routes.rs:85-92 retains a separate generic OpenAPI list type after removing duplicate dispatch. Its JSON shape and checked snapshots are equivalent. Defer the generated-schema refactor without changing the published contract in the landing pass. |\n\n## Wave delivery and growth\n\n| Wave | Net production delta | Summed task budgets | Design questions |\n| --- | --- | ---: | ---: |\n| 2 | -64 sc-lint Rust, +207 handwritten Vue/TypeScript; +143 combined | 354 | 0 stage:request design questions |\n\nThe forward migration adds 80 SQL lines and the sc-lint configuration adds 19 net lines. These are reported separately from the Rust and UI measure, as are tests, fixtures, generated files and dependency metadata.\nSchema input and Store faults were recut before approving the measured remaining need (.7, .11). Web Actions was initially compressed to its physical budget and needed a separate formatting follow-up. Measure readable implementations and run the actual Vue build before declaring a Web task delivered. Store is exactly at its enforced 880-line ceiling.\n\n## Discrepancies and carryover\nPhase finding counts from live metadata: {'fix': 89, 'decision': 12, 'duplicate': 11, 'declined': 5, None: 23}. The five successor groups include three singleton findings by necessity: a long-artifact diff, unexpected SQLite diagnostics, and Python fixture repeatability. Each has a different implementation boundary.\nCommitted Vue type drift remains a pre-existing gate-order concern. The current Justfile regenerates the committed UI file before test compares it. Carry a dedicated check-order change into Phase B so regeneration cannot mask tracked drift.\nClosed findings missing a triage reason: trs-phase-a.41, trs-phase-a.40, trs-phase-a.38, trs-phase-a.39, trs-phase-a.36, trs-phase-a.37, trs-phase-a.35, trs-phase-a.34, trs-phase-a.33, trs-phase-a.31, trs-phase-a.32, trs-phase-a.29, trs-phase-a.30, trs-phase-a.28, trs-phase-a.26, trs-phase-a.27, trs-phase-a.24, trs-phase-a.25, trs-phase-a.23, trs-phase-a.21, trs-phase-a.22, trs-phase-a.19, trs-phase-a.20.\nPrior closed findings lacking attributable measured removal evidence still count pending: trs-phase-a.149, trs-phase-a.143, trs-phase-a.96, trs-phase-a.97, trs-phase-a.71, trs-phase-a.72, trs-phase-a.69, trs-phase-a.70, trs-phase-a.67, trs-phase-a.68, trs-phase-a.66, trs-phase-a.60, trs-phase-a.153, trs-phase-a.130, trs-phase-a.126, trs-phase-a.125, trs-phase-a.122, trs-phase-a.123, trs-phase-a.121, trs-phase-a.120, trs-phase-a.108, trs-phase-a.106, trs-phase-a.103. Do not convert estimates or grouped net changes to landed savings.\n\n## Phase-wide removal accounting\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| trus-cli | 56 | 0 | 6 | 9 | 41 |\n| trus-daemon | 131 | 0 | 22 | 13 | 96 |\n| trus-model | 6 | 0 | 0 | 6 | 0 |\n| trus-scaffold | 25 | 0 | 0 | 25 | 0 |\n| trus-schema | 218 | 0 | 190 | 0 | 28 |\n| trus-service | 31 | 0 | 0 | 18 | 13 |\n| trus-store-sqlite | 42 | 0 | 8 | 6 | 28 |\n| ui | 15 | 0 | 0 | 0 | 15 |\n| web | 33 | 0 | 15 | 1 | 17 |"
+}

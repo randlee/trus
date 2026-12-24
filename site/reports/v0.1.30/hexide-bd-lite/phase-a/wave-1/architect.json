@@ -49,7 +49,7 @@
       "location": "boundaries/trus-api-types.toml:7,14",
       "summary": "The api-types boundary still names the deleted Widget as its facade and composition root.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 0a2bfad"
     },
     {
       "id": "trs-phase-a.59",
@@ -57,7 +57,7 @@
       "location": "store-sqlite/contract.rs:272-277",
       "summary": "Export rebuilds the definition-pin preimage by hand, so the pin framing is defined in both schema and store-sqlite.",
       "net_line_delta": 5,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.60",
@@ -65,7 +65,7 @@
       "location": "store-sqlite/contract.rs:81-91,510-521",
       "summary": "Contract error codes cross the store as string literals and fall back to UNAVAILABLE on any unmatched text.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.61",
@@ -81,7 +81,7 @@
       "location": "ui/client.ts:16-17",
       "summary": "The browser decoder neither maps the legacy INPUT.INVALID code nor maps unrecognised error responses to UNAVAILABLE, though the record requires both of CLI and browser.",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.63",
@@ -97,7 +97,7 @@
       "location": "boundaries/trus-cli.toml:16-18",
       "summary": "No automated gate stops the CLI from taking a normal dependency on service or daemon.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 0a2bfad"
     },
     {
       "id": "trs-phase-a.65",
@@ -113,7 +113,7 @@
       "location": "daemon/mcp.rs:45-80",
       "summary": "The mcp-app feature serves a widget view through a crate::view module that does not exist, so it cannot compile.",
       "net_line_delta": -28,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.67",
@@ -121,7 +121,7 @@
       "location": "daemon/Cargo.toml:17-20",
       "summary": "The general-db and ui-desktop features gate no production code after the widget delete operations were removed.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.68",
@@ -129,7 +129,7 @@
       "location": "daemon/ops.rs:23-32,90-91",
       "summary": "Operation registration still takes the stores although no registered operation reads them.",
       "net_line_delta": -4,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.69",
@@ -137,7 +137,7 @@
       "location": "cli/lib.rs:365-378,426-431",
       "summary": "The digest format and the schema-match hash binding are each implemented twice, in cli and in service.",
       "net_line_delta": -7,
-      "outcome": "open"
+      "outcome": "fixed 4ab5da0"
     },
     {
       "id": "trs-phase-a.70",
@@ -145,7 +145,7 @@
       "location": "store-sqlite/contract.rs:226-234",
       "summary": "State names are hand-written in the adapter beside the serde names that the same file uses to read them back.",
       "net_line_delta": -4,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.71",
@@ -153,7 +153,7 @@
       "location": "schema/lib.rs:43-94",
       "summary": "Public Postgres and MySQL store targets and constructors remain with no engine, consumer or record.",
       "net_line_delta": -13,
-      "outcome": "open"
+      "outcome": "fixed 3f53f59"
     },
     {
       "id": "trs-phase-a.72",
@@ -161,7 +161,7 @@
       "location": "daemon/routes.rs:76-141",
       "summary": "The daemon redeclares the response envelope that api-types already owns as TrusResponse, with a list branch that serializes identically to the other.",
       "net_line_delta": -6,
-      "outcome": "open"
+      "outcome": "fixed 1c81d91"
     },
     {
       "id": "trs-phase-a.73",
@@ -177,7 +177,7 @@
       "location": "ui/App.vue:31-37",
       "summary": "The \"ready to release\" rule is written four times across App.vue and Home.vue.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     },
     {
       "id": "trs-phase-a.75",
@@ -185,7 +185,7 @@
       "location": "crates/daemon/src/ops.rs:94",
       "summary": "The optional cron feature does not compile (E0596: ops is not mutable)",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed b5b4c0b"
     },
     {
       "id": "trs-phase-a.76",
@@ -193,7 +193,7 @@
       "location": "ui/src/contracts/GroupReview.vue:8",
       "summary": "Release confirmation shows no accepted evidence or QA sign-offs (REQ-TRS-0009)",
       "net_line_delta": 10,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.77",
@@ -201,7 +201,7 @@
       "location": "ui/src/App.vue:104",
       "summary": "Lock can be confirmed before first sign-offs are shown or after their read fails",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.78",
@@ -209,7 +209,7 @@
       "location": "ui/src/contracts/Types.vue:40",
       "summary": "Types page drops the baseline Kind column and derives Released from filtered rows",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     },
     {
       "id": "trs-phase-a.79",
@@ -241,7 +241,7 @@
       "location": "ui/src/App.vue:59-66,114-125",
       "summary": "the web pages keep showing state loaded at mount, so review tokens and detail pages go stale until a browser reload",
       "net_line_delta": 9,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.83",
@@ -257,7 +257,7 @@
       "location": "store-sqlite/src/contract.rs:84-90",
       "summary": "every store fault message repeats its code, so the CLI prints `PIN_MISMATCH: PIN_MISMATCH: pin does not match. `",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.85",
@@ -265,7 +265,7 @@
       "location": "fixtures/phase-a/export_probe.py:29-38",
       "summary": "the consumer probe checks the pin by parsing and re-encoding the definition, which the plan forbids",
       "net_line_delta": -3,
-      "outcome": "open"
+      "outcome": "fixed c78f5ef"
     },
     {
       "id": "trs-phase-a.86",
@@ -273,7 +273,7 @@
       "location": "cli/src/lib.rs:473-495",
       "summary": "the legacy INPUT.INVALID mapping never applies to the real runtime envelope, which carries `data: null`",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed 4ab5da0"
     },
     {
       "id": "trs-phase-a.87",
@@ -289,7 +289,7 @@
       "location": "ui/src/contracts/client.ts:15, ui/src/App.vue:136-145",
       "summary": "the session label can disagree with the server session: a wrong password drops it, and a failed sign-out clears it",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.89",
@@ -297,7 +297,7 @@
       "location": "ui/src/contracts/Evidence.vue:19-23, ui/src/contracts/Type.vue:31",
       "summary": "report artifacts are stored and hashed into the evidence digest but never shown to the reviewer or approver",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed f86a6bd"
     },
     {
       "id": "trs-phase-a.90",
@@ -305,7 +305,7 @@
       "location": "cli/tests/phase_a.rs:78-89",
       "summary": "the end-to-end test inherits the whole environment and runs the real CLI under its short production request timeout, so it depends on host and load",
       "net_line_delta": 10,
-      "outcome": "open"
+      "outcome": "fixed c78f5ef"
     },
     {
       "id": "trs-phase-a.91",
@@ -313,7 +313,7 @@
       "location": "daemon/src/auth.rs:76-83",
       "summary": "the unauthenticated sign-in route runs Argon2 verification on an async worker thread",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed 480de8d"
     },
     {
       "id": "trs-phase-a.92",
@@ -353,7 +353,7 @@
       "location": "ui/src/App.vue:14,37,46",
       "summary": "App.vue has an unused `client` prop, a second computation of the ready count and a computed that returns its input",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.97",
@@ -361,7 +361,7 @@
       "location": "ui/src/contracts/Evidence.vue:4-11, Home.vue:20-22, Type.vue:10-12, Types.vue:22-24",
       "summary": "Evidence.vue groups reports by a key that is already unique, and three pages each define the same date formatter",
       "net_line_delta": -8,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.98",
@@ -369,7 +369,7 @@
       "location": "scripts/test_crate_line_limits.py:1-45",
       "summary": "the crate-limit checker tests are run by no recipe, profile or workflow",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed 0a2bfad"
     },
     {
       "id": "trs-phase-a.99",
@@ -377,7 +377,7 @@
       "location": "crates/store-sqlite/migrations/0002_contracts.sql:2",
       "summary": "All four tables keep SQLite's implicit rowid, a second unique identity that no trigger checks. INSERT OR REPLACE naming the rowid of a released row, with a different name, deletes the released row: the BEFORE INSERT guard only looks up NEW.name/NEW.version, and REPLACE does not fire delete triggers while recursive_triggers is off (the default). Reproduced by running this migration file in an in-memory sqlite3 database: with A/1 released at rowid 2, `INSERT OR REPLACE INTO contract_types(rowid,name,version,...) VALUES (2,'Z','1',...)` succeeded and A/1 was gone; the same statement on reports removed A/1's report. Released permanence is this adapter's core guarantee.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.100",
@@ -385,7 +385,7 @@
       "location": "crates/store-sqlite/src/contract.rs:572",
       "summary": "Release compares the requested pin with the stored pin column but never recomputes the digest from the stored definition; only export does (lines 272-279). The guards do not cover locked rows, so a locked definition altered by plain SQL can still be released. The release then freezes it: every export fails PIN_MISMATCH, and the triggers refuse any repair. The existing test stored_empty_required_cases_cannot_release_even_with_passing_qa edits a locked definition this way, and release is refused only because the edit emptied required_cases.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.101",
@@ -393,7 +393,7 @@
       "location": "crates/schema/src/contract.rs:77",
       "summary": "The submission types do not reject unknown members, and layout, enum_text and Sample.expected are Option, so serde treats a misspelled name as absent. A file with `enum_txt` or `layuot` is accepted, the data is discarded by the CLI (it re-serializes the typed AddRequest) and by the daemon, and the pin is computed without it. A release then makes the loss permanent, with no error value for the author. CronAdd and CronJob in api-types already use deny_unknown_fields.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 47f5e6a"
     },
     {
       "id": "trs-phase-a.102",
@@ -409,7 +409,7 @@
       "location": "crates/store-sqlite/src/lib.rs:65",
       "summary": "A failure to create the database directory is built as STO.INVALID, which map_storage_error turns into StoreCode::Query. The operator with an unwritable path gets STORE.QUERY and the recovery `fix the table, the payload, or the batch size`. StoreCode::Connection is documented as the opening failure and its recovery names the path and permissions; the next open steps in this function already use it. open_failure_preserves_storage_classification asserts the wrong code.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.104",
@@ -417,7 +417,7 @@
       "location": "crates/store-sqlite/src/contract.rs:454",
       "summary": "Numbers are stored as text and unreadable values are silently skipped: here, and at lines 143 (unwrap_or(u64::MAX)), 709, 717, 719 and 757. A bad released_order is left out of the maximum, so the next release can reuse its order, and the catalogue then picks a wrong previous version or none. Sign-off times (line 129) already return an invalid-storage error for the same case.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.105",
@@ -433,7 +433,7 @@
       "location": "crates/store-sqlite/src/contract.rs:740",
       "summary": "The rule `this required case has a passing report` is written here and again in release_ready (lines 524-528). If one changes, the catalogue's passing languages and the release gate disagree.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.107",
@@ -449,7 +449,7 @@
       "location": "crates/store-sqlite/src/contract.rs:208",
       "summary": "Stage and outcome are stored as JSON text including the quote characters (\"first\"), while state is stored bare (draft). `SELECT ... WHERE stage='qa'` returns nothing on real data. The direct-SQL guard test inserts bare 'first' and 'pass', which load() could not read back, so it does not exercise rows as the store writes them. The encoding becomes permanent for released rows.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.109",
@@ -481,7 +481,7 @@
       "location": "crates/store-sqlite/src/contract.rs:754",
       "summary": "No Rust test asserts release_blocker, passing_languages, change, released_at or last_change as computed here; a search of crates/*/tests finds only previous, released_order and after. The daemon-backed smoke.spec.ts checks before and after only, and contracts.spec.ts uses hand-written summaries. The web `Ready to release` state depends on release_blocker, so an error in its calculation would go unnoticed by these tests.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4249a14"
     },
     {
       "id": "trs-phase-a.113",
@@ -489,7 +489,7 @@
       "location": "crates/store-sqlite/tests/contract.rs:55",
       "summary": "The guard test never stores a history row before release, so it only tries a history INSERT. The released_history_update and released_history_delete triggers are never exercised; removing either would pass the suite.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fbf60eb"
     },
     {
       "id": "trs-phase-a.114",
@@ -497,7 +497,7 @@
       "location": "crates/schema/tests/support/store_helpers.rs:3",
       "summary": "No test declares this module, so Cargo never compiles its 93 lines. They support live Postgres/MySQL databases that do not exist here.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 3f53f59"
     },
     {
       "id": "trs-phase-a.115",
@@ -505,7 +505,7 @@
       "location": "crates/schema/tests/pairing.rs:159",
       "summary": "workspace.template.toml is not in the repository, so workspace_manifests_match_except_the_checkout_exclude always returns early and passes. checkout_exclude_compare_ignores_line_endings only tests its helper. Both belong to the project template, not to trus.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 3f53f59"
     },
     {
       "id": "trs-phase-a.116",
@@ -513,7 +513,7 @@
       "location": "crates/cli/src/lib.rs:758",
       "summary": "Client::new applies a 2 s whole-request deadline, while the daemon lets a handler run for sc_transport::HANDLER_TIMEOUT (30 s). A slow add, evidence or drop can therefore commit after the CLI has printed TRANSPORT.TIMED_OUT and exited 1, so the caller sees a failure for a write that succeeded and a retry can hit STATE_CONFLICT. sc-transport documents with_request_timeout for exactly this case. trs-phase-a.90 covers only the test's exposure to this deadline, not the shipped behaviour.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed c78f5ef"
     },
     {
       "id": "trs-phase-a.117",
@@ -521,7 +521,7 @@
       "location": "crates/service/src/contracts.rs:198",
       "summary": "The list version filter only checks for blank text. GET /trus/types?version=a%26b, a non-ASCII label or one over 64 characters returns 200 with an empty list, where the record requires 400 INPUT_INVALID. Every other path runs the shared key validator, so this is a second, weaker definition of a version label.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 7ecbf20"
     },
     {
       "id": "trs-phase-a.118",
@@ -529,7 +529,7 @@
       "location": "crates/cli/src/lib.rs:542",
       "summary": "Exact export has no newline and compact JSON contains none, so the last bytes stay in std's line buffer (1,024 bytes) until process exit, where write errors are ignored. `trus export ... > file` on a full disk can leave an empty or truncated definition and exit 0. When a write fails earlier, or on the println! path with a closed pipe, the macro panics and exits 101, which is neither documented exit code. An export consumer relies on exit 0 meaning complete bytes.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed c78f5ef"
     },
     {
       "id": "trs-phase-a.119",
@@ -537,7 +537,7 @@
       "location": "crates/cli/tests/transport_json.rs:112",
       "summary": "This test uses Client::new, so the real 2 s connect and request deadline is live. Under load the call returns TRANSPORT.TIMED_OUT and the RESPONSE_DECODE assertion fails. timed_out_vector (lines 119-137) gets its result only by waiting out the same real 2 s timer. contract_binary_sends_drop_as_post_and_export_as_get in cli/tests/contracts.rs runs the real CLI under the same deadline. trs-phase-a.90 names only phase_a.rs.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed c78f5ef"
     },
     {
       "id": "trs-phase-a.120",
@@ -545,7 +545,7 @@
       "location": "crates/cli/src/lib.rs:786",
       "summary": "The CLI makes one request per process, so the counter never advances and every CLI call sends x-request-id: cli-1. The daemon accepts and logs that value, so all CLI requests share one request_id and cannot be told apart. When the header is absent, sc-runtime assigns a distinct req-N per daemon run.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4ab5da0"
     },
     {
       "id": "trs-phase-a.121",
@@ -553,7 +553,7 @@
       "location": "crates/cli/src/lib.rs:652",
       "summary": "All four constructors set code and recovery to the same two constants, so the fields carry no data. prepare_daemon_path's is_file check repeats what exec reports itself, and io() already renders that error with the path. The unix branch also has a cfg(unix) nested in cfg(unix) (lines 629-631).",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4ab5da0"
     },
     {
       "id": "trs-phase-a.122",
@@ -561,7 +561,7 @@
       "location": "crates/service/src/layouts/store_map.rs:33",
       "summary": "detail is 'Code: message' and cause is the same message. map_store_open passes both to stores_failed, and runtime_error joins them, so a failed open prints 'STORE.CONNECTION <message>: Connection: <message> — <recovery>'. In the same types, StoreOpenError's Display and Error impls and the redact_url_credentials re-export (line 6) have no user anywhere in the workspace.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 9f2f28c"
     },
     {
       "id": "trs-phase-a.123",
@@ -569,7 +569,7 @@
       "location": "crates/daemon/src/composition.rs:284",
       "summary": "endpoint() has no caller in the workspace. endpoint_in (321-335) is called only by it and by one unit test (line 855). From<StartupError> for OpError (77-87) is used only by the unit test at line 581, whose message says it is for a desktop app; trus has no desktop app and no record asks for one. start() and run() resolve the endpoint through the runtime builder.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 1c81d91"
     },
     {
       "id": "trs-phase-a.124",
@@ -585,7 +585,7 @@
       "location": "crates/daemon/src/open/sqlite/sqlite.rs:23",
       "summary": "The struct wraps one PathBuf, and store_targets only wraps database_path's result in it. There is one engine and one database. The only callers are composition.rs:113 and tests/support/project.rs:64.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 1c81d91"
     },
     {
       "id": "trs-phase-a.126",
@@ -593,7 +593,7 @@
       "location": "crates/daemon/src/observability.rs:41",
       "summary": "ObservabilityStart and ObservabilityShutdown (line 31) are both a String with a pass-through Display. Each has one production consumer, which immediately turns it into a StartupError with its own code. Two types carry no extra meaning.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 1c81d91"
     },
     {
       "id": "trs-phase-a.127",
@@ -601,7 +601,7 @@
       "location": "crates/daemon/src/auth.rs:62",
       "summary": "WebSessions::new validates the hash but not the name. With approver_name set to an empty or blank string the daemon starts and sign-in with that name succeeds, but every lock or release then fails SESSION_REQUIRED at service/contracts.rs:154. The operator is told to sign in again when the fault is configuration.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 480de8d"
     },
     {
       "id": "trs-phase-a.128",
@@ -617,7 +617,7 @@
       "location": "crates/daemon/src/auth.rs:110",
       "summary": "sign_out ignores a poisoned lock, and the route then answers {signed_out:true} with a cleared cookie although nothing was revoked. The route's preceding actor() call normally reports the same poison first, so the window is narrow, but the signature cannot express the failure at all.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 480de8d"
     },
     {
       "id": "trs-phase-a.130",
@@ -625,7 +625,7 @@
       "location": "crates/service/src/contracts.rs:123",
       "summary": "This is the same lowercase-hex byte test as hash() at lines 25-29, written twice in one file.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 9f2f28c"
     },
     {
       "id": "trs-phase-a.131",
@@ -641,7 +641,7 @@
       "location": "crates/daemon/src/main.rs:4",
       "summary": "The product has no widget database. The same leftover wording is in daemon/src/lib.rs:1-4, the mcp.rs type WidgetServer and the default database file name widgets.db. main.rs:7-9 justifies recursion_limit = 256 by a MySQL store that does not exist.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 1c81d91"
     },
     {
       "id": "trs-phase-a.133",
@@ -665,7 +665,7 @@
       "location": "ui/src/App.vue:190",
       "summary": "A pending review is rendered on every page and only a checkbox change or a successful confirm clears it. Opening another type, changing page or changing a filter leaves it. inspect() (App.vue:96-113) also does not clear it when it starts or fails: with a lock review of A open, pressing Lock on B and getting an error shows the error while the enabled 'Confirm lock' still locks A. On type B's page the approver sees B's Lock/Release buttons above a live confirm for A.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.136",
@@ -673,7 +673,7 @@
       "location": "ui/src/App.vue:107",
       "summary": "Two overlapping inspect() calls share review and reviewedDetails. The first call's loop keeps iterating its own selection and pushes its types into the array the second call has reset, so sign-offs of A appear under a lock review of B. The later response also wins regardless of click order. This is separate from trs-phase-a.77 (Confirm enabled before details load): even after loading, the details can belong to another selection.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.137",
@@ -681,7 +681,7 @@
       "location": "ui/src/App.vue:77",
       "summary": "openType() changes the summary before its reads succeed, and Type.vue:15 renders only when item && summary. A reference need not exist (service submit() only validates the key), so clicking a 'Uses' link to a type that is not in trus sets the summary to null, the read returns NOT_FOUND and the whole Type page goes blank. If the target is listed but a read fails, the old definition is shown with the new type's before/change. If the target was added after the list was loaded, the read succeeds and the page is blank with no error. Two quick clicks can mix two types the same way. trs-phase-a.82 covers staleness, not this.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.138",
@@ -689,7 +689,7 @@
       "location": "ui/src/App.vue:181",
       "summary": "Home uses its single open prop for both the type-name button (Home.vue:57) and the History link (Home.vue:63). App binds it to openHistory, so clicking a type name scrolls past Changes to the History section at the bottom of the type page. The approver lands beyond the before/after they opened the type to read.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     },
     {
       "id": "trs-phase-a.139",
@@ -697,7 +697,7 @@
       "location": "ui/src/contracts/Home.vue:27",
       "summary": "Neither Home nor Types can find a type by name. The baseline has a 'Find a type' search on both pages, plus Kind, Version and Sort controls on Types, a 'Needs attention' default on Home and an 'N shown' / 'No matching types' line. The product has Version and Status on Home and only Status on Types, defaults to every version in every state, and does not sort. With about 1000 types the approver has to scroll or use the browser's find to locate one, and an empty table looks the same whether loading, failed or unmatched.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     },
     {
       "id": "trs-phase-a.140",
@@ -705,7 +705,7 @@
       "location": "ui/src/contracts/Home.vue:68",
       "summary": "The action buttons are below the table, and the confirmation is below them at the end of the page (App.vue:190). With 1000 rows, ticking a row shows nothing on screen, pressing Review puts the confirmation out of view, and errors appear at the top of the page (App.vue:169). The baseline puts '<n> selected', the actions and 'Clear selection' above the table and confirms in a modal dialog with Cancel, included/left-out counts and 'Released types are permanent.' The product has no Cancel, no count and no permanence notice, and does not say that Unlock deletes the lock's reports and QA (store-sqlite contract.rs:465-468).",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.141",
@@ -713,7 +713,7 @@
       "location": "ui/src/App.vue:45",
       "summary": "Selected drafts and selected rows hidden by a filter are removed before the review request, so the server never reports them as omitted and the confirmation does not mention them. An approver who selects types in two versions and then filters releases only some of them with no notice. A successful confirm then clears the whole selection. The baseline clears the selection when a filter changes and lists every selected type left out, with its reason.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.142",
@@ -721,7 +721,7 @@
       "location": "ui/src/contracts/Home.vue:54",
       "summary": "There is no select-all for the visible rows (baseline 'Select visible types'), so locking or releasing a version of hundreds of types takes one click per row. The Review buttons appear for any selected non-draft, so 'Review lock' is offered for released rows; the baseline disables a verb no selected row can take. The Types page has no selection at all.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.143",
@@ -729,7 +729,7 @@
       "location": "ui/src/App.vue:35",
       "summary": "The Locked count includes every Ready row, and Ready is counted again beside it, so 10 ready types read as 'locked 10, Ready to release 10'. The Locked filter (line 31) also returns rows whose Status cell says 'Ready to release'. The baseline gives each row one status, and Locked means awaiting verification. trs-phase-a.74 covers the repeated rule, not the double count.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     },
     {
       "id": "trs-phase-a.144",
@@ -737,7 +737,7 @@
       "location": "ui/src/contracts/Types.vue:50",
       "summary": "Passing languages are merged across all versions of a type. If 1.0 is released with python and rust passing and 2.0 is locked with no evidence, the row says 'python, rust' beside in-progress 2.0. Status (line 47) and Last change (line 51) are also joined without version labels, and Status never shows 'Ready to release', so 'released, locked, proposed' cannot be tied to a version.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ee3ab02"
     },
     {
       "id": "trs-phase-a.145",
@@ -745,7 +745,7 @@
       "location": "ui/src/contracts/Type.vue:25",
       "summary": "The page prints the two whole Pydantic sources side by side with no marking of what changed, although the previous definition is loaded. The previous schema and renderings are never shown, so a change only in a Rust rendering looks identical under Before and After. The baseline shows line diffs of the JSON Schema, the Pydantic source and each rendering.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed f86a6bd"
     },
     {
       "id": "trs-phase-a.146",
@@ -753,7 +753,7 @@
       "location": "ui/src/contracts/Type.vue:31",
       "summary": "definition.required_cases is not rendered by any page. Release is blocked until every required case passes, and the store's only reason is 'evidence incomplete' (contract.rs:573), so the approver cannot see which repo, language or case is missing. The Evidence page has the same gap and also omits QA. The baseline shows 'Missing' for a case with no result and a QA review card.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed f86a6bd"
     },
     {
       "id": "trs-phase-a.147",
@@ -761,7 +761,7 @@
       "location": "ui/src/contracts/Type.vue:28",
       "summary": "definition.layout and definition.enum_text are stored and part of the pin digest, but no page displays them, so an approver can lock or release a changed C layout or enum alias without seeing it. Only checks beyond store/show are deferred; showing them is in scope. The submitted schema_match outcome and command are not shown either.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed f86a6bd"
     },
     {
       "id": "trs-phase-a.148",
@@ -769,7 +769,7 @@
       "location": "ui/src/contracts/Type.vue:17",
       "summary": "The type page omits the pin digest, the value consumers must record and pass to export. It also omits the kind and the release status: summary.release_blocker is available but unused, so a blocked type shows only 'locked' with a Release button. The baseline shows digest, kind and status pills and a 'Release status' line.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed f86a6bd"
     },
     {
       "id": "trs-phase-a.149",
@@ -777,7 +777,7 @@
       "location": "ui/src/App.vue:89",
       "summary": "Opening Evidence reads every locked and released type one after another, and each read scans and parses every stored definition for used_by (store contract.rs:174-192). With about 1000 types that is up to 1000 sequential requests with no progress shown, one failure abandons the page, and the result is one unfiltered page of everything. The baseline evidence page covers one type and version, opened from the type page. This is a page-design departure, not a request for scale checks.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed f86a6bd"
     },
     {
       "id": "trs-phase-a.150",
@@ -793,7 +793,7 @@
       "location": "ui/src/App.vue:117",
       "summary": "Confirm stays enabled while the request is in flight. A double click sends the transition twice; the second is refused with STATE_CONFLICT, so the approver can see an error for a release that succeeded.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed dda8f74"
     },
     {
       "id": "trs-phase-a.152",
@@ -801,7 +801,7 @@
       "location": "ui/src/App.vue:213",
       "summary": "The baseline colours status with ok, warn and bad pills. App.vue defines --ok, --okbg, --warn, --warnbg and --bad but nothing uses them, so all states look alike in a long table. The fixed #991b1b on the dark card colour #1f1f1f has a contrast of about 2:1, so blocker reasons are hard to read in dark mode.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.153",
@@ -809,7 +809,7 @@
       "location": "ui/src/contracts/client.ts:29",
       "summary": "Nothing uses ContractClient. Also unused in the UI: the version argument of list() (client.ts:21; the only production call is api.list()) and the GroupRequest and TypeKey imports in App.vue:12. SignIn.vue:16 repeats the Sign out button that the header always shows (App.vue:166), with its own prop and event. The UI is a private application package, so there are no outside importers.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed da33efe"
     },
     {
       "id": "trs-phase-a.154",
@@ -817,7 +817,7 @@
       "location": "fixtures/phase-a/pairs/pin.json:7",
       "summary": "The store summarises fields only for kind 'struct' (store contract.rs:654-662). Pin, CaseReport and QaReview use 'record', so Home shows Before 'record' and After 'record' for them whatever fields change. The user guide tells authors to copy these pairs as templates, so real submissions inherit it. The browser test avoids it by overriding the kind to 'struct' (smoke.spec.ts:39). contract-wire.json also uses 'record', and its list_response 'after' holds model source, which the store never returns.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 0c7370f"
     },
     {
       "id": "trs-phase-a.155",
@@ -825,7 +825,7 @@
       "location": "docs/user/type-release.md:89",
       "summary": "Any report submission clears all QA for the lock, including the first report for another case (store contract.rs:398-399), so a team that signs QA between two languages loses it. The guide also does not say that unlocking deletes every report and QA sign-off (contract.rs:465-468), and never mentions the drop command.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 0c7370f"
     },
     {
       "id": "trs-phase-a.156",
@@ -833,7 +833,7 @@
       "location": "ui/test/daemon.ts:24",
       "summary": "The smoke daemon inherits the whole host environment. load_config() (daemon composition.rs:292-311) reads every variable with the app prefix as configuration, so a developer's or CI's trus settings change the daemon under test. trs-phase-a.90 reports the same fault in the Rust CLI test, not here.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed b3e746d"
     },
     {
       "id": "trs-phase-a.157",
@@ -841,7 +841,7 @@
       "location": "ui/test/smoke.spec.ts:25",
       "summary": "Only beforeAll sets a timeout (line 10). The test body runs under Playwright's default 30 s test limit and 5 s expect limit, because playwright.config.ts sets neither. It makes dozens of requests to a debug-build daemon, including two Argon2 sign-ins, so a loaded machine can fail it with no code change.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed b3e746d"
     },
     {
       "id": "trs-phase-a.158",
@@ -849,7 +849,7 @@
       "location": "ui/test/contracts.spec.ts:313",
       "summary": "This test and the mocks at lines 77, 95 and 232 build session expiry from the real clock and run against real expiry timers. Only the expiry test at line 285 controls the clock.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed b3e746d"
     },
     {
       "id": "trs-phase-a.159",
@@ -857,7 +857,7 @@
       "location": "ui/test/contracts.spec.ts:170",
       "summary": "The test claims Types keeps all versions while Home is filtered to 0.10, but the text '0.10' already contains '0.1', so it passes even if version 0.1 is missing.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed b3e746d"
     },
     {
       "id": "trs-phase-a.160",
@@ -865,7 +865,7 @@
       "location": "fixtures/phase-a/verify_schema.py:39",
       "summary": "verify_schema.py and test_evidence.py are run by no just recipe, sc-lint profile or CI step; only the user guide, FORMAT.md, the skill and the plan mention them. A change to a model, schema or sample can break the published templates with every gate green. trs-phase-a.98 covers only scripts/test_crate_line_limits.py.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 0a2bfad"
     }
   ],
   "net_line_delta": 157,
