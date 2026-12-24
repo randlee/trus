@@ -63,17 +63,21 @@ starting with the critical ones.
 | C layout and enum text | supplied layout, canonical text and read aliases, when available | display the stored form |
 | References | exact type and version keys | identify other contract definitions |
 
-A passing external comparison must identify the exact model and schema by hash before the pair
-is stored. Keep the original source and schema for export. Use a language-neutral contract name.
+Every submitted external comparison must identify the exact model and schema by hash. Keep
+the original source and schema. Drafts can retain failed or skipped comparisons. Promotion to
+Proposed requires a passing comparison and at least one required consumer case. Use a
+language-neutral contract name.
 
 ## 6. How a library proves it meets the contract
 
 Each consumer owns its Python and Rust end-to-end tests. They use the same exact type and version
 exported from trus, and submit a result per repo, language and case before release.
 
-Record the tested digest, outcome and reproducible evidence. An agent reviews the evidence and
-can regenerate the schema from the model. A passing QA review must identify the exact tested
-digest and reviewed evidence.
+Record the tested digest, outcome and reproducible evidence, including the tested repository’s
+Git URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).
+The URL and commit are part of the evidence digest. An agent reviews the evidence and can
+regenerate the schema from the model. A passing QA review identifies the exact tested digest
+and reviewed evidence.
 
 Trus checks the submitted reports and stores them. It does not execute the tests, the models
 or the QA commands.
@@ -90,9 +94,10 @@ Naming rules and enforcement are later.
 
 | Command | Does |
 |---|---|
-| `add <type> --definition <path>` | stores one proposed type/version from a JSON file containing its definition and passing schema-match report |
+| `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |
+| `add --review <path>` | records a first review for an exact Draft pin and promotes it to Proposed on an eligible pass |
 | `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |
-| `drop <type> --version <version>` | removes a proposed type/version |
+| `drop <type> --version <version>` | removes a draft or proposed type/version |
 | `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |
 
 The Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing
@@ -101,12 +106,19 @@ for lock, unlock and release. The daemon refuses those actions without that sess
 
 ## 10. Database
 
-Use one SQLite database per project. A type/version key identifies its own proposed, locked or
-released record and digest. The same type cannot release twice at one version.
+Use one SQLite database per project. A type/version key identifies its own draft, proposed,
+locked or released record and digest. Each new version has independent state. The same type
+cannot release twice at one version. A draft cannot be locked, released or exported, accept
+evidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.
 
-Agents submit or remove proposals. A signed-in approver can lock a selection, unlock it back to
-proposed before release, or release a selected locked group. Record the account and time for each
-transition. A locked definition is held fixed until unlocked or released.
+Every submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears
+its first review. Locked and released definitions refuse replacement. A first review records the
+exact draft pin, submitted reviewer name, outcome, notes and server time. Fail or skip stays
+Draft. Pass promotes only a draft that has a passing schema match and at least one required
+case. Promotion records the submitted name and time in history. A first review requires no web
+session. A signed-in approver can lock proposed types, unlock them back to Proposed with their
+first review still in effect, or release a selected locked group. Record the account and time
+for each authenticated transition. A locked definition is held fixed until unlocked or released.
 
 Release one group in a transaction. Every reference must already be released or belong to the
 group. Recheck passing evidence and QA for each exact locked digest. An incomplete selection
@@ -116,9 +128,12 @@ leaves all its members unchanged. SQLite guards keep released data, reports and 
 
 **Contract report.** The web interface shows the before and after for the selected version, a
 catalogue with status, and one page per type with changes, schema, renderings, samples and history.
+Draft appears as its own status, count and filter. The type page shows the latest first
+review with its submitted reviewer name, outcome, notes and server time.
 
 **Consumer evidence report.** From the reports it retains, trus shows each consuming repository,
-language, case, outcome and evidence. The evidence view is separate from the contract diff.
+language, case, outcome and evidence, including the tested Git URL and exact commit per report.
+The evidence view is separate from the contract diff.
 
 The pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,
 unlock and release beside the changes. The release confirmation shows the selected group and any
@@ -143,8 +158,8 @@ omissions.
 
 - **Name: `trus`,** for the CLI and the repository.
 - **One database per project.** A pin identifies the type, version and digest in that project.
-- **A model and schema are verified before storage.** The CLI refuses a comparison report whose
-  model or schema hash differs from the submitted input.
+- **Verify both input hashes before storage.** Trus refuses either hash mismatch. The first
+  review can promote a draft only after a passing schema match.
 - **Passing evidence is required before release.** An approver cannot bypass this check.
 
 ## 15. What a test looks like

@@ -17,7 +17,8 @@
 **MUST statements:**
 
 - Provide add, drop and export through the Rust CLI over daemon HTTP.
-- Accept one JSON definition file per submission, with a passing schema-match report bound to both inputs, and reject failed or skipped comparisons and either input hash mismatch before storage.
+- Accept one JSON definition file per submission as Draft only when the schema-match report binds both input hashes.
+- Accept one JSON first-review file through add against an exact Draft pin, with a submitted reviewer, outcome and notes.
 - Accept case evidence and QA through add with an evidence manifest before release.
 
 ### Rationale
@@ -28,4 +29,4 @@ Phase A implements ANC-010, ANC-015.
 
 **Acceptance Criteria:**
 
-- [ ] Submit a verified pair, try failed and skipped comparisons and each file-hash mismatch, attach reports and QA, then export and compare exact stored bytes.
+- [ ] Submit Drafts with pass, fail and skip comparisons, and reject each file-hash mismatch. Send a first review over HTTP without web sign-in. Promote an eligible draft, attach case reports and evidence QA after locking, then export and compare exact stored bytes.

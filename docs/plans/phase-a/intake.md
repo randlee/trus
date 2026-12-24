@@ -1,7 +1,8 @@
 # Phase A intake
 
 The existing tests compare against models that can drift. Keep model and schema together after an
-external consistency check. Agents submit per type/version. Approvers lock, unlock or release one
+external consistency check. Agents submit drafts per type/version and an exact-pin first review
+can promote an eligible draft. Approvers lock, unlock or release one
 or more types over the signed-in web interface. Required consumer evidence and QA precede release.
 A released type/version and its reports cannot change.
 

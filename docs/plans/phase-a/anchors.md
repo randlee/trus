@@ -46,16 +46,18 @@ Store the exact model, schema, renderings and provenance.
 
 ## ANC-004 Check submission hashes and the language-neutral type key
 
-Source: docs/prds/trus-lock-on-interop-types.md:66-67
+Source: docs/prds/trus-lock-on-interop-types.md:66-69
 
-> A passing external comparison must identify the exact model and schema by hash before the pair
-> is stored. Keep the original source and schema for export. Use a language-neutral contract name.
+> Every submitted external comparison must identify the exact model and schema by hash. Keep
+> the original source and schema. Drafts can retain failed or skipped comparisons. Promotion to
+> Proposed requires a passing comparison and at least one required consumer case. Use a
+> language-neutral contract name.
 
-Check submission hashes and the language-neutral type key.
+Reject either mismatched input hash. Accept a Draft with matching input hashes and a failed or skipped comparison. Refuse promotion without a passing comparison.
 
 ## ANC-005 Use the same pinned export for Python and Rust
 
-Source: docs/prds/trus-lock-on-interop-types.md:71-72
+Source: docs/prds/trus-lock-on-interop-types.md:73-74
 
 > Each consumer owns its Python and Rust end-to-end tests. They use the same exact type and version
 > exported from trus, and submit a result per repo, language and case before release.
@@ -64,17 +66,19 @@ Use the same pinned export for Python and Rust.
 
 ## ANC-006 Review reproducible evidence for the exact tested digest
 
-Source: docs/prds/trus-lock-on-interop-types.md:74-76
+Source: docs/prds/trus-lock-on-interop-types.md:76-80
 
-> Record the tested digest, outcome and reproducible evidence. An agent reviews the evidence and
-> can regenerate the schema from the model. A passing QA review must identify the exact tested
-> digest and reviewed evidence.
+> Record the tested digest, outcome and reproducible evidence, including the tested repository’s
+> Git URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).
+> The URL and commit are part of the evidence digest. An agent reviews the evidence and can
+> regenerate the schema from the model. A passing QA review identifies the exact tested digest
+> and reviewed evidence.
 
-Review reproducible evidence for the exact tested digest.
+Review exact pinned evidence. Reject credential-bearing Git URLs and invalid commits, and verify each accepted source field changes the evidence digest when varied alone.
 
 ## ANC-007 Verify the test and QA execution boundary
 
-Source: docs/prds/trus-lock-on-interop-types.md:78-79
+Source: docs/prds/trus-lock-on-interop-types.md:82-83
 
 > Trus checks the submitted reports and stores them. It does not execute the tests, the models
 > or the QA commands.
@@ -83,7 +87,7 @@ Verify the test and QA execution boundary.
 
 ## ANC-008 Defer rule evaluation
 
-Source: docs/prds/trus-lock-on-interop-types.md:83-83
+Source: docs/prds/trus-lock-on-interop-types.md:87-87
 
 > Rule evaluation is later.
 
@@ -91,7 +95,7 @@ Defer rule evaluation.
 
 ## ANC-009 Defer naming enforcement
 
-Source: docs/prds/trus-lock-on-interop-types.md:87-87
+Source: docs/prds/trus-lock-on-interop-types.md:91-91
 
 > Naming rules and enforcement are later.
 
@@ -99,57 +103,68 @@ Defer naming enforcement.
 
 ## ANC-010 Check CLI scope, pinned export and the authenticated web transition boundary
 
-Source: docs/prds/trus-lock-on-interop-types.md:91-100
+Source: docs/prds/trus-lock-on-interop-types.md:95-105
 
 > | Command | Does |
 > |---|---|
-> | `add <type> --definition <path>` | stores one proposed type/version from a JSON file containing its definition and passing schema-match report |
+> | `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |
+> | `add --review <path>` | records a first review for an exact Draft pin and promotes it to Proposed on an eligible pass |
 > | `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |
-> | `drop <type> --version <version>` | removes a proposed type/version |
+> | `drop <type> --version <version>` | removes a draft or proposed type/version |
 > | `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |
 >
 > The Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing
 > or a released export using the exact type, version and digest. A signed-in web session is required
 > for lock, unlock and release. The daemon refuses those actions without that session.
 
-Check CLI scope, pinned export and the authenticated web transition boundary.
+Submit an exact-pin first review without sign-in through the CLI. Refuse group transitions without a signed-in web session and export only a locked or released pin.
 
 ## ANC-011 Check per-type state, release guards, references and atomic group release
 
-Source: docs/prds/trus-lock-on-interop-types.md:104-113
+Source: docs/prds/trus-lock-on-interop-types.md:109-125
 
-> Use one SQLite database per project. A type/version key identifies its own proposed, locked or
-> released record and digest. The same type cannot release twice at one version.
+> Use one SQLite database per project. A type/version key identifies its own draft, proposed,
+> locked or released record and digest. Each new version has independent state. The same type
+> cannot release twice at one version. A draft cannot be locked, released or exported, accept
+> evidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.
 >
-> Agents submit or remove proposals. A signed-in approver can lock a selection, unlock it back to
-> proposed before release, or release a selected locked group. Record the account and time for each
-> transition. A locked definition is held fixed until unlocked or released.
+> Every submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears
+> its first review. Locked and released definitions refuse replacement. A first review records the
+> exact draft pin, submitted reviewer name, outcome, notes and server time. Fail or skip stays
+> Draft. Pass promotes only a draft that has a passing schema match and at least one required
+> case. Promotion records the submitted name and time in history. A first review requires no web
+> session. A signed-in approver can lock proposed types, unlock them back to Proposed with their
+> first review still in effect, or release a selected locked group. Record the account and time
+> for each authenticated transition. A locked definition is held fixed until unlocked or released.
 >
 > Release one group in a transaction. Every reference must already be released or belong to the
 > group. Recheck passing evidence and QA for each exact locked digest. An incomplete selection
 > leaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.
 
-Check per-type state, release guards, references and atomic group release.
+Verify Draft, exact-pin promotion with history, reset on replacement, review retention on unlock, version isolation, and atomic group release and immutability.
 
 ## ANC-012 Check contract before/after, status, history and separate per-repository evidence
 
-Source: docs/prds/trus-lock-on-interop-types.md:117-125
+Source: docs/prds/trus-lock-on-interop-types.md:129-140
 
 > **Contract report.** The web interface shows the before and after for the selected version, a
 > catalogue with status, and one page per type with changes, schema, renderings, samples and history.
+> Draft appears as its own status, count and filter. The type page shows the latest first
+> review with its submitted reviewer name, outcome, notes and server time.
 >
 > **Consumer evidence report.** From the reports it retains, trus shows each consuming repository,
-> language, case, outcome and evidence. The evidence view is separate from the contract diff.
+> language, case, outcome and evidence, including the tested Git URL and exact commit per report.
+> The evidence view is separate from the contract diff.
 >
 > The pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,
 > unlock and release beside the changes. The release confirmation shows the selected group and any
 > omissions.
 
-Check contract before/after, status, history and separate per-repository evidence.
+Read Draft status, count and filter, first-review provenance, contract changes and per-case Git URL and commit on the web pages.
 
 ## ANC-013 Deliver contracts, boundaries and integrated consumer proof
 
-Source: docs/prds/trus-lock-on-interop-types.md:129-132
+Source: docs/prds/trus-lock-on-interop-types.md:144-147
 
 > 1. Approve the records and agree on wire and store contracts.
 > 2. Build the SQLite, service, CLI, daemon and web boundaries against the shared contract.
@@ -160,7 +175,7 @@ Deliver contracts, boundaries and integrated consumer proof.
 
 ## ANC-014 Verify the complete flow with an outside consumer
 
-Source: docs/prds/trus-lock-on-interop-types.md:136-140
+Source: docs/prds/trus-lock-on-interop-types.md:151-155
 
 > - Consumer Python and Rust cases use a single pinned definition and leave reproducible evidence.
 > - A signed-in approver locks and releases the group after passing evidence and QA.
@@ -172,19 +187,19 @@ Verify the complete flow with an outside consumer.
 
 ## ANC-015 Reject mismatched schema hashes and block release without evidence
 
-Source: docs/prds/trus-lock-on-interop-types.md:144-148
+Source: docs/prds/trus-lock-on-interop-types.md:159-163
 
 > - **Name: `trus`,** for the CLI and the repository.
 > - **One database per project.** A pin identifies the type, version and digest in that project.
-> - **A model and schema are verified before storage.** The CLI refuses a comparison report whose
->   model or schema hash differs from the submitted input.
+> - **Verify both input hashes before storage.** Trus refuses either hash mismatch. The first
+>   review can promote a draft only after a passing schema match.
 > - **Passing evidence is required before release.** An approver cannot bypass this check.
 
-Reject mismatched schema hashes and block release without evidence.
+Reject either mismatched input hash, refuse ineligible draft promotion, and block release without passing evidence.
 
 ## ANC-016 Publish the workflow as docs and one skill
 
-Source: docs/prds/trus-lock-on-interop-types.md:152-154
+Source: docs/prds/trus-lock-on-interop-types.md:167-169
 
 > The docs and skill show how an author submits a verified pair, how a consumer tests a pinned
 > export in Python and Rust, and how an independent agent reviews and reproduces the evidence.

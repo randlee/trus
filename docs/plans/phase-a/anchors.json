@@ -103,11 +103,11 @@
       "id": "ANC-004",
       "summary": "Check submission hashes and the language-neutral type key",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:66-67",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:66-69",
       "source_section": "5",
-      "statement": "A passing external comparison must identify the exact model and schema by hash before the pair\nis stored. Keep the original source and schema for export. Use a language-neutral contract name.",
-      "quote": "A passing external comparison must identify the exact model and schema by hash before the pair\nis stored. Keep the original source and schema for export. Use a language-neutral contract name.",
-      "deterministic_check": "Check submission hashes and the language-neutral type key.",
+      "statement": "Every submitted external comparison must identify the exact model and schema by hash. Keep\nthe original source and schema. Drafts can retain failed or skipped comparisons. Promotion to\nProposed requires a passing comparison and at least one required consumer case. Use a\nlanguage-neutral contract name.",
+      "quote": "Every submitted external comparison must identify the exact model and schema by hash. Keep\nthe original source and schema. Drafts can retain failed or skipped comparisons. Promotion to\nProposed requires a passing comparison and at least one required consumer case. Use a\nlanguage-neutral contract name.",
+      "deterministic_check": "Reject either mismatched input hash. Accept a Draft with matching input hashes and a failed or skipped comparison. Refuse promotion without a passing comparison.",
       "status": "locked",
       "screen": {
         "result": "pass",
@@ -128,6 +128,11 @@
           "event": "lock_confirmed",
           "at": "2026-12-24T08:38:43Z",
           "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
         }
       ]
     },
@@ -135,7 +140,7 @@
       "id": "ANC-005",
       "summary": "Use the same pinned export for Python and Rust",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:71-72",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:73-74",
       "source_section": "6",
       "statement": "Each consumer owns its Python and Rust end-to-end tests. They use the same exact type and version\nexported from trus, and submit a result per repo, language and case before release.",
       "quote": "Each consumer owns its Python and Rust end-to-end tests. They use the same exact type and version\nexported from trus, and submit a result per repo, language and case before release.",
@@ -167,11 +172,11 @@
       "id": "ANC-006",
       "summary": "Review reproducible evidence for the exact tested digest",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:74-76",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:76-80",
       "source_section": "6",
-      "statement": "Record the tested digest, outcome and reproducible evidence. An agent reviews the evidence and\ncan regenerate the schema from the model. A passing QA review must identify the exact tested\ndigest and reviewed evidence.",
-      "quote": "Record the tested digest, outcome and reproducible evidence. An agent reviews the evidence and\ncan regenerate the schema from the model. A passing QA review must identify the exact tested\ndigest and reviewed evidence.",
-      "deterministic_check": "Review reproducible evidence for the exact tested digest.",
+      "statement": "Record the tested digest, outcome and reproducible evidence, including the tested repository’s\nGit URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).\nThe URL and commit are part of the evidence digest. An agent reviews the evidence and can\nregenerate the schema from the model. A passing QA review identifies the exact tested digest\nand reviewed evidence.",
+      "quote": "Record the tested digest, outcome and reproducible evidence, including the tested repository’s\nGit URL without embedded credentials and the exact commit (40 or 64 lowercase hex characters).\nThe URL and commit are part of the evidence digest. An agent reviews the evidence and can\nregenerate the schema from the model. A passing QA review identifies the exact tested digest\nand reviewed evidence.",
+      "deterministic_check": "Review exact pinned evidence. Reject credential-bearing Git URLs and invalid commits, and verify each accepted source field changes the evidence digest when varied alone.",
       "status": "locked",
       "screen": {
         "result": "pass",
@@ -192,6 +197,11 @@
           "event": "lock_confirmed",
           "at": "2026-12-24T08:38:43Z",
           "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
         }
       ]
     },
@@ -199,7 +209,7 @@
       "id": "ANC-007",
       "summary": "Verify the test and QA execution boundary",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:78-79",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:82-83",
       "source_section": "6",
       "statement": "Trus checks the submitted reports and stores them. It does not execute the tests, the models\nor the QA commands.",
       "quote": "Trus checks the submitted reports and stores them. It does not execute the tests, the models\nor the QA commands.",
@@ -231,7 +241,7 @@
       "id": "ANC-008",
       "summary": "Defer rule evaluation",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:83-83",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:87-87",
       "source_section": "7",
       "statement": "Rule evaluation is later.",
       "quote": "Rule evaluation is later.",
@@ -263,7 +273,7 @@
       "id": "ANC-009",
       "summary": "Defer naming enforcement",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:87-87",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:91-91",
       "source_section": "8",
       "statement": "Naming rules and enforcement are later.",
       "quote": "Naming rules and enforcement are later.",
@@ -295,11 +305,11 @@
       "id": "ANC-010",
       "summary": "Check CLI scope, pinned export and the authenticated web transition boundary",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:91-100",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:95-105",
       "source_section": "9",
-      "statement": "| Command | Does |\n|---|---|\n| `add <type> --definition <path>` | stores one proposed type/version from a JSON file containing its definition and passing schema-match report |\n| `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |\n| `drop <type> --version <version>` | removes a proposed type/version |\n| `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |\n\nThe Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing\nor a released export using the exact type, version and digest. A signed-in web session is required\nfor lock, unlock and release. The daemon refuses those actions without that session.",
-      "quote": "| Command | Does |\n|---|---|\n| `add <type> --definition <path>` | stores one proposed type/version from a JSON file containing its definition and passing schema-match report |\n| `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |\n| `drop <type> --version <version>` | removes a proposed type/version |\n| `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |\n\nThe Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing\nor a released export using the exact type, version and digest. A signed-in web session is required\nfor lock, unlock and release. The daemon refuses those actions without that session.",
-      "deterministic_check": "Check CLI scope, pinned export and the authenticated web transition boundary.",
+      "statement": "| Command | Does |\n|---|---|\n| `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |\n| `add --review <path>` | records a first review for an exact Draft pin and promotes it to Proposed on an eligible pass |\n| `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |\n| `drop <type> --version <version>` | removes a draft or proposed type/version |\n| `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |\n\nThe Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing\nor a released export using the exact type, version and digest. A signed-in web session is required\nfor lock, unlock and release. The daemon refuses those actions without that session.",
+      "quote": "| Command | Does |\n|---|---|\n| `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |\n| `add --review <path>` | records a first review for an exact Draft pin and promotes it to Proposed on an eligible pass |\n| `add --evidence <manifest>` | attaches consumer case reports or a QA review to an exact locked digest before release |\n| `drop <type> --version <version>` | removes a draft or proposed type/version |\n| `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |\n\nThe Rust CLI calls the trus daemon over HTTP. Consumers can retrieve a locked export for testing\nor a released export using the exact type, version and digest. A signed-in web session is required\nfor lock, unlock and release. The daemon refuses those actions without that session.",
+      "deterministic_check": "Submit an exact-pin first review without sign-in through the CLI. Refuse group transitions without a signed-in web session and export only a locked or released pin.",
       "status": "locked",
       "screen": {
         "result": "pass",
@@ -320,6 +330,11 @@
           "event": "lock_confirmed",
           "at": "2026-12-24T08:38:43Z",
           "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
         }
       ]
     },
@@ -327,11 +342,11 @@
       "id": "ANC-011",
       "summary": "Check per-type state, release guards, references and atomic group release",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:104-113",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:109-125",
       "source_section": "10",
-      "statement": "Use one SQLite database per project. A type/version key identifies its own proposed, locked or\nreleased record and digest. The same type cannot release twice at one version.\n\nAgents submit or remove proposals. A signed-in approver can lock a selection, unlock it back to\nproposed before release, or release a selected locked group. Record the account and time for each\ntransition. A locked definition is held fixed until unlocked or released.\n\nRelease one group in a transaction. Every reference must already be released or belong to the\ngroup. Recheck passing evidence and QA for each exact locked digest. An incomplete selection\nleaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.",
-      "quote": "Use one SQLite database per project. A type/version key identifies its own proposed, locked or\nreleased record and digest. The same type cannot release twice at one version.\n\nAgents submit or remove proposals. A signed-in approver can lock a selection, unlock it back to\nproposed before release, or release a selected locked group. Record the account and time for each\ntransition. A locked definition is held fixed until unlocked or released.\n\nRelease one group in a transaction. Every reference must already be released or belong to the\ngroup. Recheck passing evidence and QA for each exact locked digest. An incomplete selection\nleaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.",
-      "deterministic_check": "Check per-type state, release guards, references and atomic group release.",
+      "statement": "Use one SQLite database per project. A type/version key identifies its own draft, proposed,\nlocked or released record and digest. Each new version has independent state. The same type\ncannot release twice at one version. A draft cannot be locked, released or exported, accept\nevidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.\n\nEvery submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears\nits first review. Locked and released definitions refuse replacement. A first review records the\nexact draft pin, submitted reviewer name, outcome, notes and server time. Fail or skip stays\nDraft. Pass promotes only a draft that has a passing schema match and at least one required\ncase. Promotion records the submitted name and time in history. A first review requires no web\nsession. A signed-in approver can lock proposed types, unlock them back to Proposed with their\nfirst review still in effect, or release a selected locked group. Record the account and time\nfor each authenticated transition. A locked definition is held fixed until unlocked or released.\n\nRelease one group in a transaction. Every reference must already be released or belong to the\ngroup. Recheck passing evidence and QA for each exact locked digest. An incomplete selection\nleaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.",
+      "quote": "Use one SQLite database per project. A type/version key identifies its own draft, proposed,\nlocked or released record and digest. Each new version has independent state. The same type\ncannot release twice at one version. A draft cannot be locked, released or exported, accept\nevidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.\n\nEvery submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears\nits first review. Locked and released definitions refuse replacement. A first review records the\nexact draft pin, submitted reviewer name, outcome, notes and server time. Fail or skip stays\nDraft. Pass promotes only a draft that has a passing schema match and at least one required\ncase. Promotion records the submitted name and time in history. A first review requires no web\nsession. A signed-in approver can lock proposed types, unlock them back to Proposed with their\nfirst review still in effect, or release a selected locked group. Record the account and time\nfor each authenticated transition. A locked definition is held fixed until unlocked or released.\n\nRelease one group in a transaction. Every reference must already be released or belong to the\ngroup. Recheck passing evidence and QA for each exact locked digest. An incomplete selection\nleaves all its members unchanged. SQLite guards keep released data, reports and QA immutable.",
+      "deterministic_check": "Verify Draft, exact-pin promotion with history, reset on replacement, review retention on unlock, version isolation, and atomic group release and immutability.",
       "status": "locked",
       "screen": {
         "result": "pass",
@@ -352,6 +367,11 @@
           "event": "lock_confirmed",
           "at": "2026-12-24T08:38:43Z",
           "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
         }
       ]
     },
@@ -359,11 +379,11 @@
       "id": "ANC-012",
       "summary": "Check contract before/after, status, history and separate per-repository evidence",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:117-125",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:129-140",
       "source_section": "11",
-      "statement": "**Contract report.** The web interface shows the before and after for the selected version, a\ncatalogue with status, and one page per type with changes, schema, renderings, samples and history.\n\n**Consumer evidence report.** From the reports it retains, trus shows each consuming repository,\nlanguage, case, outcome and evidence. The evidence view is separate from the contract diff.\n\nThe pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,\nunlock and release beside the changes. The release confirmation shows the selected group and any\nomissions.",
-      "quote": "**Contract report.** The web interface shows the before and after for the selected version, a\ncatalogue with status, and one page per type with changes, schema, renderings, samples and history.\n\n**Consumer evidence report.** From the reports it retains, trus shows each consuming repository,\nlanguage, case, outcome and evidence. The evidence view is separate from the contract diff.\n\nThe pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,\nunlock and release beside the changes. The release confirmation shows the selected group and any\nomissions.",
-      "deterministic_check": "Check contract before/after, status, history and separate per-repository evidence.",
+      "statement": "**Contract report.** The web interface shows the before and after for the selected version, a\ncatalogue with status, and one page per type with changes, schema, renderings, samples and history.\nDraft appears as its own status, count and filter. The type page shows the latest first\nreview with its submitted reviewer name, outcome, notes and server time.\n\n**Consumer evidence report.** From the reports it retains, trus shows each consuming repository,\nlanguage, case, outcome and evidence, including the tested Git URL and exact commit per report.\nThe evidence view is separate from the contract diff.\n\nThe pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,\nunlock and release beside the changes. The release confirmation shows the selected group and any\nomissions.",
+      "quote": "**Contract report.** The web interface shows the before and after for the selected version, a\ncatalogue with status, and one page per type with changes, schema, renderings, samples and history.\nDraft appears as its own status, count and filter. The type page shows the latest first\nreview with its submitted reviewer name, outcome, notes and server time.\n\n**Consumer evidence report.** From the reports it retains, trus shows each consuming repository,\nlanguage, case, outcome and evidence, including the tested Git URL and exact commit per report.\nThe evidence view is separate from the contract diff.\n\nThe pages in `docs/prds/report-baseline/` set the presentation. The web interface places lock,\nunlock and release beside the changes. The release confirmation shows the selected group and any\nomissions.",
+      "deterministic_check": "Read Draft status, count and filter, first-review provenance, contract changes and per-case Git URL and commit on the web pages.",
       "status": "locked",
       "screen": {
         "result": "pass",
@@ -384,6 +404,11 @@
           "event": "lock_confirmed",
           "at": "2026-12-24T08:38:43Z",
           "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
         }
       ]
     },
@@ -391,7 +416,7 @@
       "id": "ANC-013",
       "summary": "Deliver contracts, boundaries and integrated consumer proof",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:129-132",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:144-147",
       "source_section": "12",
       "statement": "1. Approve the records and agree on wire and store contracts.\n2. Build the SQLite, service, CLI, daemon and web boundaries against the shared contract.\n3. Integrate a complete group workflow, docs and one skill. Prove it with trus's own pin, status,\n   evidence and QA types and one outside consumer before phase acceptance.",
       "quote": "1. Approve the records and agree on wire and store contracts.\n2. Build the SQLite, service, CLI, daemon and web boundaries against the shared contract.\n3. Integrate a complete group workflow, docs and one skill. Prove it with trus's own pin, status,\n   evidence and QA types and one outside consumer before phase acceptance.",
@@ -423,7 +448,7 @@
       "id": "ANC-014",
       "summary": "Verify the complete flow with an outside consumer",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:136-140",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:151-155",
       "source_section": "13",
       "statement": "- Consumer Python and Rust cases use a single pinned definition and leave reproducible evidence.\n- A signed-in approver locks and releases the group after passing evidence and QA.\n- Missing evidence refuses release, and any attempted modification of a released definition\n  is refused or fails pin verification.\n- The outside consumer checks the same exact export from another repository.",
       "quote": "- Consumer Python and Rust cases use a single pinned definition and leave reproducible evidence.\n- A signed-in approver locks and releases the group after passing evidence and QA.\n- Missing evidence refuses release, and any attempted modification of a released definition\n  is refused or fails pin verification.\n- The outside consumer checks the same exact export from another repository.",
@@ -455,11 +480,11 @@
       "id": "ANC-015",
       "summary": "Reject mismatched schema hashes and block release without evidence",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:144-148",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:159-163",
       "source_section": "14",
-      "statement": "- **Name: `trus`,** for the CLI and the repository.\n- **One database per project.** A pin identifies the type, version and digest in that project.\n- **A model and schema are verified before storage.** The CLI refuses a comparison report whose\n  model or schema hash differs from the submitted input.\n- **Passing evidence is required before release.** An approver cannot bypass this check.",
-      "quote": "- **Name: `trus`,** for the CLI and the repository.\n- **One database per project.** A pin identifies the type, version and digest in that project.\n- **A model and schema are verified before storage.** The CLI refuses a comparison report whose\n  model or schema hash differs from the submitted input.\n- **Passing evidence is required before release.** An approver cannot bypass this check.",
-      "deterministic_check": "Reject mismatched schema hashes and block release without evidence.",
+      "statement": "- **Name: `trus`,** for the CLI and the repository.\n- **One database per project.** A pin identifies the type, version and digest in that project.\n- **Verify both input hashes before storage.** Trus refuses either hash mismatch. The first\n  review can promote a draft only after a passing schema match.\n- **Passing evidence is required before release.** An approver cannot bypass this check.",
+      "quote": "- **Name: `trus`,** for the CLI and the repository.\n- **One database per project.** A pin identifies the type, version and digest in that project.\n- **Verify both input hashes before storage.** Trus refuses either hash mismatch. The first\n  review can promote a draft only after a passing schema match.\n- **Passing evidence is required before release.** An approver cannot bypass this check.",
+      "deterministic_check": "Reject either mismatched input hash, refuse ineligible draft promotion, and block release without passing evidence.",
       "status": "locked",
       "screen": {
         "result": "pass",
@@ -480,6 +505,11 @@
           "event": "lock_confirmed",
           "at": "2026-12-24T08:38:43Z",
           "reason": "Owner approved the MVP amendment to conflicting PRD sections and anchors."
+        },
+        {
+          "event": "lock_confirmed",
+          "at": "2026-12-24T17:33:33.455814Z",
+          "reason": "Owner approved the Draft and first-review workflow and exact Git source for case evidence, confirmed by trus-lead."
         }
       ]
     },
@@ -487,7 +517,7 @@
       "id": "ANC-016",
       "summary": "Publish the workflow as docs and one skill",
       "source_type": "PRD",
-      "source_ref": "docs/prds/trus-lock-on-interop-types.md:152-154",
+      "source_ref": "docs/prds/trus-lock-on-interop-types.md:167-169",
       "source_section": "15",
       "statement": "The docs and skill show how an author submits a verified pair, how a consumer tests a pinned\nexport in Python and Rust, and how an independent agent reviews and reproduces the evidence.\nUse the repository's own types for the first worked example.",
       "quote": "The docs and skill show how an author submits a verified pair, how a consumer tests a pinned\nexport in Python and Rust, and how an independent agent reviews and reproduces the evidence.\nUse the repository's own types for the first worked example.",
