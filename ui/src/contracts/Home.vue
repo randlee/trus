@@ -57,7 +57,14 @@ function time(at: number | undefined) {
     <div class="toolbar">
       <span v-for="state in ['draft', 'proposed', 'locked', 'ready', 'released'] as (TypeState | 'ready')[]" :key="state" class="status">{{ state === 'ready' ? 'Ready to release' : state }} {{ stateCounts[state] }}</span>
     </div>
-    <div class="actions" aria-label="Selection actions"><span>{{ selected.length }} selected</span><button :disabled="disabled || !items.length" @click="selectVisible?.(visiblePins)">Select visible types</button><button :disabled="disabled || !selected.length" @click="clear?.()">Clear selection</button><button v-if="hasSelected('proposed')" :disabled="disabled" @click="emit('review', 'lock')">Review lock</button><button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'unlock')">Review unlock</button><button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'release')">Review release</button></div>
+    <div class="actions" aria-label="Selection actions">
+      <span>{{ selected.length }} selected</span>
+      <button :disabled="disabled || !items.length" @click="selectVisible?.(visiblePins)">Select visible types</button>
+      <button :disabled="disabled || !selected.length" @click="clear?.()">Clear selection</button>
+      <button v-if="hasSelected('proposed')" :disabled="disabled" @click="emit('review', 'lock')">Review lock</button>
+      <button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'unlock')">Review unlock</button>
+      <button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'release')">Review release</button>
+    </div>
     <table>
       <thead><tr><th>Type / version</th><th>Status</th><th>Change</th><th>Before</th><th>After</th><th>Blocker</th><th>History</th><th>Select</th></tr></thead>
       <tbody>

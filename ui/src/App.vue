@@ -44,13 +44,33 @@ const releaseSummary = computed(() => {
 const currentSummaryForDetail = computed(() => currentSummary.value);
 let generation = 0;
 const transitioning = ref(false);
-function invalidate(clearSelection = false) { generation += 1; snapshot.value = undefined; if (clearSelection) selected.value = []; }
-function navigate(target: typeof page.value) { invalidate(target !== 'signin'); page.value = target; }
-function setVersion(value: string) { invalidate(true); versionFilter.value = value; }
-function setState(value: '' | TypeState | 'ready') { invalidate(true); stateFilter.value = value; }
-function clearSelection() { invalidate(true); }
-function selectVisible(pins: string[]) { invalidate(); selected.value = [...new Set([...selected.value, ...pins])]; }
-function cancelReview() { if (!transitioning.value) invalidate(); }
+function invalidate(clearSelection = false) {
+  generation += 1;
+  snapshot.value = undefined;
+  if (clearSelection) selected.value = [];
+}
+function navigate(target: typeof page.value) {
+  invalidate(target !== 'signin');
+  page.value = target;
+}
+function setVersion(value: string) {
+  invalidate(true);
+  versionFilter.value = value;
+}
+function setState(value: '' | TypeState | 'ready') {
+  invalidate(true);
+  stateFilter.value = value;
+}
+function clearSelection() {
+  invalidate(true);
+}
+function selectVisible(pins: string[]) {
+  invalidate();
+  selected.value = [...new Set([...selected.value, ...pins])];
+}
+function cancelReview() {
+  if (!transitioning.value) invalidate();
+}
 async function openHistory(name: string, version: string) {
   await openType(name, version);
   await nextTick();
@@ -72,7 +92,11 @@ async function load(current = generation) {
     error.value = '';
   } catch (cause) {
     if (current !== generation) return;
-    items.value = []; detail.value = null; currentSummary.value = null; previous.value = null; evidence.value = [];
+    items.value = [];
+    detail.value = null;
+    currentSummary.value = null;
+    previous.value = null;
+    evidence.value = [];
     invalidate(true);
     fail(cause);
   }
@@ -145,7 +169,14 @@ async function inspect(action: Action, keys?: { name: string; version: string }[
     const reviewed = await api.review(group);
     const details = await Promise.all(reviewed.group.selection.map(item => api.show(item.pin.key)));
     if (current !== generation) return;
-    if (details.some((item, i) => { const selectedType = reviewed.group.selection[i]; return !selectedType || item.pin.key.name !== selectedType.pin.key.name || item.pin.key.version !== selectedType.pin.key.version || item.pin.digest !== selectedType.pin.digest || item.review_token !== selectedType.review_token; })) throw new Error('The reviewed type snapshot no longer matches the selected group.');
+    if (details.some((item, index) => {
+      const selectedType = reviewed.group.selection[index];
+      return !selectedType
+        || item.pin.key.name !== selectedType.pin.key.name
+        || item.pin.key.version !== selectedType.pin.key.version
+        || item.pin.digest !== selectedType.pin.digest
+        || item.review_token !== selectedType.review_token;
+    })) throw new Error('The reviewed type snapshot no longer matches the selected group.');
     snapshot.value = { review: reviewed, details };
     error.value = '';
   } catch (cause) {
