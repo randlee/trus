@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import type { GroupReview as Review, StoredType } from './wire';
-defineProps<{ review: Review | null; details: StoredType[]; confirm: () => void; signedIn: boolean }>();
+defineProps<{ review: Review | null; details: StoredType[]; confirm: () => void; cancel: () => void; signedIn: boolean; busy: boolean }>();
 </script>
 <template>
   <section v-if="review" class="panel" aria-label="Group confirmation">
     <h2>Confirm {{ review.group.action }}</h2>
     <ul><li v-for="item in review.group.selection" :key="item.pin.digest">Selected {{ item.pin.key.name }} · {{ item.pin.key.version }}</li></ul>
-    <h3 v-if="review.group.action === 'lock'">Current first sign-offs</h3>
-    <article v-if="review.group.action === 'lock'" v-for="item in details" :key="item.pin.digest">
+    <p>{{ review.group.action === 'lock' ? 'Confirming locks the selected proposed types.' : review.group.action === 'unlock' ? 'Confirming returns the selected locked types to Proposed and clears their reports and QA.' : 'Confirming permanently releases the selected locked types using the evidence and QA shown below.' }}</p>
+    <article v-for="item in details" :key="item.pin.digest">
       <h4>{{ item.pin.key.name }} · {{ item.pin.key.version }}</h4>
-      <p v-for="sign in item.sign_offs.filter(value => value.stage === 'first')" :key="`${item.pin.digest}/${sign.reviewer}`">{{ sign.reviewer }} · {{ sign.outcome }} · {{ sign.notes }} · {{ new Date(sign.at * 1000).toISOString() }}</p>
+      <h3 v-if="review.group.action === 'lock'">Current first sign-offs</h3>
+      <p v-for="sign in item.sign_offs.filter(value => review.group.action === 'lock' ? value.stage === 'first' : value.stage === 'qa')" :key="`${item.pin.digest}/${sign.stage}/${sign.reviewer}`">{{ sign.stage }} · {{ sign.reviewer }} · {{ sign.outcome }} · {{ sign.notes }} · {{ new Date(sign.at * 1000).toISOString() }}</p>
+      <div v-if="review.group.action === 'release'"><h3>Accepted evidence</h3><p>Evidence digest: {{ item.evidence_digest }}</p><p v-for="report in item.reports" :key="`${report.case.repo}/${report.case.language}/${report.case.suite}/${report.case.case_id}`">{{ report.case.repo }} · {{ report.case.language }} · {{ report.case.suite }} · {{ report.case.case_id }} · {{ report.outcome }} · {{ report.repo_url }} · {{ report.commit }}</p></div>
     </article>
     <ul><li v-for="omission in review.omitted" :key="`${omission.key.name}/${omission.key.version}/${omission.code}`">Omitted {{ omission.key.name }} · {{ omission.key.version }}: {{ omission.reason }}</li></ul>
     <p v-if="!signedIn">Sign in to confirm</p>
-    <button :disabled="!review.group.selection.length || !signedIn" @click="confirm">Confirm {{ review.group.action }}</button>
+    <p v-if="busy" role="status">{{ review.group.action }} in progress</p>
+    <button :disabled="busy || !review.group.selection.length || !signedIn" @click="confirm">Confirm {{ review.group.action }}</button>
+    <button :disabled="busy" @click="cancel">Cancel</button>
   </section>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { AppClient } from '@synaptic-canvas/runtime-ui';
 import Home from './contracts/Home.vue';
 import Types from './contracts/Types.vue';
@@ -20,8 +20,7 @@ const previous = ref<StoredType | null>(null);
 const currentSummary = ref<TypeSummary | null>(null);
 const evidence = ref<StoredType[]>([]);
 const selected = ref<string[]>([]);
-const review = ref<Review | null>(null);
-const reviewedDetails = ref<StoredType[]>([]);
+const snapshot = ref<{ review: Review; details: StoredType[] }>();
 const session = ref<SessionInfo | undefined>(readSession());
 const error = ref('');
 const versionFilter = ref('');
@@ -42,11 +41,20 @@ const releaseSummary = computed(() => {
     return { version, count: rows.length, latest: Math.max(...rows.map(item => item.released_at ?? 0)) };
   });
 });
-const eligible = computed(() => visible.value.filter(item => selected.value.includes(item.pin.digest) && item.state !== 'draft'));
 const currentSummaryForDetail = computed(() => currentSummary.value);
+let generation = 0;
+const transitioning = ref(false);
+function invalidate(clearSelection = false) { generation += 1; snapshot.value = undefined; if (clearSelection) selected.value = []; }
+function navigate(target: typeof page.value) { invalidate(target !== 'signin'); page.value = target; }
+function setVersion(value: string) { invalidate(true); versionFilter.value = value; }
+function setState(value: '' | TypeState | 'ready') { invalidate(true); stateFilter.value = value; }
+function clearSelection() { invalidate(true); }
+function selectVisible(pins: string[]) { invalidate(); selected.value = [...new Set([...selected.value, ...pins])]; }
+function cancelReview() { if (!transitioning.value) invalidate(); }
 async function openHistory(name: string, version: string) {
   await openType(name, version);
-  window.setTimeout(() => document.getElementById(`history-${detail.value?.pin.digest}`)?.scrollIntoView?.(), 0);
+  await nextTick();
+  document.getElementById(`history-${detail.value?.pin.digest}`)?.scrollIntoView?.();
 }
 
 function fail(cause: unknown) {
@@ -56,11 +64,16 @@ function fail(cause: unknown) {
     clearSession();
   }
 }
-async function load() {
+async function load(current = generation) {
   try {
-    items.value = await api.list();
+    const result = await api.list();
+    if (current !== generation) return;
+    items.value = result;
     error.value = '';
   } catch (cause) {
+    if (current !== generation) return;
+    items.value = []; detail.value = null; currentSummary.value = null; previous.value = null; evidence.value = [];
+    invalidate(true);
     fail(cause);
   }
 }
@@ -68,59 +81,99 @@ function changedSelection(pin: string) {
   selected.value = selected.value.includes(pin)
     ? selected.value.filter(value => value !== pin)
     : [...selected.value, pin];
-  review.value = null;
-  reviewedDetails.value = [];
+  invalidate();
 }
 async function openType(name: string, version: string) {
+  invalidate(true);
+  const current = generation;
+  detail.value = null;
+  previous.value = null;
+  currentSummary.value = null;
   try {
     const key = { name, version };
-    currentSummary.value = items.value.find(item => item.pin.key.name === name && item.pin.key.version === version) ?? null;
-    detail.value = await api.show(key);
-    previous.value = currentSummary.value?.previous ? await api.show(currentSummary.value.previous.key) : null;
+    const summaries = await api.list(version);
+    const summary = summaries.find(item => item.pin.key.name === name && item.pin.key.version === version);
+    if (!summary) throw new Error(`Type ${name} ${version} was not found in the current version list.`);
+    const [stored, prior] = await Promise.all([
+      api.show(key),
+      summary.previous ? api.show(summary.previous.key) : Promise.resolve(null),
+    ]);
+    if (current !== generation) return;
+    if (stored.pin.key.name !== name || stored.pin.key.version !== version || stored.review_token !== summary.review_token) throw new Error('The displayed type no longer matches its current summary.');
+    if (prior && (prior.pin.key.name !== summary.previous?.key.name || prior.pin.key.version !== summary.previous?.key.version)) throw new Error('The previous type response does not match its referenced version.');
+    currentSummary.value = summary;
+    detail.value = stored;
+    previous.value = prior;
     page.value = 'type';
     error.value = '';
   } catch (cause) {
+    if (current !== generation) return;
+    currentSummary.value = null;
+    detail.value = null;
+    previous.value = null;
     fail(cause);
   }
 }
 async function openEvidence() {
+  navigate('evidence');
   try {
     evidence.value = [];
     for (const item of items.value.filter(value => value.state === 'locked' || value.state === 'released')) evidence.value.push(await api.show(item.pin.key));
-    page.value = 'evidence';
     error.value = '';
   } catch (cause) {
+    evidence.value = [];
     fail(cause);
   }
 }
-async function inspect(action: Action, keys = eligible.value.map(item => item.pin.key)) {
+async function inspect(action: Action, keys?: { name: string; version: string }[]) {
+  if (transitioning.value) return;
+  if (!session.value) {
+    navigate('signin');
+    error.value = 'Sign in to review this group';
+    return;
+  }
+  invalidate();
+  const current = generation;
+  const wanted = keys ?? items.value.filter(item => selected.value.includes(item.pin.digest)).map(item => item.pin.key);
   try {
     const group = {
       action,
       selection: items.value
-        .filter(item => keys.some(key => key.name === item.pin.key.name && key.version === item.pin.key.version))
+        .filter(item => wanted.some(key => key.name === item.pin.key.name && key.version === item.pin.key.version))
         .map(item => ({ pin: item.pin, review_token: item.review_token })),
     };
-    review.value = await api.review(group);
-    reviewedDetails.value = [];
-    if (action === 'lock') {
-      for (const item of review.value.group.selection) reviewedDetails.value.push(await api.show(item.pin.key));
-    }
+    const reviewed = await api.review(group);
+    const details = await Promise.all(reviewed.group.selection.map(item => api.show(item.pin.key)));
+    if (current !== generation) return;
+    if (details.some((item, i) => { const selectedType = reviewed.group.selection[i]; return !selectedType || item.pin.key.name !== selectedType.pin.key.name || item.pin.key.version !== selectedType.pin.key.version || item.pin.digest !== selectedType.pin.digest || item.review_token !== selectedType.review_token; })) throw new Error('The reviewed type snapshot no longer matches the selected group.');
+    snapshot.value = { review: reviewed, details };
     error.value = '';
   } catch (cause) {
+    if (current !== generation) return;
+    invalidate(true);
     fail(cause);
   }
 }
 async function confirmReview() {
-  if (!review.value || !session.value || !review.value.group.selection.length) { if (review.value?.group.selection.length && !session.value) error.value = 'Sign in to confirm'; return; }
+  const reviewed = snapshot.value;
+  if (transitioning.value || !reviewed || !session.value || !reviewed.review.group.selection.length) return;
+  const current = generation;
+  const active = page.value === 'type' ? detail.value?.pin.key : null;
+  transitioning.value = true;
   try {
-    await api.transition(review.value.group);
-    review.value = null;
-    reviewedDetails.value = [];
-    selected.value = [];
-    await load();
+    await api.transition(reviewed.review.group);
+    if (current === generation) {
+      invalidate(true);
+      const refresh = generation;
+      await load(refresh);
+      if (refresh === generation && active && page.value === 'type') await openType(active.name, active.version);
+    } else await load(generation);
   } catch (cause) {
+    if (current === generation) invalidate(true);
+    await load();
     fail(cause);
+  } finally {
+    transitioning.value = false;
   }
 }
 async function signIn(name: string, password: string) {
@@ -139,6 +192,7 @@ async function signOut() {
   } catch (cause) {
     fail(cause);
   } finally {
+    invalidate(true);
     session.value = undefined;
     clearSession();
   }
@@ -157,12 +211,12 @@ onMounted(load);
 <template>
   <main class="shell">
     <header>
-      <a class="brand" href="#home" @click.prevent="page = 'home'">Trus</a>
+      <a class="brand" href="#home" @click.prevent="navigate('home')">Trus</a>
       <nav aria-label="Main navigation">
-        <button @click="page = 'home'">Home</button>
-        <button @click="page = 'types'">Types</button>
+        <button @click="navigate('home')">Home</button>
+        <button @click="navigate('types')">Types</button>
         <button @click="openEvidence">Evidence</button>
-        <button @click="page = 'signin'">{{ session ? session.name : 'Sign in' }}</button>
+        <button @click="navigate('signin')">{{ session ? session.name : 'Sign in' }}</button>
         <button v-if="session" @click="signOut">Sign out</button>
       </nav>
     </header>
@@ -178,16 +232,19 @@ onMounted(load);
       :version-filter="versionFilter"
       :state-filter="stateFilter"
       :toggle="changedSelection"
+      :clear="clearSelection"
+      :select-visible="selectVisible"
+      :disabled="transitioning"
       :open="openHistory"
-      @version="versionFilter = $event"
-      @state="stateFilter = $event"
+      @version="setVersion"
+      @state="setState"
       @review="inspect($event)"
     />
-    <Types v-if="page === 'types'" :items="stateFiltered" :open="openType" :state-filter="stateFilter" @state="stateFilter = $event" @review="inspect" />
+    <Types v-if="page === 'types'" :items="stateFiltered" :open="openType" :state-filter="stateFilter" @state="setState" @review="inspect" />
     <TypePage v-if="page === 'type'" :item="detail" :summary="currentSummaryForDetail" :previous="previous" :open="openType" @review="inspect" />
     <Evidence v-if="page === 'evidence'" :items="evidence" :open="openType" />
     <SignIn v-if="page === 'signin'" :signed-in="session?.name || ''" @submit="signIn" @signout="signOut" />
-    <GroupReview :review="review" :details="reviewedDetails" :confirm="confirmReview" :signed-in="Boolean(session)" />
+    <GroupReview :review="snapshot?.review ?? null" :details="snapshot?.details ?? []" :confirm="confirmReview" :cancel="cancelReview" :signed-in="Boolean(session)" :busy="transitioning" />
   </main>
 </template>
 

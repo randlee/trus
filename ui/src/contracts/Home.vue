@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { Action, TypeState, TypeSummary } from './wire';
-defineProps<{
+const props = defineProps<{
   items: TypeSummary[];
   versions: string[];
   stateCounts: Record<TypeState | 'ready', number>;
   readyCount: number;
   releaseSummary: { version: string; count: number; latest: number }[];
   selected: string[];
+  clear?: () => void;
+  selectVisible?: (pins: string[]) => void;
+  disabled?: boolean;
   versionFilter: string;
   stateFilter: '' | TypeState | 'ready';
   toggle: (pin: string) => void;
@@ -17,6 +21,9 @@ const emit = defineEmits<{
   state: [value: '' | TypeState | 'ready'];
   review: [action: Action];
 }>();
+const selectedItems = computed(() => props.items.filter(item => props.selected.includes(item.pin.digest)));
+const visiblePins = computed(() => props.items.map(item => item.pin.digest));
+const hasSelected = (state: TypeState) => selectedItems.value.some(item => item.state === state);
 function time(at: number | undefined) {
   return at ? new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' }) : 'No release yet';
 }
@@ -50,6 +57,7 @@ function time(at: number | undefined) {
     <div class="toolbar">
       <span v-for="state in ['draft', 'proposed', 'locked', 'ready', 'released'] as (TypeState | 'ready')[]" :key="state" class="status">{{ state === 'ready' ? 'Ready to release' : state }} {{ stateCounts[state] }}</span>
     </div>
+    <div class="actions" aria-label="Selection actions"><span>{{ selected.length }} selected</span><button :disabled="disabled || !items.length" @click="selectVisible?.(visiblePins)">Select visible types</button><button :disabled="disabled || !selected.length" @click="clear?.()">Clear selection</button><button v-if="hasSelected('proposed')" :disabled="disabled" @click="emit('review', 'lock')">Review lock</button><button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'unlock')">Review unlock</button><button v-if="hasSelected('locked')" :disabled="disabled" @click="emit('review', 'release')">Review release</button></div>
     <table>
       <thead><tr><th>Type / version</th><th>Status</th><th>Change</th><th>Before</th><th>After</th><th>Blocker</th><th>History</th><th>Select</th></tr></thead>
       <tbody>
@@ -61,14 +69,9 @@ function time(at: number | undefined) {
           <td>{{ item.after }}</td>
           <td class="blocker">{{ item.release_blocker?.reason ?? '—' }}</td>
           <td><a :href="`#history-${item.pin.digest}`" @click.prevent="open(item.pin.key.name, item.pin.key.version)">History</a></td>
-          <td><input type="checkbox" :aria-label="`Select ${item.pin.key.name} ${item.pin.key.version}`" :checked="selected.includes(item.pin.digest)" @change="toggle(item.pin.digest)"></td>
+          <td><input type="checkbox" :aria-label="`Select ${item.pin.key.name} ${item.pin.key.version}`" :disabled="disabled" :checked="selected.includes(item.pin.digest)" @change="toggle(item.pin.digest)"></td>
         </tr>
       </tbody>
     </table>
-    <div v-if="selected.length" class="actions">
-      <button v-if="items.some(item => selected.includes(item.pin.digest) && item.state !== 'draft')" @click="emit('review', 'lock')">Review lock</button>
-      <button v-if="items.some(item => selected.includes(item.pin.digest) && item.state !== 'draft')" @click="emit('review', 'unlock')">Review unlock</button>
-      <button v-if="items.some(item => selected.includes(item.pin.digest) && item.state !== 'draft')" @click="emit('review', 'release')">Review release</button>
-    </div>
   </section>
 </template>
