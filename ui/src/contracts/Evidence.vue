@@ -18,14 +18,18 @@ defineProps<{ item: StoredType | null; open: (name: string, version: string) => 
       <p>Pin digest: <code>{{ item.pin.digest }}</code> · Evidence digest: <code>{{ item.evidence_digest }}</code></p>
       <button @click="open(item.pin.key.name, item.pin.key.version)">Open type details</button>
     </template>
-    <article v-for="group in evidenceCases(item)" :key="group.id">
-      <h2>{{ group.key.repo }} / {{ group.key.language }} / {{ group.key.suite }} / {{ group.key.case_id }}</h2>
-      <p v-if="!group.report" role="status" class="status bad">Missing</p>
-      <section v-if="group.report" :key="group.id">
-        <p><span role="status" class="status" :class="{ good: group.report.outcome === 'pass', bad: group.report.outcome === 'fail' }">{{ group.report.outcome }}</span> · {{ group.report.command }} · <a :href="group.report.repo_url">{{ group.report.repo_url }}</a> · <code>{{ group.report.commit }}</code></p>
-        <ul><li v-for="artifact in group.report.artifacts" :key="`${artifact.path}/${artifact.digest}`">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
-      </section>
-    </article>
+    <div class="evidence-scroll" role="region" aria-label="Evidence cases" tabindex="0"><table>
+      <thead><tr><th>Result</th><th>Case</th><th>Language</th><th>Repository</th><th>Command</th></tr></thead>
+      <tbody><tr v-for="group in evidenceCases(item)" :key="group.id">
+        <td><span role="status" class="status" :class="{ good: group.report?.outcome === 'pass', bad: !group.report || group.report.outcome === 'fail' }">{{ group.report?.outcome ?? 'Missing' }}</span></td>
+        <td><article><h2>{{ group.key.repo }} / {{ group.key.language }} / {{ group.key.suite }} / {{ group.key.case_id }}</h2>
+          <details v-if="group.report"><summary>Commit and artifacts</summary><p>{{ group.report.command }}</p><p><a :href="group.report.repo_url">{{ group.report.repo_url }}</a> · <code>{{ group.report.commit }}</code></p>
+            <ul><li v-for="artifact in group.report.artifacts" :key="`${artifact.path}/${artifact.digest}`">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
+          </details>
+        </article></td>
+        <td>{{ group.key.language }}</td><td>{{ group.key.repo }}</td><td>{{ group.report?.command ?? '—' }}</td>
+      </tr></tbody>
+    </table></div>
     <section id="signoffs"><h2>Sign-offs</h2>
       <article v-for="sign in item.sign_offs" :key="JSON.stringify([sign.stage, sign.reviewer, sign.at])">
         <h3>{{ sign.stage === 'first' ? 'First review' : 'QA review' }}</h3>
@@ -37,3 +41,14 @@ defineProps<{ item: StoredType | null; open: (name: string, version: string) => 
   </section>
   <section v-else><h1>Evidence report</h1><p>Select a type version to view its evidence.</p></section>
 </template>
+
+<style scoped>
+.evidence-scroll { max-width: 100%; overflow-x: auto; }
+table { width: 100%; min-width: 760px; table-layout: fixed; border-collapse: collapse; }
+th:nth-child(2) { width: 30%; }
+th, td { padding: .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bd); overflow-wrap: anywhere; }
+td { min-width: 5rem; }
+td:nth-child(2) { min-width: 12rem; }
+h2 { font-size: .9rem; margin: 0; overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; }
+</style>

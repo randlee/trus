@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import TypePage from './Type.vue';
 import type { TypeTab } from './routes';
 import type { StoredType, TypeSummary } from './wire';
@@ -39,6 +39,7 @@ const page = (tab: TypeTab, prior: StoredType | null = previous) => mount(TypePa
 });
 
 describe('exact type pages', () => {
+  afterEach(() => vi.unstubAllGlobals());
   it('renders projected field facts and exact added, changed, and removed fields', async () => {
     const view = page('overview');
     const body = view.get('#fields tbody').text();
@@ -108,4 +109,39 @@ describe('exact type pages', () => {
     expect(cases[1]!.text()).toContain('second command');
     expect(cases[1]!.text()).toContain('second.json');
   });
+  it('copies the selected exact source and reports clipboard success or failure', async () => {
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const view = page('code');
+    await view.setProps({ language: 'rust' });
+    await view.get('#code button').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith(item.definition.renderings.rust);
+    expect(view.get('#code [role="status"]').text()).toBe('Copied source.');
+    await view.get('#code button').trigger('click');
+    await flushPromises();
+    expect(view.get('#code [role="status"]').text()).toBe('Could not copy source.');
+  });
+
+  it('uses exact version options, truthful progress and missing case details', async () => {
+    const view = page('overview');
+    await view.setProps({ versions: ['1', '2'], item: { ...item, reports: [] } });
+    await view.get('select[aria-label="Type version"]').setValue('1');
+    expect(view.props('open')).toHaveBeenCalledWith('Example', '1');
+    expect(view.text()).toContain('Required cases: 0 / 1 passing');
+    expect(view.get('details summary').text()).toBe('Technical IDs');
+    expect(view.text()).toContain('current-pin');
+    await view.setProps({ tab: 'evidence' });
+    expect(view.get('#evidence').text()).toContain('Missing');
+    expect(view.get('#evidence').text()).toContain('exact-case');
+  });
+
+  it('does not call a changed definition identical when no fields changed', async () => {
+    const view = page('changes', { ...previous, definition: { ...previous.definition, schema: item.definition.schema } });
+    expect(view.get('#changes').text()).toContain('Changes since 1');
+    expect(view.get('#changes').text()).toContain('No projected fields changed.');
+    await view.setProps({ summary: { ...summary, change: 'unchanged' } });
+    expect(view.get('#changes').text()).toContain('Definitions are identical.');
+  });
+
 });
