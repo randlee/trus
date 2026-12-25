@@ -131,9 +131,10 @@ values. The kit installer does not change these settings.
 ## Stable installer channels
 
 The stable release manifest configures one Homebrew formula at `Formula/trus.rb` to install both
-`trus` and `trus-daemon`. The Scoop manifest at `bucket/trus.json` declares both binaries so the
-bucket update creates a shim for each command. Both channels use the platform archives from the
-stable GitHub release.
+`trus` and `trus-daemon`. Homebrew supports x86-64 Linux and both macOS targets (Apple silicon and
+Intel). Linux ARM64 users should download the matching archive directly from the GitHub release.
+The Scoop manifest at `bucket/trus.json` declares both binaries so the bucket update creates a shim
+for each command. Both channels use the platform archives from the stable GitHub release.
 
 WinGet uses package id `randlee.trus`. The first submission is manual because the pinned kit
 workflow updates an existing `winget-pkgs` entry. After an authorized stable GitHub release has

@@ -100,7 +100,7 @@ renderer_target = "x86_64-unknown-linux-gnu"
 
 [[channels.homebrew.formulas]]
 path = "Formula/trus.rb"
-template = "release/homebrew/formula.rb.j2"
+template = "release/homebrew/trus.rb.j2"
 class = "Trus"
 binaries = ["trus", "trus-daemon"]
 test_binary = "trus"
