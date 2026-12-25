@@ -104,6 +104,131 @@ describe('route driven App', () => {
     expect(direct.get('h1').text()).toBe('Types');
   });
 
+  it('retries an unavailable first catalogue read and reviews only the fresh exact pin', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let lists = 0, reviews = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return ++lists === 1
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message: 'try again' } }), { status: 503 })
+        : envelope([summary]);
+      if (path === '/trus/group/review') { reviews += 1; return envelope({ group: JSON.parse(String(init?.body)), omitted: [] }); }
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    expect(w.text()).toContain('Catalogue unavailable');
+    expect(w.text()).not.toContain('No types match these filters');
+    expect(w.text()).not.toContain('Showing retained catalogue rows');
+    await w.findAll('button').find(button => button.text() === 'Retry')!.trigger('click');
+    await flushPromises();
+    await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
+    await flushPromises();
+    expect(w.find('[aria-label="Group confirmation"]').exists()).toBe(true);
+    expect(reviews).toBe(1);
+    expect(lists).toBe(3);
+  });
+
+  it('shows an actually empty catalogue after a successful empty read', async () => {
+    vi.stubGlobal('fetch', (async () => envelope([])) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    expect(w.text()).toContain('No types match these filters.');
+    expect(w.text()).not.toContain('Catalogue unavailable');
+    expect(w.text()).not.toContain('Showing retained catalogue rows');
+  });
+
+  it('reports a lost transition response as unknown and reads state without retrying the POST', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let lists = 0, transitions = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return envelope(++lists === 3 ? [{ ...summary, state: 'proposed', review_token: 'review-2' }] : [summary]);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') { transitions += 1; return new Response('', { status: 503 }); }
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/type/Rust%3A%3AType/0.10/overview');
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Unlock')!.trigger('click');
+    await flushPromises();
+    await w.get('input[type="checkbox"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Confirm unlock')!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('unlock outcome unknown');
+    expect(transitions).toBe(1);
+    expect(lists).toBe(3);
+  });
+
+  it('shows a terminal view error when the post-transition exact list read fails', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const transition = deferred<Response>();
+    let lists = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return ++lists === 4
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message: 'list offline' } }), { status: 503 })
+        : envelope([summary]);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') return transition.promise;
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/type/Rust%3A%3AType/0.10/overview');
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Unlock')!.trigger('click');
+    await flushPromises();
+    await w.get('input[type="checkbox"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Confirm unlock')!.trigger('click');
+    await w.get('nav').findAll('button').find(button => button.text() === 'Evidence')!.trigger('click');
+    await flushPromises();
+    transition.resolve(envelope([stored]));
+    await flushPromises();
+    expect(w.get('h1').text()).toBe('Rust::Type · 0.10');
+    expect(w.get('[role="alert"]').text()).toContain('list offline');
+    expect(w.text()).not.toContain('Loading type…');
+  });
+
+  it('clears a malformed route error when history returns to the same valid route', async () => {
+    vi.stubGlobal('fetch', (async () => envelope([summary])) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    window.history.replaceState(null, '', '#/types/nope');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('malformed');
+    window.history.replaceState(null, '', '#/types/all');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flushPromises();
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+    window.history.replaceState(null, '', '#/types/nope');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Types')!.trigger('click');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('replaces a signed-out restored approval so Back reaches its earlier route', async () => {
+    const draft = { action: 'unlock', pins: [pin] };
+    vi.stubGlobal('fetch', (async () => envelope([summary])) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    window.history.pushState(draft, '', '#/approve/unlock');
+    const replace = vi.spyOn(window.history, 'replaceState');
+    const w = mount(App);
+    await flushPromises();
+    expect(window.location.hash).toBe('#/signin');
+    expect(replace).toHaveBeenCalledWith(null, '', '#/signin');
+    window.history.replaceState(null, '', '#/types/all');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flushPromises();
+    expect(w.get('h1').text()).toBe('Types');
+  });
+
   it('treats a missing fragment on browser history as the default catalogue', async () => {
     vi.stubGlobal('fetch', (async (url: RequestInfo | URL) => String(url).startsWith('/trus/type?') ? typeResponse() : envelope([summary])) as typeof fetch);
     window.history.replaceState(null, '', '#/type/Rust%3A%3AType/0.10/overview');
@@ -645,6 +770,7 @@ describe('route driven App', () => {
     expect(transitions).toBe(1);
     expect(w.get('[role="status"]').text()).toContain('unlock succeeded');
     expect(w.text()).toContain('Showing retained catalogue rows; data is stale');
+    expect((w.get('input[aria-label="Select Rust::Type 0.10"]').element as HTMLInputElement).disabled).toBe(true);
   });
 
   it.each([

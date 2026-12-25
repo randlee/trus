@@ -66,7 +66,11 @@ function isDraft(value: unknown): value is ApprovalDraft {
 }
 function historyRoute(next: Route, replace = false, state: ApprovalDraft | null = null, load = true) {
   const old = route.value;
-  if (sameRoute(old, next) && state === null) return;
+  routeError.value = '';
+  if (sameRoute(old, next) && state === null) {
+    if (next.kind === 'catalogue' && catalogueError.value && !catalogueLoading.value) retryCatalogue();
+    return;
+  }
   const sameTypeRoute = sameType(old, next);
   window.history[replace ? 'replaceState' : 'pushState'](state, '', formatRoute(next));
   route.value = next;
@@ -120,13 +124,13 @@ async function refreshCatalogue() {
     return result;
   } catch (cause) {
     if (current === catalogueGeneration) {
-      catalogueLoaded.value = true;
       catalogueError.value = cause instanceof Error ? cause.message : String(cause);
       if (cause instanceof TrusError && cause.code === 'SESSION_REQUIRED') rejectSession(auth);
     }
     throw cause;
   } finally { if (current === catalogueGeneration) catalogueLoading.value = false; }
 }
+function retryCatalogue() { void refreshCatalogue().catch(() => {}); }
 function currentType(next: Route, stamp: number) {
   return next.kind === 'type' && route.value.kind === 'type' && next.key.name === route.value.key.name &&
     next.key.version === route.value.key.version && stamp === viewReadStamp;
@@ -166,7 +170,7 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
 }
 async function enterRoute(next: Route, old: Route, state: unknown) {
   if (next.kind === 'catalogue') {
-    if (old.kind !== 'catalogue' || !catalogueLoaded.value) void refreshCatalogue().catch(() => {});
+    if (old.kind !== 'catalogue' || !catalogueLoaded.value || catalogueStale.value) retryCatalogue();
   } else if (next.kind === 'type') await loadType(next);
   else if (next.kind === 'approval') {
     if (!isDraft(state) || state.action !== next.action) {
@@ -179,11 +183,11 @@ async function enterRoute(next: Route, old: Route, state: unknown) {
 function syncLocation() {
   const next = parseRoute(window.location.hash || '#/types');
   if (!next) { routeError.value = 'This address is malformed. Choose a type from the catalogue.'; return; }
+  routeError.value = '';
   if (sameRoute(route.value, next)) return;
   const old = route.value;
   const sameTypeRoute = sameType(old, next);
   route.value = next;
-  routeError.value = '';
   error.value = '';
   if (sameTypeRoute) return;
   viewReadStamp += 1;
@@ -203,7 +207,7 @@ function changeLanguage(language: string) {
 async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval = true) {
   if (transitioning.value) return;
   if (catalogueStale.value) { error.value = 'Catalogue data is stale. Refresh before reviewing.'; return; }
-  if (!session.value) { historyRoute({ kind: 'signin' }); error.value = 'Sign in to review this group'; return; }
+  if (!session.value) { historyRoute({ kind: 'signin' }, !enterApproval); error.value = 'Sign in to review this group'; return; }
   const requested: Pin[] = keys ? keys.map(value => 'digest' in value ? value :
     (route.value.kind === 'type' && detail.value?.pin.key.name === value.name && detail.value.pin.key.version === value.version ? detail.value.pin :
       items.value.find(row => row.pin.key.name === value.name && row.pin.key.version === value.version)?.pin)).filter((pin): pin is Pin => Boolean(pin)) : [...selected.value];
@@ -276,7 +280,8 @@ async function confirmReview() {
   if (!failure) actionOutcome.value = `${group.action} succeeded.`;
   else {
     const stale = failure instanceof TrusError && failure.code === 'SESSION_REQUIRED' && auth !== sessionGeneration;
-    actionOutcome.value = `${group.action} refused: ${stale ? 'session expired' : failure instanceof Error ? failure.message : String(failure)}`;
+    const unknown = failure instanceof TrusError && ['CONNECTION', 'UNAVAILABLE'].includes(failure.code);
+    actionOutcome.value = `${group.action} ${unknown ? 'outcome unknown' : 'refused'}: ${stale ? 'session expired' : failure instanceof Error ? failure.message : String(failure)}`;
     fail(failure, auth, false);
   }
   if (!failure && generation === owner && route.value.kind === 'approval' && route.value.action === group.action) {
@@ -291,7 +296,11 @@ async function confirmReview() {
   try {
     const latest = await refreshCatalogue();
     if (affected && active.kind === 'type' && route.value.kind === 'type' && sameType(active, route.value) && stamp === viewReadStamp) await loadType(active, latest, stamp);
-  } catch { /* Keep the transition result separate from a failed refresh. */ }
+  } catch (cause) {
+    if (affected && active.kind === 'type' && route.value.kind === 'type' && sameType(active, route.value) && stamp === viewReadStamp) {
+      viewError.value = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
 }
 async function signIn(name: string, password: string) {
   try {
@@ -336,12 +345,14 @@ onUnmounted(() => {
       <span v-if="session" class="app-nav__identity">Signed in as</span><button @click="historyRoute({ kind: 'signin' })">{{ session?.name ?? 'Sign in' }}</button><button v-if="session" @click="signOut">Sign out</button>
     </nav>
   </header>
-  <p v-if="routeError" role="alert">{{ routeError }}</p><p v-if="error" role="alert">{{ error }}</p><p v-if="viewError && route.kind === 'type'" role="alert">{{ viewError }}</p><p v-if="catalogueError" role="alert">{{ catalogueError }}</p><p v-if="actionOutcome" role="status">{{ actionOutcome }}</p>
-  <p v-if="catalogueStale" role="status">Showing retained catalogue rows; data is stale and review is disabled.</p>
+  <p v-if="routeError" role="alert">{{ routeError }}</p><p v-if="error" role="alert">{{ error }}</p><p v-if="viewError && route.kind === 'type'" role="alert">{{ viewError }}</p><p v-if="catalogueError && route.kind !== 'type'" role="alert">{{ catalogueLoaded ? catalogueError : `Catalogue unavailable: ${catalogueError}` }}</p><p v-if="actionOutcome" role="status">{{ actionOutcome }}</p>
+  <p v-if="catalogueStale && catalogueLoaded" role="status">Showing retained catalogue rows; data is stale and review is disabled.</p>
+  <button v-if="route.kind === 'catalogue' && catalogueError" :disabled="catalogueLoading" @click="retryCatalogue">Retry</button>
   <p v-if="route.kind === 'catalogue' && catalogueLoading" role="status">Loading current catalogue…</p>
-  <Catalogue v-if="route.kind === 'catalogue'" :rows="items" :filters="filters" :selected="selected" :stale="catalogueStale" @filters="updateFilters" @selected="setSelected" @open="openType" @review="inspect($event)" />
+  <Catalogue v-if="route.kind === 'catalogue' && catalogueLoaded" :rows="items" :filters="filters" :selected="selected" :stale="catalogueStale" @filters="updateFilters" @selected="setSelected" @open="openType" @review="inspect($event)" />
+  <main v-else-if="route.kind === 'catalogue'" class="page-content"><h1>Types</h1></main>
   <main v-else-if="route.kind === 'type'" class="page-content">
-    <h1 v-if="typeLoading && !detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
+    <h1 v-if="!detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
     <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
   </main>
   <Approval v-else-if="route.kind === 'approval'" :review="snapshot?.review ?? null" :rows="snapshot?.rows ?? []" :acknowledged="acknowledged" :ready="approvalReady" :busy="transitioning" @acknowledgement="acknowledged = $event" @confirm="confirmReview" @cancel="cancelReview" />
