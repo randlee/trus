@@ -66,3 +66,21 @@ local tag recording fails, recover the exact remote tag before proceeding.
 Rehearse the adapter without external publication using
 `python3 -m unittest discover -s scripts -p test_prerelease_tag.py`. The tests
 perform all real pushes against disposable local bare repositories.
+
+## Run the unpacked native binaries
+
+From a directory with no Trus checkout or config, invoke the unpacked archive's
+`bin/trus-daemon` by its absolute path. Invoke the matching `bin/trus` to
+submit a definition with `trus add NAME --definition FILE`. On Windows the
+binary filenames end in `.exe`. Both programs use
+`tcp:127.0.0.1:4177` by default in an empty working directory. Open
+[the local UI](http://127.0.0.1:4177/) after the daemon prints its listening
+address. To use a different address, pass the same `--endpoint` to both
+programs or set `SC_ENDPOINT`.
+
+The daemon serves its embedded UI when no `ui_dir` is configured. The
+checkout's `config/default.json` still points to the locally built `ui/dist`.
+A working directory can provide `config/local.json` to override packaged
+settings. A relative UI directory in a config file resolves from `config/`;
+`TRUS__UI_DIR` takes an absolute directory. Explicit UI directories must
+contain `index.html`. The daemon removes its extracted UI on graceful shutdown.

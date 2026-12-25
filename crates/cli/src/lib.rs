@@ -782,14 +782,13 @@ fn resolve(endpoint_flag: Option<&str>) -> Result<Endpoint, RequestError> {
 }
 
 fn load_transport() -> Result<TransportConfig, sc_config::ConfigError> {
-    let Ok(config_name) = sc_config::AppName::new(APP_NAME) else {
-        return Ok(TransportConfig::default());
+    let mut transport = match sc_config::load::<CliConfig>(sc_config::AppName::new(APP_NAME)?) {
+        Ok(config) => return Ok(config.transport),
+        Err(sc_config::ConfigError::MissingDefault { .. }) => TransportConfig::default(),
+        Err(error) => return Err(error),
     };
-    match sc_config::load::<CliConfig>(config_name) {
-        Ok(config) => Ok(config.transport),
-        Err(sc_config::ConfigError::MissingDefault { .. }) => Ok(TransportConfig::default()),
-        Err(error) => Err(error),
-    }
+    transport.endpoint = Some("tcp:127.0.0.1:4177".into());
+    Ok(transport)
 }
 
 #[cfg(test)]

@@ -224,7 +224,7 @@ pub async fn start(
 ) -> Result<(), StartupError> {
     let mut config = load_config(Path::new("config"), std::env::vars_os().collect())?;
     config.daemon.endpoint_flag = endpoint_flag;
-    resolve_ui_dir(&mut config, Path::new("config"))?;
+    let _packaged_ui = resolve_ui_dir(&mut config, Path::new("config"))?;
     let transport_name =
         sc_transport::AppName::new(crate::APP_NAME).map_err(|error| transport_error(&error))?;
     let log_root = config.logging.log_root.clone().map_or_else(
@@ -284,8 +284,24 @@ fn load_config(
         .iter()
         .find(|(key, _)| key == "TRUS_APPROVER_PASSWORD_HASH")
         .map(|(_, value)| value.to_string_lossy().into_owned());
-    let mut config: crate::AppConfig = sc_config::Layers::new()
-        .push(sc_config::FileSource::new(config_dir.join("default.json")))
+    let default_file = config_dir.join("default.json");
+    let layers = sc_config::Layers::new();
+    let layers = if default_file
+        .symlink_metadata()
+        .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
+    {
+        let mut defaults: serde_json::Map<String, serde_json::Value> =
+            serde_json::from_str(PACKAGED_DEFAULT)
+                .map_err(|error| StartupError::new("CFG.PARSE", error, "reinstall trus-daemon"))?;
+        defaults.remove("ui_dir");
+        layers.push(sc_config::ValueSource::new(
+            sc_config::Source::default("packaged"),
+            defaults.into(),
+        ))
+    } else {
+        layers.push(sc_config::FileSource::new(default_file))
+    };
+    let mut config: crate::AppConfig = layers
         .push(sc_config::FileSource::new(config_dir.join("local.json")).optional())
         .push(sc_config::EnvSource::new(app.env_prefix(), environment))
         .load()
@@ -299,9 +315,45 @@ fn load_config(
     Ok(config)
 }
 
-fn resolve_ui_dir(config: &mut crate::AppConfig, config_dir: &Path) -> Result<(), StartupError> {
+const PACKAGED_DEFAULT: &str = include_str!("../config/packaged-default.json");
+
+struct PackagedUi(std::path::PathBuf);
+
+impl PackagedUi {
+    fn extract() -> std::io::Result<Self> {
+        let path = std::env::temp_dir()
+            .canonicalize()?
+            .join(format!("trus-ui-{:032x}", rand::random::<u128>()));
+        let mut directory = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut directory, 0o700);
+        directory.create(&path)?;
+        let ui = Self(path);
+        include_dir::include_dir!("$CARGO_MANIFEST_DIR/release-ui").extract(&ui.0)?;
+        Ok(ui)
+    }
+}
+
+impl Drop for PackagedUi {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn resolve_ui_dir(
+    config: &mut crate::AppConfig,
+    config_dir: &Path,
+) -> Result<Option<PackagedUi>, StartupError> {
     let Some(path) = config.daemon.ui_dir.as_mut() else {
-        return Ok(());
+        let ui = PackagedUi::extract().map_err(|error| {
+            StartupError::new(
+                "DAEMON.UI_EXTRACT",
+                error,
+                "check the temporary directory and restart",
+            )
+        })?;
+        config.daemon.ui_dir = Some(ui.0.clone());
+        return Ok(Some(ui));
     };
     let env_key = format!(
         "{}UI_DIR",
@@ -314,7 +366,15 @@ fn resolve_ui_dir(config: &mut crate::AppConfig, config_dir: &Path) -> Result<()
         config_dir,
         std::env::var_os(env_key).is_some(),
         std::env::current_dir,
-    )
+    )?;
+    if !path.join("index.html").is_file() {
+        return Err(StartupError::new(
+            "RUNTIME.UI_DIR_INVALID",
+            path.display(),
+            "set ui_dir to a directory containing index.html",
+        ));
+    }
+    Ok(None)
 }
 
 fn resolve_ui_path(
