@@ -29,10 +29,11 @@ const selections = computed(() => {
     const prior = row?.priorUnavailable ? null : row?.prior;
     const before = prior ? projectFields(prior.definition.schema) : null;
     const stage = props.review?.group.action === 'lock' ? 'first' : 'qa';
+    const cases = row ? evidenceCases(row.current) : [], requiredCases = row?.current.definition.required_cases.length ?? 0;
     return { selected, row, after, before, prior, changes: after && before ? compareFields(before, after) : [],
       sourceChanged: row && prior && JSON.stringify(sourceFiles(row.current)) !== JSON.stringify(sourceFiles(prior)),
       signs: row?.current.sign_offs.filter(sign => sign.stage === stage) ?? [],
-      cases: row ? evidenceCases(row.current) : [] };
+      cases, requiredCases };
   }) ?? [];
 });
 const heading = computed(() => {
@@ -58,18 +59,18 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
           <header class="approval-card__top">
             <h2>{{ entry.selected.pin.key.name }} · {{ entry.selected.pin.key.version }}</h2>
             <span v-if="entry.before">Compared with {{ entry.row?.prior?.pin.key.version }}</span>
-            <span v-if="entry.row" class="page-state">{{ entry.cases.filter(group => group.report?.outcome === 'pass').length }}/{{ entry.cases.length }} cases passed</span>
+            <span v-if="entry.row" class="page-state">{{ entry.cases.slice(0, entry.requiredCases).filter(group => group.report?.outcome === 'pass').length }}/{{ entry.requiredCases }} required cases passed</span>
             <span v-if="entry.row" class="page-state">{{ entry.signs.filter(sign => sign.outcome === 'pass').length }}/{{ entry.signs.length }} {{ review.group.action === 'lock' ? 'first' : 'QA' }} sign-offs passed</span>
           </header>
           <p>Pin digest <code>{{ entry.selected.pin.digest }}</code></p>
           <p v-if="!entry.row" role="status">Selected type details unavailable.</p>
           <template v-else>
             <h3>{{ entry.before || entry.row.priorUnavailable ? 'Field changes' : 'Fields' }}</h3>
+            <p v-if="!entry.before && !entry.row.priorUnavailable">No released predecessor.</p>
             <p v-if="entry.row.priorUnavailable" role="status">Previous version unavailable.</p>
             <p v-else-if="entry.after?.status !== 'complete' || (entry.before && entry.before.status !== 'complete')" role="status">Field comparison incomplete.</p>
             <template v-else-if="!entry.before">
-              <p>First version.</p>
-              <table aria-label="First version fields"><thead><tr><th>Field</th><th>Definition</th></tr></thead>
+              <table aria-label="Current version fields"><thead><tr><th>Field</th><th>Definition</th></tr></thead>
                 <tbody><tr v-for="field in entry.after.rows" :key="field.pointer"><th scope="row">{{ field.label }}</th><td>{{ facts(field) }}</td></tr></tbody>
               </table>
             </template>

@@ -4,15 +4,18 @@ import TypePage from './Type.vue';
 import type { StoredType, TypeSummary } from './wire';
 
 function page(before: string, after: string, schemaBefore = '', schemaAfter = '', renderingBefore = '', renderingAfter = '') {
-  const pin = { key: { name: 'Rust::Type', version: '1' }, digest: 'pin-1' };
+  const pin = { key: { name: 'Rust::Type', version: '2' }, digest: 'pin-2' };
+  const previousPin = { key: { ...pin.key, version: '1' }, digest: 'pin-1' };
   const stored = (model: string, schema: string, rendering: string) => ({
     pin,
     definition: { kind: 'record', model, schema, renderings: { rust: rendering }, samples: [], required_cases: [], references: [] },
     schema_match: { outcome: 'pass', command: '', model_hash: '', schema_hash: '' },
     state: 'proposed', sign_offs: [], history: [], used_by: [], reports: [], review_token: 'token', evidence_digest: '',
   }) as StoredType;
-  const summary = { pin, kind: 'record', state: 'proposed', previous: null, release_blocker: null } as TypeSummary;
-  return mount(TypePage, { props: { item: stored(after, schemaAfter, renderingAfter), previous: stored(before, schemaBefore, renderingBefore), summary, open: () => {} } });
+  const previous = before || schemaBefore || renderingBefore
+    ? { ...stored(before, schemaBefore, renderingBefore), pin: previousPin } : null;
+  const summary = { pin, kind: 'record', state: 'proposed', previous: previous?.pin ?? null, release_blocker: null } as TypeSummary;
+  return mount(TypePage, { props: { item: stored(after, schemaAfter, renderingAfter), previous, summary, tab: 'changes', open: () => {} } });
 }
 
 describe('bounded definition diff', () => {

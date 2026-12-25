@@ -64,14 +64,16 @@ describe('exact type pages', () => {
     expect(view.get('#changes').text()).toContain('JSON Schema diff');
   });
 
-  it('distinguishes unavailable prior, first version and incomplete comparison', async () => {
+  it('distinguishes unavailable prior, absent released predecessor and incomplete comparison', async () => {
     const view = page('changes', null);
     expect(view.get('#changes [role="status"]').text()).toContain('Previous version unavailable');
     expect(view.find('#changes pre').exists()).toBe(false);
     await view.setProps({ previous: { ...previous, pin: { ...previousPin, digest: 'mismatched' } } });
     expect(view.get('#changes [role="status"]').text()).toContain('Previous version unavailable');
-    await view.setProps({ summary: { ...summary, previous: null }, previous: null });
-    expect(view.get('#changes').text()).toContain('First version');
+    await view.setProps({ summary: { ...summary, previous: null, before: 'summary is not source' }, previous });
+    expect(view.get('#changes').text()).toContain('No released predecessor.');
+    expect(view.get('#changes pre').text()).toContain('+ class Exact:');
+    expect(view.get('#changes pre').text()).not.toContain('summary is not source');
     await view.setProps({ summary, previous: { ...previous, definition: { ...previous.definition, schema: '{"not":{}}' } } });
     expect(view.get('#changes [role="status"]').text()).toBe('Field comparison incomplete.');
     expect(view.find('[aria-label="Field changes"]').exists()).toBe(false);
@@ -166,6 +168,32 @@ describe('exact type pages', () => {
     await view.setProps({ tab: 'evidence' });
     expect(view.get('#evidence').text()).toContain('Missing');
     expect(view.get('#evidence').text()).toContain('exact-case');
+  });
+
+  it('reports release assessment only for locked types and keeps the dependency reason', async () => {
+    const view = page('overview');
+    for (const state of ['draft', 'proposed', 'released'] as const) {
+      await view.setProps({ item: { ...item, state }, summary: { ...summary, state } });
+      expect(view.text()).not.toContain('Release status:');
+      expect(view.text()).not.toContain('No blocker');
+    }
+    await view.setProps({ item, summary: { ...summary, release_blocker: {
+      code: 'DEPENDENCY_UNRELEASED', key: { name: 'Reference', version: '1' }, reason: 'Reference 1 is not released',
+    } } });
+    expect(view.get('.type-notice').text()).toBe('Release status: Reference 1 is not released');
+    expect(view.findAll('button').find(button => button.text() === 'Review release')?.attributes('disabled')).toBeDefined();
+  });
+
+  it('counts required cases only and shows supplemental reports on Evidence', async () => {
+    const supplemental = { ...item.reports[0]!, case: { ...caseKey, case_id: 'supplemental' } };
+    const view = page('overview');
+    await view.setProps({ item: { ...item, reports: [supplemental] } });
+    expect(view.get('[title="Required cases passing"]').text()).toBe('0/1');
+    expect(view.text()).toContain('Required cases: 0 / 1 passing');
+    await view.setProps({ tab: 'evidence' });
+    expect(view.findAll('#evidence tbody tr')).toHaveLength(2);
+    expect(view.get('#evidence').text()).toContain('supplemental');
+    expect(view.get('[title="Required cases passing"]').text()).toBe('0/1');
   });
 
   it('labels a proposed type as ready to lock', async () => {
