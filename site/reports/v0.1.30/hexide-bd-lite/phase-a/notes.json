@@ -1,0 +1,5 @@
+{
+  "H1": "delivered: immutable versioned types, exact exports, draft review and authenticated group lock/release",
+  "H2": "delivered: auditable submitted consumer evidence and sign-offs, with local Python/Rust and browser proof",
+  "H3": "not delivered: the owner-named outside consumer and its pinned-export drift proof are still outstanding"
+}

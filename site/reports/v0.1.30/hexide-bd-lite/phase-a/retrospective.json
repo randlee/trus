@@ -1,0 +1,67 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "Phase A planning, seven frozen waves, and integration review",
+    "UI, daemon, service, SQLite Store, schema, API types and CLI",
+    "Phase-end QA and findings audit"
+  ],
+  "frozen_head": "7b802812c4680002374b3cb65ae85608a8470dd7",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 949,
+      "limit": 949
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "The workflow delivered the local immutable contract lifecycle, evidence and approval screens. Recorded frozen commits preserved the audit trail, but late record and view checks let specific gaps recur through multiple small waves. The Phase A merge still waits for an owner-named outside consumer and a deterministic test-clock repair found in the final audit.",
+  "retrospective": {
+    "went_sideways": "The first Wave 1 reviews used normal mode and had to be repeated in aggressive mode on the same SHA. The plan still says normal, so the plan alone does not describe the executed review. Intermediate conservative passes lowered the volume of observations but continued to expose unproved assumptions in prior fixes. The initial Wave 5 wiring replaced many App assertions at once. Unit tests passed while Chromium rejected a reactive history object, and the rewrite removed the controlled clock from a previously closed finding. Later waves paid for restoring these earlier proofs. The approved 2,400 gross line cap and the 2,925 gross checkpoint are retained as a planning variance. Passing final crate ceilings measure a different quantity. The report collector also required a report-only adaptation. Early commits predate the line-count table, so the same sc-lint binary was run with an empty table on disposable historical worktrees. The timeline uses the seven live wave containers and the final ceilings because the committed plan does not list the later wave containers in the collector format. The 3,185 to 4,317 change is net counted Rust production, separate from gross additions and Web counts.",
+    "helped": "Pinning reports and tests to the frozen SHA made it possible to distinguish fixed code from an unrelated green run. Disjoint Wave 5 seams let route and header work, schema projection, and the catalogue wire contract start in parallel. The most informative tests used controlled request ordering, different old and new immutable-record fixtures, or a real browser or daemon when a mock could not reproduce its behavior. One example is the Chromium approval state test that exposed a real structured-clone difference. The Store checks kept distinct evidence for exact release bytes, row identity and bounded schema traversal.",
+    "real_issues": "The findings audit covered 289 items, 229 implementation and 60 plan findings. At audit time it attributed 215 fixes, recorded 73 rejections and found one recurrence: the fixed clock from .158 had been removed. It had to infer commits for 52 plan fixes and .55/.56. The original .35 decline was valid when written and superseded by later enforcement. The Phase A acceptance graph correctly holds PR completion for the outside-consumer proof, but repository naming remained unresolved after all seven waves. The integration test-clock repair .266 is pending its branch handoff and renewed QA. The qualified .264 carry remains visible: pure metadata changes are not classified in the Approval summary.",
+    "recommendations": "Use the live graph as the authority for review mode, scope and frozen SHA, and make replacement reviews explicit in the report. Carry the exact regression assertion and its fix SHA through any rewrite, with a real boundary check when browser or daemon behavior matters. Select the outside repository during intake and run its pinned-export check in parallel with internal delivery. Preserve gross production additions, net production deltas, test/fixture removals and current crate ceilings as separate measures.",
+    "beads": [
+      {
+        "repo": "/Users/randlee/github/hexide-bd",
+        "ids": [
+          "hxd-mkne"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "trs-phase-a.266",
+          "trs-phase-a.267"
+        ]
+      }
+    ],
+    "cancelled": []
+  }
+}
