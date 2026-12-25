@@ -19,7 +19,7 @@
       "location": "crates/store-sqlite/src/contract.rs:705",
       "summary": "field_names never walks patternProperties, so field search misses every name under a pattern-keyed map.",
       "net_line_delta": 5,
-      "outcome": "open"
+      "outcome": "fixed 28e512078f6b98e517600ffd6e3f617f42877de7"
     },
     {
       "id": "trs-phase-a.208",

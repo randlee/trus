@@ -48,7 +48,7 @@
       "location": "ui/src/contracts/Approval.vue:80",
       "summary": "Approval shows no fields or source when the projection is incomplete, and still allows confirm",
       "net_line_delta": 10,
-      "outcome": "open"
+      "outcome": "fixed 112658222ab464d2482533f0da004483576dbd9a"
     },
     {
       "id": "trs-phase-a.200",
@@ -56,7 +56,7 @@
       "location": "ui/src/App.vue:178",
       "summary": "Back to the address without a fragment reports a malformed address and stays on the type page",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
     },
     {
       "id": "trs-phase-a.198",
@@ -64,7 +64,7 @@
       "location": "ui/src/contracts/Evidence.vue:30",
       "summary": "Evidence table shows the case repo beside the report commit",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 8b5e91bc71de0e68a5e65bc21e9b245f51aad1a3"
     },
     {
       "id": "trs-phase-a.201",
@@ -72,7 +72,7 @@
       "location": "ui/src/App.vue:295",
       "summary": "Cancelling an Unlock review shows a false 'Selection no longer matches' alert",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
     },
     {
       "id": "trs-phase-a.202",
@@ -80,7 +80,7 @@
       "location": "ui/src/App.vue:316",
       "summary": "After a confirmed transition the approval page is left empty",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
     },
     {
       "id": "trs-phase-a.203",
@@ -88,7 +88,7 @@
       "location": "ui/src/App.vue:74",
       "summary": "Header search from a type page replaces the type's history entry, so Back does not return to it",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
     }
   ],
   "net_line_delta": 11

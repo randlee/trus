@@ -1,0 +1,62 @@
+{
+  "reviewer": "hexide-bd-reviewer (store-sqlite, ui)",
+  "mode": "conservative",
+  "scope": [
+    "crates/store-sqlite",
+    "ui/src/App.vue",
+    "ui/src/contracts",
+    "ui/test",
+    "sc-lint.toml"
+  ],
+  "frozen_head": "4965fcd445a38023c49ea187be13efe6fe25dc26",
+  "crates": [
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 949,
+      "limit": 949
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.233",
+      "severity": "minor",
+      "location": "ui/src/App.vue:299-303",
+      "summary": "'Loading type…' stays beside the error when the re-read after a transition fails and the page's first read was pending (incomplete .221).",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.234",
+      "severity": "minor",
+      "location": "ui/src/App.vue:85-93",
+      "summary": "Catalogue tab, filter or search changes leave the malformed-address alert (incomplete .225).",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.235",
+      "severity": "important",
+      "location": "ui/src/contracts/Approval.vue:84",
+      "summary": "A card with any field-table change hides model, schema and rendering changes made outside those fields (residual of the .199 area).",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.236",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:44",
+      "summary": "Status label written twice and disagreeing with Catalogue.vue:21-24 (incomplete .231).",
+      "net_line_delta": -2,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.237",
+      "severity": "minor",
+      "location": "ui/test/contracts.spec.ts:525",
+      "summary": "Assertion for a removed message cannot fail (incomplete .228).",
+      "net_line_delta": -1,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -1
+}
