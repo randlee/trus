@@ -51,7 +51,7 @@
       "location": "crates/store-sqlite/src/contract.rs:97-105",
       "summary": "Wave 2 fix drops the cause of every genuine storage fault; nothing returns or logs it",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 3ecf2de"
     },
     {
       "id": "trs-phase-a.172",
@@ -59,7 +59,7 @@
       "location": "ui/src/contracts/client.ts:15",
       "summary": "Browser still replaces every 401 message with a fixed \"Sign in again.\"",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 64f2dff"
     },
     {
       "id": "trs-phase-a.173",
@@ -67,7 +67,7 @@
       "location": "ui/src/contracts/GroupReview.vue:25",
       "summary": "Release confirmation lists accepted reports without their artifact paths and digests",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 29d7c03"
     },
     {
       "id": "trs-phase-a.174",
@@ -75,7 +75,7 @@
       "location": "ui/src/App.vue:268",
       "summary": "Group confirmation still renders at the end of the page, away from the action buttons",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 29d7c03"
     },
     {
       "id": "trs-phase-a.175",

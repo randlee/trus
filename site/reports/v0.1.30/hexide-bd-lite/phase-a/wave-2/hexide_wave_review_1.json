@@ -55,7 +55,7 @@
       "location": "ui/src/App.vue:114-157",
       "summary": "The list is not re-read on navigation or group review (openType discards its fresh read), so Home and Types show old state and review sends stale tokens until a browser reload.",
       "net_line_delta": 5,
-      "outcome": "open"
+      "outcome": "fixed 29d7c03"
     },
     {
       "id": "trs-phase-a.163",
@@ -63,7 +63,7 @@
       "location": "ui/src/App.vue:137-193",
       "summary": "After a transition started outside the type page, or a refused one, the type and Evidence pages keep the old state, including reports and QA an unlock deleted.",
       "net_line_delta": 5,
-      "outcome": "open"
+      "outcome": "fixed 29d7c03"
     },
     {
       "id": "trs-phase-a.164",
@@ -71,7 +71,7 @@
       "location": "ui/src/App.vue:83-99",
       "summary": "Any UI event that bumps the review generation also discards the list response in flight, leaving an empty or pre-transition catalogue shown as current.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 29d7c03"
     },
     {
       "id": "trs-phase-a.165",
@@ -79,7 +79,7 @@
       "location": "ui/src/contracts/Type.vue:17-33",
       "summary": "With two changes more than 39 lines apart the diff omits the later one and marks unchanged lines between them as removed and added.",
       "net_line_delta": -15,
-      "outcome": "open"
+      "outcome": "fixed 60c7efb"
     },
     {
       "id": "trs-phase-a.166",
@@ -87,7 +87,7 @@
       "location": "ui/src/contracts/client.ts:16-18",
       "summary": "An error body with no error object throws a raw TypeError, and an unrecognised code keeps the untrusted server message.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 64f2dff"
     },
     {
       "id": "trs-phase-a.167",
@@ -95,7 +95,7 @@
       "location": "sc-lint.toml:71,75",
       "summary": "The two new Pydantic fixture gates resolve unpinned pydantic/jsonschema at run time yet require exact schema equality, so one commit can pass or fail by day or machine.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 8ceb144"
     },
     {
       "id": "trs-phase-a.168",
@@ -111,7 +111,7 @@
       "location": "ui/src/contracts/client.ts:17",
       "summary": "The browser keeps a hand-written second list of wire error codes behind an `as ErrorCode` cast, so check:types cannot detect drift.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 64f2dff"
     },
     {
       "id": "trs-phase-a.170",
