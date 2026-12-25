@@ -3,16 +3,16 @@ import { describe, expect, it } from 'vitest';
 import TypePage from './Type.vue';
 import type { StoredType, TypeSummary } from './wire';
 
-function page(before: string, after: string) {
+function page(before: string, after: string, schemaBefore = '', schemaAfter = '', renderingBefore = '', renderingAfter = '') {
   const pin = { key: { name: 'Rust::Type', version: '1' }, digest: 'pin-1' };
-  const stored = (model: string) => ({
+  const stored = (model: string, schema: string, rendering: string) => ({
     pin,
-    definition: { kind: 'record', model, schema: '', renderings: {}, samples: [], required_cases: [], references: [] },
+    definition: { kind: 'record', model, schema, renderings: { rust: rendering }, samples: [], required_cases: [], references: [] },
     schema_match: { outcome: 'pass', command: '', model_hash: '', schema_hash: '' },
     state: 'proposed', sign_offs: [], history: [], used_by: [], reports: [], review_token: 'token', evidence_digest: '',
   }) as StoredType;
   const summary = { pin, kind: 'record', state: 'proposed', previous: null, release_blocker: null } as TypeSummary;
-  return mount(TypePage, { props: { item: stored(after), previous: stored(before), summary, open: () => {} } });
+  return mount(TypePage, { props: { item: stored(after, schemaAfter, renderingAfter), previous: stored(before, schemaBefore, renderingBefore), summary, open: () => {} } });
 }
 
 describe('bounded definition diff', () => {
@@ -27,6 +27,43 @@ describe('bounded definition diff', () => {
     expect(text).toContain('+ first new');
     expect(text).toContain('− last old');
     expect(text).toContain('+ last new');
+    expect(text).toContain('…');
+  });
+
+  it.each([2, 100, 197])('prioritizes a lone replacement at line %i', position => {
+    const before = Array.from({ length: 200 }, (_, index) => `line ${index}`);
+    const after = [...before];
+    before[position] = `old ${position}`;
+    after[position] = `new ${position}`;
+    const lines = page(before.join('\n'), after.join('\n')).get('#changes pre').text().split('\n');
+    expect(lines).toContain(`− old ${position}`);
+    expect(lines).toContain(`+ new ${position}`);
+    expect(lines.length).toBeLessThanOrEqual(80);
+    expect(lines.some(line => line.startsWith('…'))).toBe(true);
+  });
+
+  it.each(['insertion', 'removal'] as const)('shows a large-input %s once', operation => {
+    const before = Array.from({ length: 400 }, (_, index) => `line ${index}`);
+    const after = [...before];
+    if (operation === 'insertion') after.splice(200, 0, 'inserted once');
+    else after.splice(200, 1);
+    const text = page(before.join('\n'), after.join('\n')).get('#changes pre').text();
+    const marked = operation === 'insertion' ? '+ inserted once' : '− line 200';
+    expect(text.split(marked).length - 1).toBe(1);
+    expect(text).toContain('incomplete');
+  });
+
+  it('uses neutral excerpts when equal-length fallback alignment is ambiguous', () => {
+    const before = Array.from({ length: 400 }, (_, index) => `line ${index}`);
+    const after = [...before];
+    after.splice(50, 1);
+    after.splice(350, 0, 'inserted later');
+    const text = page(before.join('\n'), after.join('\n')).get('#changes pre').text();
+    expect(text).toContain('incomplete');
+    expect(text).not.toContain('− line 51');
+    expect(text).not.toContain('+ line 51');
+    expect(text).not.toContain('− line 349');
+    expect(text).not.toContain('+ line 349');
   });
 
   it('does not present unchanged lines between edits as replaced', () => {
@@ -50,8 +87,16 @@ describe('bounded definition diff', () => {
     const after = Array.from({ length: 400 }, (_, index) => `after ${index}`).join('\n');
     const text = page(before, after).get('#changes pre').text();
     expect(text).toContain('Coarse comparison incomplete');
-    expect(text).toContain('− before 0');
-    expect(text).toContain('+ after 399');
+    expect(text).toContain('? Before: before 0');
+    expect(text).toContain('? After: after 399');
     expect(text).not.toMatch(/\d+ changed and \d+ unchanged/);
+  });
+
+  it('uses the same diff presentation for model, schema and rendering inputs', () => {
+    const w = page('model old', 'model new', 'schema old', 'schema new', 'render old', 'render new');
+    const diffs = w.get('#changes').findAll('pre').map(node => node.text());
+    expect(diffs[0]).toContain('model new');
+    expect(diffs[1]).toContain('schema new');
+    expect(diffs[2]).toContain('render new');
   });
 });

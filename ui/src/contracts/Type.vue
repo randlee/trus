@@ -12,23 +12,19 @@ function diff(before: string, after: string) {
     while (start < left.length && start < right.length && left[start] === right[start]) start += 1;
     while (end < left.length - start && end < right.length - start && left.at(-1 - end) === right.at(-1 - end)) end += 1;
     const old = left.slice(start, left.length - end), next = right.slice(start, right.length - end);
-    if (old.length === next.length) {
-      const first = old.findIndex((line, index) => line !== next[index]);
-      let last = old.length - 1;
-      while (last > first && old[last] === next[last]) last -= 1;
-      return [
-        { mark: '−', text: old[first]! }, { mark: '+', text: next[first]! },
-        { mark: '…', text: 'Coarse comparison incomplete; showing first and last changed regions.' },
-        ...(last === first ? [] : [{ mark: '−', text: old[last]! }, { mark: '+', text: next[last]! }]),
-      ];
+    const excerpt = (lines: string[]) => lines.length <= 39 ? lines : [...lines.slice(0, 20), ...lines.slice(-19)];
+    const incomplete = { mark: '…', text: 'Coarse comparison incomplete; disjoint excerpts shown.' };
+    if (!old.length || !next.length) {
+      const changed = old.length ? excerpt(old).map(text => ({ mark: '−', text })) : excerpt(next).map(text => ({ mark: '+', text }));
+      return old.length + next.length > changed.length ? [incomplete, ...changed.slice(0, 20), incomplete, ...changed.slice(-19)] : [incomplete, ...changed, incomplete];
     }
-    return [
-      ...old.slice(0, 19).map(text => ({ mark: '−', text })),
-      ...next.slice(0, 19).map(text => ({ mark: '+', text })),
-      { mark: '…', text: 'Coarse comparison incomplete; showing first and last changed regions.' },
-      ...old.slice(-19).map(text => ({ mark: '−', text })),
-      ...next.slice(-19).map(text => ({ mark: '+', text })),
-    ];
+    const first = old.findIndex((line, index) => line !== next[index]);
+    let last = Math.min(old.length, next.length) - 1;
+    while (last > first && old[last] === next[last]) last -= 1;
+    const lines = first === last
+      ? [`Before: ${old[first]}`, `After: ${next[first]}`]
+      : [`Before: ${old[first]}`, `After: ${next[first]}`, incomplete.text, `Before: ${old[last]}`, `After: ${next[last]}`];
+    return [{ mark: '?', text: incomplete.text }, ...lines.map(text => ({ mark: '?', text }))];
   }
   const width = right.length + 1, table = new Uint32Array((left.length + 1) * width);
   for (let i = left.length - 1; i >= 0; i--) for (let j = right.length - 1; j >= 0; j--) {
@@ -42,10 +38,25 @@ function diff(before: string, after: string) {
     else if (j < right.length && (i === left.length || table[i * width + j + 1]! > table[(i + 1) * width + j]!)) rows.push({ mark: '+', text: right[j++]! });
     else rows.push({ mark: '−', text: left[i++]! });
   }
-  if (rows.length <= 80) return rows;
-  const omitted = rows.slice(39, -39);
-  const kept = [...rows.slice(0, 39), ...rows.slice(-39)];
-  return [...kept.slice(0, 39), { mark: '…', text: `${omitted.filter(row => row.mark !== '=').length} changed and ${omitted.filter(row => row.mark === '=').length} unchanged lines omitted` }, ...kept.slice(39)];
+  const changes = rows.flatMap((row, index) => row.mark === '=' ? [] : [index]);
+  const priority = changes.length <= 39 ? changes : [...changes.slice(0, 20), ...changes.slice(-19)];
+  const included = new Set(priority);
+  const format = () => {
+    const indices = [...included].sort((a, b) => a - b), result: typeof rows = [];
+    if (indices[0]! > 0) result.push({ mark: '…', text: 'changed and unchanged lines omitted' });
+    let prior = -2;
+    for (const index of indices) {
+      if (index > prior + 1) result.push({ mark: '…', text: 'changed and unchanged lines omitted' });
+      result.push(rows[index]!);
+      prior = index;
+    }
+    if (indices.at(-1)! < rows.length - 1) result.push({ mark: '…', text: 'changed and unchanged lines omitted' });
+    return result;
+  };
+  for (const index of priority) for (const context of [index - 1, index + 1]) {
+    if (rows[context]?.mark === '=' && format().length < 80) included.add(context);
+  }
+  return format();
 }
 </script>
 <template>
