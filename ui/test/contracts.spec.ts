@@ -29,6 +29,8 @@ function deferred<T>() {
 function typeResponse(row = stored) { return envelope(row); }
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
   window.history.replaceState(null, '', '/');
   clearSession();
 });
@@ -700,8 +702,6 @@ describe('route driven App', () => {
   });
 
   it('disables approval after the controlled session expiry', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-24T20:00:00Z'));
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 1 });
     vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
       const path = String(url);
