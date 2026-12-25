@@ -1,0 +1,42 @@
+{
+  "reviewer": "hexide-bd-reviewer (crates/schema)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/schema"
+  ],
+  "frozen_head": "3309b384f3e782e8c111933e9ab05617678feccf",
+  "crates": [
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.204",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:21-26",
+      "summary": "StoreTarget has one variant, so store-sqlite carries an error branch that cannot occur.",
+      "net_line_delta": -13,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.205",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:44-53",
+      "summary": "StoreCode::NotFound has no producer, and non_exhaustive forces a wildcard that would rename a new code to STORE.QUERY.",
+      "net_line_delta": -12,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.206",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:402-403",
+      "summary": "Departure by record: serde(default) makes the always-sent TypeSummary.field_names optional in OpenAPI and the web types.",
+      "net_line_delta": -9,
+      "outcome": "declined"
+    }
+  ],
+  "net_line_delta": -34
+}

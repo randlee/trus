@@ -1,0 +1,95 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "wave 5 diff 75cc86be558a4abffb64211cd1d5d8f96cfb93db..3309b384f3e782e8c111933e9ab05617678feccf",
+    "ui/",
+    "crates/store-sqlite/",
+    "crates/schema/",
+    "crates/daemon/"
+  ],
+  "frozen_head": "3309b384f3e782e8c111933e9ab05617678feccf",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 943,
+      "limit": 943
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.199",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Approval.vue:80",
+      "summary": "Approval shows no fields or source when the projection is incomplete, and still allows confirm",
+      "net_line_delta": 10,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.200",
+      "severity": "important",
+      "location": "ui/src/App.vue:178",
+      "summary": "Back to the address without a fragment reports a malformed address and stays on the type page",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.198",
+      "severity": "important",
+      "location": "ui/src/contracts/Evidence.vue:30",
+      "summary": "Evidence table shows the case repo beside the report commit",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.201",
+      "severity": "minor",
+      "location": "ui/src/App.vue:295",
+      "summary": "Cancelling an Unlock review shows a false 'Selection no longer matches' alert",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.202",
+      "severity": "minor",
+      "location": "ui/src/App.vue:316",
+      "summary": "After a confirmed transition the approval page is left empty",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.203",
+      "severity": "minor",
+      "location": "ui/src/App.vue:74",
+      "summary": "Header search from a type page replaces the type's history entry, so Back does not return to it",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": 11
+}
