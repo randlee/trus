@@ -332,7 +332,7 @@ describe('ContractApp views and actions', () => {
       item: { ...stored, definition: { ...stored.definition, model: Array.from({ length: 100 }, (_, index) => `new ${index}`).join('\n') } },
       summary, previous: { ...previous, definition: { ...previous.definition, model: Array.from({ length: 100 }, (_, index) => `old ${index}`).join('\n') } }, open: vi.fn(),
     } });
-    expect(longPage.text()).toContain('changed and');
+    expect(longPage.get('#changes pre').text().split('\n').filter(line => line.startsWith('…'))).toEqual(['… changed lines omitted']);
   });
   it('finds late model, schema and rendering changes after a long common prefix', () => {
     const prefix = Array.from({ length: 100 }, (_, index) => `same ${index}`).join('\n');
@@ -355,7 +355,7 @@ describe('ContractApp views and actions', () => {
     const diff = replaced.get('#changes pre').text();
     expect(diff).toContain('− old 0');
     expect(diff).toContain('+ new 0');
-    expect(diff).toContain('changed and');
+    expect(diff.split('\n').filter(line => line.startsWith('…'))).toEqual(['… changed lines omitted']);
     expect(diff.split('\n').length).toBeLessThanOrEqual(80);
   });
   it('keeps case reports distinct when slash-delimited labels would collide', () => {

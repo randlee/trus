@@ -6,25 +6,28 @@ const emit = defineEmits<{ review: [action: Action, keys: { name: string; versio
 function pretty(value: unknown) { return JSON.stringify(value, null, 2) ?? String(value); }
 function diff(before: string, after: string) {
   if (before === after) return [{ mark: '=', text: 'No changes; inputs are identical' }];
-  const left = before.split('\n'), right = after.split('\n');
+  const left = before === '' ? [] : before.split('\n'), right = after === '' ? [] : after.split('\n');
   if ((left.length + 1) * (right.length + 1) > 100_000) {
     let start = 0, end = 0;
     while (start < left.length && start < right.length && left[start] === right[start]) start += 1;
     while (end < left.length - start && end < right.length - start && left.at(-1 - end) === right.at(-1 - end)) end += 1;
     const old = left.slice(start, left.length - end), next = right.slice(start, right.length - end);
     const excerpt = (lines: string[]) => lines.length <= 39 ? lines : [...lines.slice(0, 20), ...lines.slice(-19)];
-    const incomplete = { mark: '…', text: 'Coarse comparison incomplete; disjoint excerpts shown.' };
-    if (!old.length || !next.length) {
-      const changed = old.length ? excerpt(old).map(text => ({ mark: '−', text })) : excerpt(next).map(text => ({ mark: '+', text }));
-      return old.length + next.length > changed.length ? [incomplete, ...changed.slice(0, 20), incomplete, ...changed.slice(-19)] : [incomplete, ...changed, incomplete];
-    }
-    const first = old.findIndex((line, index) => line !== next[index]);
-    let last = Math.min(old.length, next.length) - 1;
-    while (last > first && old[last] === next[last]) last -= 1;
-    const lines = first === last
-      ? [`Before: ${old[first]}`, `After: ${next[first]}`]
-      : [`Before: ${old[first]}`, `After: ${next[first]}`, incomplete.text, `Before: ${old[last]}`, `After: ${next[last]}`];
-    return [{ mark: '?', text: incomplete.text }, ...lines.map(text => ({ mark: '?', text }))];
+    if (old.length && next.length) return [
+      { mark: '?', text: 'Coarse comparison incomplete; disjoint excerpts shown.' },
+      ...excerpt(old).map(text => ({ mark: '?', text: `Before: ${text}` })),
+      ...excerpt(next).map(text => ({ mark: '?', text: `After: ${text}` })),
+    ];
+    const changed = old.length ? old : next, mark = old.length ? '−' : '+';
+    const limit = 80 - Number(start > 0) - Number(end > 0);
+    const contextGap = { mark: '…', text: 'unchanged lines omitted; display incomplete' };
+    const head = Math.ceil((limit - 1) / 2), tail = Math.floor((limit - 1) / 2);
+    const visible = changed.length <= limit ? changed.map(text => ({ mark, text })) : [
+      ...changed.slice(0, head).map(text => ({ mark, text })),
+      { mark: '…', text: 'changed lines omitted; display incomplete' },
+      ...changed.slice(-tail).map(text => ({ mark, text })),
+    ];
+    return [...(start ? [contextGap] : []), ...visible, ...(end ? [contextGap] : [])];
   }
   const width = right.length + 1, table = new Uint32Array((left.length + 1) * width);
   for (let i = left.length - 1; i >= 0; i--) for (let j = right.length - 1; j >= 0; j--) {
@@ -38,25 +41,35 @@ function diff(before: string, after: string) {
     else if (j < right.length && (i === left.length || table[i * width + j + 1]! > table[(i + 1) * width + j]!)) rows.push({ mark: '+', text: right[j++]! });
     else rows.push({ mark: '−', text: left[i++]! });
   }
-  const changes = rows.flatMap((row, index) => row.mark === '=' ? [] : [index]);
-  const priority = changes.length <= 39 ? changes : [...changes.slice(0, 20), ...changes.slice(-19)];
-  const included = new Set(priority);
-  const format = () => {
-    const indices = [...included].sort((a, b) => a - b), result: typeof rows = [];
-    if (indices[0]! > 0) result.push({ mark: '…', text: 'changed and unchanged lines omitted' });
-    let prior = -2;
-    for (const index of indices) {
-      if (index > prior + 1) result.push({ mark: '…', text: 'changed and unchanged lines omitted' });
-      result.push(rows[index]!);
-      prior = index;
-    }
-    if (indices.at(-1)! < rows.length - 1) result.push({ mark: '…', text: 'changed and unchanged lines omitted' });
-    return result;
+  const included = new Set<number>([-1, rows.length]);
+  let size = 1;
+  const include = (index: number) => {
+    if (included.has(index)) return;
+    // The row replaces one gap marker with itself and up to two smaller gaps.
+    const cost = Number(!included.has(index - 1)) + Number(!included.has(index + 1));
+    if (size + cost <= 80) included.add(index), size += cost;
   };
-  for (const index of priority) for (const context of [index - 1, index + 1]) {
-    if (rows[context]?.mark === '=' && format().length < 80) included.add(context);
+  const changes = rows.flatMap((row, index) => row.mark === '=' ? [] : [index]);
+  for (let first = 0, last = changes.length - 1; first <= last; first++, last--) {
+    include(changes[first]!);
+    include(changes[last]!);
   }
-  return format();
+  for (const index of [...included]) for (const context of [index - 1, index + 1]) {
+    if (rows[context]?.mark === '=') include(context);
+  }
+  const result: typeof rows = [];
+  let prior = -1;
+  for (const index of [...included].sort((a, b) => a - b).slice(1)) {
+    if (index > prior + 1) {
+      const gap = rows.slice(prior + 1, index);
+      const changed = gap.some(row => row.mark !== '='), unchanged = gap.some(row => row.mark === '=');
+      const kind = changed && unchanged ? 'changed and unchanged' : changed ? 'changed' : 'unchanged';
+      result.push({ mark: '…', text: `${kind} lines omitted` });
+    }
+    if (index < rows.length) result.push(rows[index]!);
+    prior = index;
+  }
+  return result;
 }
 </script>
 <template>
