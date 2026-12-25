@@ -10,7 +10,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "cli"
+name = "trus_cli"
 
 [features]
 

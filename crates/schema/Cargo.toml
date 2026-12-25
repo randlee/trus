@@ -11,7 +11,7 @@ rust-version.workspace = true
 description = "Row types and the shared store trait for paired database engines."
 
 [lib]
-name = "schema"
+name = "trus_schema"
 
 [features]
 openapi = ["dep:utoipa"]

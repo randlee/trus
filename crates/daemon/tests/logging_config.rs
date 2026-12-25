@@ -7,7 +7,8 @@ fn logging_config_accepts_logsettings_json() {
     config["logging"] = serde_json::json!({
         "level": "Info", "logRoot": "/logs", "enableFileSink": true, "enableConsoleSink": false
     });
-    let parsed: daemon::AppConfig = serde_json::from_value(config.clone()).expect("logging config");
+    let parsed: trus_daemon::AppConfig =
+        serde_json::from_value(config.clone()).expect("logging config");
     assert_eq!(
         parsed.logging.level,
         Some(sc_observability_types::LevelFilter::Info)
@@ -19,5 +20,5 @@ fn logging_config_accepts_logsettings_json() {
     assert_eq!(parsed.logging.enable_file_sink, Some(true));
     assert_eq!(parsed.logging.enable_console_sink, Some(false));
     config["logging"]["retainedLogPolicy"] = serde_json::json!({});
-    assert!(serde_json::from_value::<daemon::AppConfig>(config).is_err());
+    assert!(serde_json::from_value::<trus_daemon::AppConfig>(config).is_err());
 }

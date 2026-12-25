@@ -16,6 +16,8 @@ Contract routes are implemented in `crates/daemon/src/routes.rs` and the applica
 
 SQLite opens and migrates the application database using SQL in `crates/store-sqlite/migrations/`. Contract types, sign-offs, reports, and history use the same database as daemon readiness and the optional cron scheduler. Refresh the schema snapshot with `just schema-bless`; `just schema-check` compares it with the migrated database.
 
+The default database is `trus.db` under the instance root. An existing `widgets.db` is left untouched; to use it intentionally, set `"database": "widgets.db"` in `config/local.json` (or set an absolute path to its location). The existing migration history is retained. The active schema documentation is in `schema/trus`; it excludes the historical `widgets` table, which remains in the database for upgrades.
+
 ## Cargo packages
 
-Cargo package names use `<project-name>-<crate-directory>`. For example, `cargo test -p trus-api-types` selects `crates/api-types`; Rust imports use `api_types`.
+Cargo package names use `<project-name>-<crate-directory>`. For example, `cargo test -p trus-api-types` selects `crates/api-types`; its published Rust library is `trus_api_types`. Workspace manifests alias that dependency as `api-types`, so workspace consumers import it as `api_types`.

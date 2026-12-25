@@ -1,4 +1,4 @@
-use schema::{EngineMembership, Membership};
+use schema::{self, EngineMembership, Membership};
 use std::collections::BTreeMap;
 
 #[path = "../../schema/tests/support/tbls.rs"]
@@ -8,7 +8,7 @@ mod tbls;
 async fn membership_matches_migrated_schema() {
     let root = tempfile::tempdir().expect("temporary SQLite directory");
     let path = root.path().join("trus.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("open migrated SQLite store");
     tbls::assert_membership(&format!("sqlite://{}", path.display()), "sqlite");
@@ -21,12 +21,13 @@ async fn snapshot_is_location_independent() {
     let second = tempfile::tempdir().expect("second directory");
     let first_path = first.path().join("first.db");
     let second_path = second.path().join("second.db");
-    let first_store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&first_path))
+    let first_store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&first_path))
         .await
         .expect("first migrated store");
-    let second_store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&second_path))
-        .await
-        .expect("second migrated store");
+    let second_store =
+        trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&second_path))
+            .await
+            .expect("second migrated store");
     let first_json = tbls::tbls_json("sqlite", &format!("sqlite://{}", first_path.display()));
     let second_json = tbls::tbls_json("sqlite", &format!("sqlite://{}", second_path.display()));
     assert_eq!(first_json, second_json);
@@ -37,7 +38,7 @@ async fn snapshot_is_location_independent() {
 async fn tbls_tables_and_columns_have_descriptions() {
     let root = tempfile::tempdir().expect("temporary directory");
     let path = root.path().join("trus.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("migrated store");
     let json = tbls::tbls_json("sqlite", &format!("sqlite://{}", path.display()));
@@ -66,7 +67,7 @@ async fn schema_check_fails_on_unblessed_migration() {
     use sqlx::Connection;
     let root = tempfile::tempdir().expect("temporary directory");
     let path = root.path().join("trus.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .expect("migrated store");
     let dsn = format!("sqlite://{}", path.display());

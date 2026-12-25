@@ -5,7 +5,7 @@
 //! to the schema tests because one-store layouts do not generate an adaptor
 //! crate.
 
-use schema::{EngineMembership, Membership, StoreCode, StoreError};
+use crate::schema::{EngineMembership, Membership, StoreCode, StoreError};
 
 /// Reads a membership description from TOML text.
 ///

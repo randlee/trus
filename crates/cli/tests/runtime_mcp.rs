@@ -1,9 +1,9 @@
 //! The default runtime initializes MCP and exposes no scaffold tools.
 
-use cli::APP_NAME;
 use sc_runtime::{DaemonConfig, testing::DaemonFixture};
 use sc_transport::AppName;
 use serde_json::{Value, json};
+use trus_cli::APP_NAME;
 
 #[tokio::test]
 async fn initializes_and_lists_no_default_tools() {

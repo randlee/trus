@@ -4,7 +4,7 @@ use rusqlite::{Connection, params};
 async fn migrated_released_rows_reject_direct_mutation() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("trus.db");
-    let _store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let _store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let db = Connection::open(&path).unwrap();
@@ -116,7 +116,7 @@ fn group(action: Action, row: &StoredType) -> GroupRequest {
     }
 }
 async fn advance(
-    store: &store_sqlite::Store,
+    store: &trus_store_sqlite::Store,
     action: Action,
     row: &StoredType,
 ) -> Result<Vec<StoredType>, Fault> {
@@ -131,7 +131,7 @@ async fn advance(
         .await
 }
 async fn sign(
-    store: &store_sqlite::Store,
+    store: &trus_store_sqlite::Store,
     pin: &Pin,
     who: &str,
     outcome: Outcome,
@@ -178,7 +178,7 @@ fn qa(row: &StoredType, reviewer: &str, outcome: Outcome) -> EvidenceRequest {
 #[tokio::test]
 async fn state_evidence_and_atomic_release() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -284,7 +284,7 @@ async fn state_evidence_and_atomic_release() {
 async fn export_refuses_byte_level_tampering_and_show_sorts_dependants() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let mut self_reference = sample("A", "1");
@@ -337,7 +337,7 @@ async fn export_refuses_byte_level_tampering_and_show_sorts_dependants() {
 #[tokio::test]
 async fn replacement_unlock_and_evidence_invalidation() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -413,7 +413,7 @@ async fn upgrades_legacy_widget_database() {
         .await
         .unwrap();
     conn.close().await.unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let mut conn = sqlx::SqliteConnection::connect_with(&options)
@@ -428,7 +428,7 @@ async fn upgrades_legacy_widget_database() {
     assert!(store.put_draft(sample("A", "1")).await.is_ok());
 }
 
-async fn ready(store: &store_sqlite::Store, request: AddRequest) -> StoredType {
+async fn ready(store: &trus_store_sqlite::Store, request: AddRequest) -> StoredType {
     let p = store.put_draft(request).await.unwrap();
     sign(store, &p, "r@team", Outcome::Pass).await.unwrap();
     let row = store.get(&p.key).await.unwrap();
@@ -455,7 +455,7 @@ fn selection(rows: &[StoredType]) -> Vec<ReviewedType> {
 #[tokio::test]
 async fn fixed_point_review_and_mutual_release() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -550,7 +550,7 @@ async fn fixed_point_review_and_mutual_release() {
 #[tokio::test]
 async fn release_order_uses_commit_sequence_not_labels() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -585,7 +585,7 @@ async fn release_order_uses_commit_sequence_not_labels() {
 async fn failed_group_write_rolls_back_every_member() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let a = ready(&store, sample("A", "1")).await;
@@ -615,7 +615,7 @@ async fn failed_group_write_rolls_back_every_member() {
 #[tokio::test]
 async fn draft_gates_and_exact_pins_are_enforced() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -677,7 +677,7 @@ async fn draft_gates_and_exact_pins_are_enforced() {
 #[tokio::test]
 async fn stale_qa_and_failing_reports_block_release() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -710,7 +710,7 @@ async fn stale_qa_and_failing_reports_block_release() {
 #[tokio::test]
 async fn catalogue_uses_kind_specific_sorted_summaries() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -747,7 +747,7 @@ async fn catalogue_uses_kind_specific_sorted_summaries() {
 async fn stored_empty_required_cases_cannot_release_even_with_passing_qa() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let row = ready(&store, sample("A", "1")).await;
@@ -773,7 +773,7 @@ async fn stored_empty_required_cases_cannot_release_even_with_passing_qa() {
 async fn drop_removes_unlocked_types_and_children_but_refuses_locked() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let draft = store.put_draft(sample("Draft", "1")).await.unwrap();
@@ -820,7 +820,7 @@ async fn drop_removes_unlocked_types_and_children_but_refuses_locked() {
 async fn released_rows_have_no_alternate_rowid_identity() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let ready = ready(&store, sample("A", "1")).await;
@@ -847,7 +847,7 @@ async fn released_rows_have_no_alternate_rowid_identity() {
 async fn release_refuses_tampered_locked_bytes_before_any_group_write() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("store.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let first = ready(&store, sample("A", "1")).await;
@@ -960,7 +960,7 @@ async fn upgrades_populated_contract_database_without_changing_bytes() {
     }
     let before = snapshot(&db);
     drop(db);
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let restored = store.get(&input.key).await.unwrap();
@@ -987,7 +987,7 @@ async fn upgrades_populated_contract_database_without_changing_bytes() {
 async fn typed_fault_messages_and_invalid_persisted_numbers_are_not_hidden() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("faults.db");
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
     let missing = store
@@ -1045,7 +1045,7 @@ async fn typed_fault_messages_and_invalid_persisted_numbers_are_not_hidden() {
 #[tokio::test]
 async fn catalogue_field_names_follow_reachable_schemas_per_exact_version() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -1109,7 +1109,7 @@ async fn catalogue_field_names_follow_reachable_schemas_per_exact_version() {
 #[tokio::test]
 async fn catalogue_field_names_bounds_wide_property_work() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await
@@ -1129,7 +1129,7 @@ async fn catalogue_field_names_bounds_wide_property_work() {
 #[tokio::test]
 async fn catalogue_indexes_reachable_fields_in_pattern_schemas_with_a_work_bound() {
     let dir = tempfile::tempdir().unwrap();
-    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
         dir.path().join("store.db"),
     ))
     .await

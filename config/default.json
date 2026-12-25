@@ -1,6 +1,6 @@
 {
 
-  "database": "widgets.db",
+  "database": "trus.db",
 
 
   "ui_dir": "../ui/dist",

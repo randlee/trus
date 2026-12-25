@@ -10,7 +10,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "api_types"
+name = "trus_api_types"
 
 [features]
 default = []

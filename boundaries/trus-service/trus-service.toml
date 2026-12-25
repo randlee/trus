@@ -1,13 +1,13 @@
 # Initial selected application inventory; consumer-owned after generation.
 boundary_id = "BOUNDARY-trus-service"
 owner_package = "trus-service"
-owner_crate_path = "service"
+owner_crate_path = "trus_service"
 name = "trus-service"
 [public]
-facade = "service::Stores"
+facade = "trus_service::Stores"
 [implementation]
 type = "marker"
-module = "service"
+module = "trus_service"
 visibility = "public"
 constructor = "none"
 [composition]

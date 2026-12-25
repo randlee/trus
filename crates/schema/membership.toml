@@ -1,2 +1,2 @@
-# Tables present after the generated migrations on every engine.
-shared = ["widgets", "contract_types", "sign_offs", "reports", "history"]
+# Active tables present after the generated migrations on every engine.
+shared = ["contract_types", "sign_offs", "reports", "history"]

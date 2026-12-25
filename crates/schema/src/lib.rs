@@ -7,7 +7,7 @@ mod membership;
 pub use membership::{EngineMembership, Membership, MembershipError};
 
 /// Name of the database schema documentation folder.
-pub const STORE_NAME: &str = "widgets";
+pub const STORE_NAME: &str = "trus";
 
 /// SQLite database configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,7 +106,7 @@ impl StoreCode {
 /// # Examples
 ///
 /// ```
-/// use schema::{StoreCode, StoreError};
+/// use trus_schema::{StoreCode, StoreError};
 ///
 /// let err = StoreError::new(StoreCode::Unavailable, "sqlite pool acquire timed out");
 /// assert!(err.code.is_retryable());

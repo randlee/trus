@@ -14,11 +14,11 @@ mod hang_guard;
 use std::process::ExitCode;
 
 use clap::Parser;
-use daemon::composition::report_bound;
 use tokio_util::sync::CancellationToken;
+use trus_daemon::composition::report_bound;
 
 #[derive(Parser, Debug)]
-#[command(name = daemon::APP_NAME)]
+#[command(name = trus_daemon::APP_NAME)]
 struct Args {
     /// Listen endpoint override (`uds:<path>` or `tcp:<socket-addr>`).
     #[arg(long)]
@@ -32,7 +32,7 @@ async fn main() -> ExitCode {
         Err(err) => return usage(err),
     };
     let shutdown = CancellationToken::new();
-    match daemon::composition::start(args.endpoint, shutdown, report_bound).await {
+    match trus_daemon::composition::start(args.endpoint, shutdown, report_bound).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
@@ -98,20 +98,20 @@ mod tests {
                 .expect("default config");
         values["instance_root"] = serde_json::json!(root.path());
         values["database"] = serde_json::json!("invalid-endpoint-application.db");
-        let mut config: daemon::AppConfig = serde_json::from_value(values).expect("config");
+        let mut config: trus_daemon::AppConfig = serde_json::from_value(values).expect("config");
         config.daemon.ui_dir = None;
         config.daemon.endpoint_flag = Some("invalid-endpoint".to_owned());
-        let observability = daemon::observability::Observability::init(
-            daemon::APP_NAME,
+        let observability = trus_daemon::observability::Observability::init(
+            trus_daemon::APP_NAME,
             &config.logging,
             root.path().to_path_buf(),
         )
         .unwrap_or_else(|error| panic!("logger: {error}"));
         let weak = std::sync::Arc::downgrade(&observability.logger());
-        let app = sc_transport::AppName::new(daemon::APP_NAME).expect("app");
+        let app = sc_transport::AppName::new(trus_daemon::APP_NAME).expect("app");
         let error = tokio::time::timeout(
             crate::hang_guard::HANG_GUARD,
-            daemon::composition::run(
+            trus_daemon::composition::run(
                 &config,
                 &app,
                 &observability,
@@ -143,7 +143,7 @@ mod tests {
 
     #[tokio::test]
     async fn lock_loser_does_not_open_database() {
-        let app = sc_transport::AppName::new(daemon::APP_NAME).expect("app");
+        let app = sc_transport::AppName::new(trus_daemon::APP_NAME).expect("app");
         let mut runtime_config = sc_runtime::DaemonConfig::default();
         runtime_config.endpoint_flag = Some("tcp:127.0.0.1:0".to_owned());
         let holder = sc_runtime::testing::DaemonFixture::start_with(
@@ -160,11 +160,11 @@ mod tests {
                 .expect("default config");
         values["instance_root"] = serde_json::json!(root);
         values["database"] = serde_json::json!("losing-invocation-application.db");
-        let mut config: daemon::AppConfig = serde_json::from_value(values).expect("config");
+        let mut config: trus_daemon::AppConfig = serde_json::from_value(values).expect("config");
         config.daemon.ui_dir = None;
         config.daemon.endpoint_flag = Some("tcp:127.0.0.1:0".to_owned());
-        let observability = daemon::observability::Observability::init(
-            daemon::APP_NAME,
+        let observability = trus_daemon::observability::Observability::init(
+            trus_daemon::APP_NAME,
             &config.logging,
             root.to_path_buf(),
         )
@@ -172,7 +172,7 @@ mod tests {
         let weak = std::sync::Arc::downgrade(&observability.logger());
         let error = tokio::time::timeout(
             crate::hang_guard::HANG_GUARD,
-            daemon::composition::run(
+            trus_daemon::composition::run(
                 &config,
                 &app,
                 &observability,

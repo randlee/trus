@@ -1,13 +1,13 @@
 # Initial selected application inventory; consumer-owned after generation.
 boundary_id = "BOUNDARY-trus-api-types"
 owner_package = "trus-api-types"
-owner_crate_path = "api_types"
+owner_crate_path = "trus_api_types"
 name = "trus-api-types"
 [public]
-facade = "api_types::contract::TrusRequest"
+facade = "trus_api_types::contract::TrusRequest"
 [implementation]
 type = "marker"
-module = "api_types::contract"
+module = "trus_api_types::contract"
 visibility = "public"
 constructor = "none"
 [composition]

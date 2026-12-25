@@ -41,7 +41,7 @@ fn unexpected_storage_error_keeps_internal_cause_and_public_fault_generic() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("trus.db");
     let store = runtime.block_on(async {
-        store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&path))
+        trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
             .await
             .unwrap()
     });

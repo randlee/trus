@@ -70,7 +70,10 @@ async fn http_and_mcp_operation_envelopes_match() {
         .arg(format!("http://{address}"))
         .env_clear()
         .env("PATH", node.parent().expect("node directory"))
-        .env("SC_PARITY_MCP", if daemon::MCP_ENABLED { "1" } else { "0" })
+        .env(
+            "SC_PARITY_MCP",
+            if trus_daemon::MCP_ENABLED { "1" } else { "0" },
+        )
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
@@ -127,7 +130,7 @@ async fn http_and_mcp_operation_envelopes_match() {
             "case={case} response={response}"
         );
     }
-    if daemon::MCP_ENABLED {
+    if trus_daemon::MCP_ENABLED {
         let mcp = result["mcp"].as_array().expect("MCP results");
         assert_eq!(http.len(), mcp.len());
         for (http, mcp) in http.iter().zip(mcp) {

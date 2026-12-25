@@ -1,5 +1,5 @@
-use schema::contract::*;
 use serde_json::Value;
+use trus_schema::contract::*;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).expect("wire fixture")
@@ -159,7 +159,7 @@ fn review_token_binds_all_current_qa_outcomes_independent_of_input_order() {
 #[cfg(feature = "test-support")]
 #[tokio::test]
 async fn generic_store_caller_gets_send_futures_and_exact_preset_export() {
-    use schema::contract_test_support::{RecordingStore, StoreCall, StoreResults};
+    use trus_schema::contract_test_support::{RecordingStore, StoreCall, StoreResults};
 
     fn export<'a>(
         store: &'a impl ContractStore,

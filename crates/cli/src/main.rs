@@ -7,9 +7,9 @@ async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let identity = std::env::var("ATM_IDENTITY").ok();
     let team = std::env::var("ATM_TEAM").ok();
-    match cli::parse_with_identity(&args, identity.as_deref(), team.as_deref()) {
-        Ok(cli::Command::DaemonStart { json }) => {
-            let report = cli::exec_daemon(json);
+    match trus_cli::parse_with_identity(&args, identity.as_deref(), team.as_deref()) {
+        Ok(trus_cli::Command::DaemonStart { json }) => {
+            let report = trus_cli::exec_daemon(json);
             if !report.stderr.is_empty() {
                 eprintln!("{}", report.stderr);
             }
@@ -18,7 +18,7 @@ async fn main() -> ExitCode {
             }
             report.code
         }
-        Ok(cli::Command::Op(operation)) => cli::run(operation).await,
+        Ok(trus_cli::Command::Op(operation)) => trus_cli::run(operation).await,
         Err(error) => {
             if let Some(help) = &error.help {
                 print!("{help}");

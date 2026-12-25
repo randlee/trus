@@ -3,11 +3,11 @@
 use serde_json::{Value, json};
 
 pub(super) fn snapshots() -> Result<(String, Option<String>), Box<dyn std::error::Error>> {
-    let (openapi, tools) = daemon::ops::describe().map_err(|error| error.to_string())?;
+    let (openapi, tools) = trus_daemon::ops::describe().map_err(|error| error.to_string())?;
     let mut openapi = serde_json::to_value(openapi)?;
     // OpenAPI metadata must be independent of the executable target (writer vs. integration test).
-    openapi["info"] = json!({"title": daemon::APP_NAME, "version": env!("CARGO_PKG_VERSION")});
-    let tools = daemon::MCP_ENABLED
+    openapi["info"] = json!({"title": trus_daemon::APP_NAME, "version": env!("CARGO_PKG_VERSION")});
+    let tools = trus_daemon::MCP_ENABLED
         .then(|| pretty(Value::Array(tools)))
         .transpose()?;
     Ok((pretty(openapi)?, tools))

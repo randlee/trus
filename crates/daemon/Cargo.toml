@@ -10,7 +10,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "daemon"
+name = "trus_daemon"
 
 [features]
 

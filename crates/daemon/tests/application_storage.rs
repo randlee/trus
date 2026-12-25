@@ -122,7 +122,7 @@ async fn failed_store_open_reports_one_cause_and_recovery() {
     let error = service::Stores::open(blocker.join("trus.db"))
         .await
         .unwrap_err();
-    let mapped = daemon::map_store_open(error);
+    let mapped = trus_daemon::map_store_open(error);
     assert_eq!(mapped.code(), "STORE.CONNECTION");
     assert!(
         mapped
@@ -138,4 +138,51 @@ async fn failed_store_open_reports_one_cause_and_recovery() {
         1
     );
     assert!(line.contains(mapped.remediation()));
+}
+
+#[tokio::test]
+async fn default_database_does_not_touch_existing_widgets_and_explicit_path_opens_it() {
+    let root = tempfile::tempdir().expect("isolated instance");
+    let old_path = root.path().join("widgets.db");
+    let old = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(&old_path))
+        .await
+        .expect("existing migrated database");
+    let old_db = old.database();
+    let row = ProofRow {
+        id: "legacy".into(),
+        name: "retained".into(),
+    };
+    <SharedDb as Writer<ProofRow>>::insert(&old_db, &row)
+        .await
+        .unwrap();
+    let before = std::fs::read(&old_path).unwrap();
+    let mut config: trus_daemon::AppConfig =
+        serde_json::from_str(include_str!("../../../config/default.json")).unwrap();
+    config.daemon.transport.instance_root = Some(root.path().to_path_buf());
+    let app = sc_transport::AppName::new(trus_daemon::APP_NAME).unwrap();
+    let default_path = trus_daemon::database_path(&config, &app).unwrap();
+    assert_eq!(default_path, root.path().join("trus.db"));
+    let default_store = trus_daemon::open_stores(default_path).await.unwrap();
+    assert!(root.path().join("trus.db").is_file());
+    assert_eq!(std::fs::read(&old_path).unwrap(), before);
+    let key = [StorageValue::Text("legacy".into())];
+    assert_eq!(
+        <SharedDb as Reader<ProofRow>>::get(&old_db, &key)
+            .await
+            .unwrap(),
+        Some(row)
+    );
+    config.database = "widgets.db".into();
+    let explicit = trus_daemon::open_stores(trus_daemon::database_path(&config, &app).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(
+        <SharedDb as Reader<ProofRow>>::get(&explicit.sqlite_database(), &key)
+            .await
+            .unwrap()
+            .unwrap()
+            .name,
+        "retained"
+    );
+    drop((explicit, default_store, old_db, old));
 }

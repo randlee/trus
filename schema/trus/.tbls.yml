@@ -1,12 +1,8 @@
-name: widgets
+name: trus
 exclude:
   - _sqlx_migrations
+  - widgets
 comments:
-  - table: widgets
-    tableComment: Widgets stored by the application.
-    columnComments:
-      id: Stable widget identifier.
-      name: Human-readable widget name.
   - table: contract_types
     tableComment: Stored contract contract_types.
     columnComments:
