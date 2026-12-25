@@ -42,3 +42,5 @@ rustc-ice-*.txt
 /.sc-lint/venv/
 /.sc-lint/reports/
 /.sc-compose/logs/
+.sc-publish-kit/
+.sc-publish-venv/
