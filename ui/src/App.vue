@@ -30,6 +30,7 @@ const error = ref(''), viewError = ref(''), catalogueError = ref(''), actionOutc
 const catalogueLoaded = ref(false), catalogueLoading = ref(false), typeLoading = ref(false), transitioning = ref(false);
 const timer = ref<number>();
 let generation = 0, catalogueGeneration = 0, viewReadStamp = 0, sessionGeneration = 0;
+let approvalReturnPins: Pin[] = [];
 const catalogueStale = computed(() => Boolean(catalogueError.value));
 const filters = computed(() => route.value.kind === 'catalogue' ? route.value : blankCatalogue());
 const typeVersions = computed(() => {
@@ -88,7 +89,7 @@ function updateFilters(next: CatalogueRoute) {
 }
 function searchCatalogue(query: string) {
   if (route.value.kind === 'catalogue') updateFilters({ ...route.value, query, page: 1 });
-  else historyRoute({ ...blankCatalogue(), tab: 'all', query, page: 1 }, true);
+  else historyRoute({ ...blankCatalogue(), tab: 'all', query, page: 1 });
 }
 function setSelected(pins: Pin[]) { invalidate(); selected.value = pins; }
 function rejectSession(auth: number) {
@@ -176,7 +177,7 @@ async function enterRoute(next: Route, old: Route, state: unknown) {
   }
 }
 function syncLocation() {
-  const next = parseRoute(window.location.hash);
+  const next = parseRoute(window.location.hash || '#/types');
   if (!next) { routeError.value = 'This address is malformed. Choose a type from the catalogue.'; return; }
   if (sameRoute(route.value, next)) return;
   const old = route.value;
@@ -208,6 +209,7 @@ async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval =
       items.value.find(row => row.pin.key.name === value.name && row.pin.key.version === value.version)?.pin)).filter((pin): pin is Pin => Boolean(pin)) : [...selected.value];
   if (!requested.length) { error.value = 'Select at least one exact type pin to review.'; return; }
   const auth = sessionGeneration;
+  const fromCatalogue = route.value.kind === 'catalogue';
   invalidate();
   const current = generation;
   try {
@@ -244,6 +246,7 @@ async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval =
     acknowledged.value = false;
     error.value = '';
     if (enterApproval) {
+      approvalReturnPins = fromCatalogue ? review.group.selection.map(({ pin }) => pin) : [];
       const next: Route = { kind: 'approval', action };
       const draft: ApprovalDraft = { action: review.group.action,
         pins: review.group.selection.map(({ pin }) => ({ key: { name: pin.key.name, version: pin.key.version }, digest: pin.digest })) };
@@ -257,14 +260,15 @@ async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval =
   }
 }
 function cancelReview() {
-  const pins = [...selected.value];
+  const pins = approvalReturnPins;
+  approvalReturnPins = [];
   historyRoute({ ...blankCatalogue(), tab: 'all' }, true, null);
   selected.value = pins;
 }
 async function confirmReview() {
   const current = snapshot.value;
   if (!approvalReady.value || transitioning.value || !current) return;
-  const auth = sessionGeneration, group = current.review.group;
+  const auth = sessionGeneration, owner = generation, group = current.review.group;
   actionOutcome.value = '';
   transitioning.value = true;
   let failure: unknown;
@@ -274,6 +278,9 @@ async function confirmReview() {
     const stale = failure instanceof TrusError && failure.code === 'SESSION_REQUIRED' && auth !== sessionGeneration;
     actionOutcome.value = `${group.action} refused: ${stale ? 'session expired' : failure instanceof Error ? failure.message : String(failure)}`;
     fail(failure, auth, false);
+  }
+  if (!failure && generation === owner && route.value.kind === 'approval' && route.value.action === group.action) {
+    historyRoute({ ...blankCatalogue(), tab: 'all' }, true, null, false);
   }
   snapshot.value = undefined;
   acknowledged.value = false;
