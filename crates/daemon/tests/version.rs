@@ -15,12 +15,17 @@ fn version_help_and_invalid_arguments_work_without_configuration() {
     assert!(version.status.success());
     assert_eq!(
         version.stdout,
-        format!("trus {}\n", env!("CARGO_PKG_VERSION")).as_bytes()
+        format!("trus-daemon {}\n", env!("CARGO_PKG_VERSION")).as_bytes()
     );
     assert!(version.stderr.is_empty());
     let help = run("--help");
     assert!(help.status.success());
-    assert!(String::from_utf8_lossy(&help.stdout).contains("Usage: trus"));
+    let help_text = String::from_utf8_lossy(&help.stdout);
+    let usage = help_text
+        .lines()
+        .find(|line| line.starts_with("Usage:"))
+        .unwrap();
+    assert_eq!(usage.split_whitespace().nth(1), Some("trus-daemon"));
     assert!(help.stderr.is_empty());
     let invalid = run("--not-a-real-option");
     assert_eq!(invalid.status.code(), Some(2));
