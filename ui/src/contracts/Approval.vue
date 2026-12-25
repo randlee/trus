@@ -18,14 +18,19 @@ const effects = {
 };
 const rowKey = ({ pin, review_token }: StoredType | Review['group']['selection'][number]) =>
   JSON.stringify([pin.key.name, pin.key.version, pin.digest, review_token]);
+const sourceFiles = ({ definition }: StoredType) => [
+  definition.model, definition.schema, Object.entries(definition.renderings).sort(),
+];
 const selections = computed(() => {
   const rows = new Map(props.rows.map(row => [rowKey(row.current), row]));
   return props.review?.group.selection.map(selected => {
     const row = rows.get(rowKey(selected));
     const after = row && projectFields(row.current.definition.schema);
-    const before = row?.prior && !row.priorUnavailable ? projectFields(row.prior.definition.schema) : null;
+    const prior = row?.priorUnavailable ? null : row?.prior;
+    const before = prior ? projectFields(prior.definition.schema) : null;
     const stage = props.review?.group.action === 'lock' ? 'first' : 'qa';
-    return { selected, row, after, before, changes: after && before ? compareFields(before, after) : [],
+    return { selected, row, after, before, prior, changes: after && before ? compareFields(before, after) : [],
+      sourceChanged: row && prior && JSON.stringify(sourceFiles(row.current)) !== JSON.stringify(sourceFiles(prior)),
       signs: row?.current.sign_offs.filter(sign => sign.stage === stage) ?? [],
       cases: row ? evidenceCases(row.current) : [] };
   }) ?? [];
@@ -68,13 +73,24 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
                 <tbody><tr v-for="field in entry.after.rows" :key="field.pointer"><th scope="row">{{ field.label }}</th><td>{{ facts(field) }}</td></tr></tbody>
               </table>
             </template>
-            <p v-else-if="!entry.changes.length">No projected fields changed.</p>
+            <p v-else-if="!entry.changes.length">{{ entry.sourceChanged ? 'Stored source changed outside the field table.' : 'No projected fields changed.' }}</p>
             <table v-else aria-label="Field changes"><thead><tr><th>Field</th><th>Change</th><th>Before</th><th>After</th></tr></thead>
               <tbody><tr v-for="change in entry.changes" :key="change.after?.pointer ?? change.before?.pointer">
                 <th scope="row">{{ change.after?.label ?? change.before?.label }}</th><td>{{ change.kind }}</td>
                 <td>{{ change.before ? facts(change.before) : '—' }}</td><td>{{ change.after ? facts(change.after) : '—' }}</td>
               </tr></tbody>
             </table>
+            <details v-if="entry.row.priorUnavailable || entry.after?.status !== 'complete' || (entry.before && !entry.changes.length)">
+              <summary>Exact stored source</summary>
+              <template v-for="side in [{ label: 'Current', item: entry.row.current }, { label: 'Previous', item: entry.prior }]" :key="side.label">
+                <section v-if="side.item" class="approval-source" :aria-label="`${side.label} version ${side.item.pin.key.version}`">
+                  <h4>{{ side.label }} version {{ side.item.pin.key.version }}</h4>
+                  <h5>Submitted model</h5><pre tabindex="0">{{ side.item.definition.model }}</pre>
+                  <h5>JSON Schema</h5><pre tabindex="0">{{ side.item.definition.schema }}</pre>
+                  <div v-for="(text, language) in side.item.definition.renderings" :key="language"><h5>{{ language }} rendering</h5><pre tabindex="0">{{ text }}</pre></div>
+                </section>
+              </template>
+            </details>
             <details>
               <summary>Evidence and sign-offs</summary>
               <p>Evidence digest <code>{{ entry.row.current.evidence_digest }}</code></p>
@@ -124,6 +140,7 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
 .approval-card table { width: 100%; table-layout: fixed; border-collapse: collapse; }
 .approval-card th, .approval-card td { padding: .5rem; border-bottom: 1px solid var(--bd); text-align: left; vertical-align: top; }
 .approval-card details { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--bd); }
+.approval-source pre { max-width: 100%; overflow-x: auto; white-space: pre; }
 .approval-card summary { cursor: pointer; font-weight: 600; }
 .approval-ack { flex-grow: 1; }
 .approval-cancel { margin-inline-start: auto; }

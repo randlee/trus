@@ -77,6 +77,60 @@ describe('group approval', () => {
     expect(view.emitted('confirm')).toBeUndefined();
   });
 
+  it('offers the exact source for a first version with a date-time constraint', () => {
+    const definition = {
+      ...current.definition, model: 'class Stamped:\n    created: datetime\n',
+      schema: '{"type":"object","properties":{"created":{"type":"string","format":"date-time"}}}',
+    };
+    const view = page({ rows: [{ current: { ...current, definition }, prior: null, priorUnavailable: false }, rows[1]!] });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Field comparison incomplete.');
+    const source = card.get('[aria-label="Current version 2"]');
+    expect(source.findAll('pre').map(block => block.element.textContent)).toEqual([definition.model, definition.schema]);
+    expect(card.find('[aria-label="Previous version 1"]').exists()).toBe(false);
+    expect(confirm(view).attributes('disabled')).toBeDefined();
+    expect(view.get('input').attributes('disabled')).toBeUndefined();
+  });
+
+  it('identifies source changes outside identical projected fields', () => {
+    const prior = stored('First', '1');
+    prior.definition.renderings = { rust: 'pub struct Before;\n', python: 'class Before: ...' };
+    const definition = { ...current.definition, model: 'changed model\n',
+      renderings: { rust: 'pub struct After;\n', typescript: 'interface After {}' } };
+    const view = page({ rows: [{ current: { ...current, definition }, prior, priorUnavailable: false }, rows[1]!] });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Stored source changed outside the field table.');
+    for (const [label, exact] of [['Current version 2', definition], ['Previous version 1', prior.definition]] as const) {
+      expect(card.get(`[aria-label="${label}"]`).findAll('pre').map(block => block.element.textContent))
+        .toEqual([exact.model, exact.schema, ...Object.values(exact.renderings)]);
+    }
+  });
+
+  it.each(['current', 'prior'] as const)('keeps evidence alongside a partial %s projection', partialSide => {
+    const partial = (item: StoredType): StoredType => ({ ...item, definition: { ...item.definition, schema: '{"allOf":[{"type":"object"}]}' } });
+    const prior = stored('First', '1');
+    const view = page({ rows: [{
+      current: partialSide === 'current' ? partial(current) : current,
+      prior: partialSide === 'prior' ? partial(prior) : prior,
+      priorUnavailable: false,
+    }, rows[1]!] });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Field comparison incomplete.');
+    expect(card.get('[aria-label="Current version 2"] pre').element.textContent).toBe(current.definition.model);
+    expect(card.get('[aria-label="Previous version 1"] pre').element.textContent).toBe(prior.definition.model);
+    expect(card.get('li').text()).toBe(`${artifact.path} · ${artifact.digest}`);
+  });
+
+  it('shows current source and keeps an expected unavailable prior unready', () => {
+    const view = page({ rows: [{ ...rows[0]!, prior: null, priorUnavailable: true }, rows[1]!], acknowledged: true });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Previous version unavailable.');
+    expect(card.get('[aria-label="Current version 2"] pre').element.textContent).toBe(current.definition.model);
+    expect(card.find('[aria-label="Previous version 1"]').exists()).toBe(false);
+    expect(view.get('input').attributes('disabled')).toBeDefined();
+    expect(confirm(view).attributes('disabled')).toBeDefined();
+  });
+
   it('emits acknowledgement and confirms only when the current snapshot is ready and idle', async () => {
     const view = page();
     await confirm(view).trigger('click');
