@@ -237,7 +237,9 @@ async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval =
     error.value = '';
     if (enterApproval) {
       const next: Route = { kind: 'approval', action };
-      window.history.pushState({ action, pins: selected.value }, '', formatRoute(next));
+      const draft: ApprovalDraft = { action: review.group.action,
+        pins: review.group.selection.map(({ pin }) => ({ key: { name: pin.key.name, version: pin.key.version }, digest: pin.digest })) };
+      window.history.pushState(draft, '', formatRoute(next));
       route.value = next;
       viewReadStamp += 1;
     }

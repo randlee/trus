@@ -32,7 +32,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
   clearSession();
 });
-afterEach(() => { vi.useRealTimers(); clearSession(); window.history.replaceState(null, '', '/'); document.body.innerHTML = ''; });
+afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); clearSession(); window.history.replaceState(null, '', '/'); document.body.innerHTML = ''; });
 
 describe('HTTP contract client', () => {
   it('uses same-origin credentials and decodes the response envelope', async () => {
@@ -128,6 +128,8 @@ describe('route driven App', () => {
 
   it('stores only exact pins for approval, re-reviews on restore, and never replays a transition', async () => {
     saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const nativePushState = window.history.pushState.bind(window.history);
+    vi.spyOn(window.history, 'pushState').mockImplementation((state, title, url) => { structuredClone(state); nativePushState(state, title, url); });
     let reviews = 0, transitions = 0;
     const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
       const path = String(url);
