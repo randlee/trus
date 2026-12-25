@@ -8,6 +8,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use sc_command::observability::{CanonicalLog, SharedCanonicalLog};
+use sc_observability_log::{
+    AttachmentOptions, BridgeEventDecision, BridgeEventPolicy, BridgeOptions, LogAttachment,
+    PolicyRejection, attach_logger,
+};
 use sc_observability_types::{ErrorCode, ErrorContext, LogEvent, Remediation, v2::EventError};
 
 use sc_observability::{LoggerConfig, ServiceName};
@@ -86,6 +90,19 @@ impl Observability {
         Arc::clone(&self.shared)
     }
 
+    pub(crate) fn attach_store_logs(&self) -> Result<LogAttachment, ObservabilityError> {
+        let bridge = BridgeOptions {
+            default_action: sc_observability_types::ActionName::new("store.diagnostic")
+                .map_err(observe)?,
+            parse_bracket_action: false,
+        };
+        attach_logger(
+            Arc::clone(&self.logger),
+            AttachmentOptions::new(bridge, Arc::new(StoreLogPolicy)),
+        )
+        .map_err(observe)
+    }
+
     /// Flushes and joins the logger after all injected consumers have dropped.
     ///
     /// # Errors
@@ -94,6 +111,17 @@ impl Observability {
         let Self { logger, shared } = self;
         drop(shared);
         logger.shutdown().map_err(observe)
+    }
+}
+
+struct StoreLogPolicy;
+
+impl BridgeEventPolicy for StoreLogPolicy {
+    fn decide(&self, event: &LogEvent) -> BridgeEventDecision {
+        match event.target.as_str() {
+            "store_sqlite.contract" => BridgeEventDecision::Admit,
+            _ => BridgeEventDecision::Reject(PolicyRejection::Denied),
+        }
     }
 }
 

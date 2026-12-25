@@ -1,10 +1,18 @@
 <script setup lang="ts">
 import type { StoredType } from './wire';
 import { evidenceCases, readable } from './state';
-defineProps<{ item: StoredType | null; open: (name: string, version: string) => void }>();
+defineProps<{ item: StoredType | null; open: (name: string, version: string) => void; status?: 'unselected' | 'loading' | 'failed' | 'ready'; selected?: { key: { name: string; version: string } } }>();
 </script>
 <template>
-  <section v-if="item">
+  <section v-if="status === 'loading'">
+    <h1>Evidence report · {{ selected?.key.name }} · {{ selected?.key.version }}</h1>
+    <p role="status">Loading evidence…</p>
+  </section>
+  <section v-else-if="status === 'failed'">
+    <h1>Evidence report · {{ selected?.key.name }} · {{ selected?.key.version }}</h1>
+    <p role="status">Evidence could not be loaded.</p>
+  </section>
+  <section v-else-if="item">
     <h1>Evidence report · {{ item.pin.key.name }} · {{ item.pin.key.version }}</h1>
     <p>Pin digest: <code>{{ item.pin.digest }}</code> · Evidence digest: <code>{{ item.evidence_digest }}</code></p>
     <button @click="open(item.pin.key.name, item.pin.key.version)">Open type details</button>
