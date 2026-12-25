@@ -27,6 +27,8 @@ describe('catalogue', () => {
     const tabs = wrapper.findAll('nav a').map(a => a.text());
     expect(tabs).toEqual(['Needs you 1', 'Needs evidence 1', 'Draft 1', 'Released 1', 'All 4']);
     expect(wrapper.text()).toContain('QA missing');
+    expect(wrapper.text()).toContain('Ready to lock');
+    expect(wrapper.text()).toContain('Needs evidence');
     await wrapper.setProps({ filters: filters({ version: '1', query: 'DEEP.' }) });
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
     expect(wrapper.text()).toContain('Alpha');
@@ -39,10 +41,11 @@ describe('catalogue', () => {
     const previous = { key: { name: 'Alpha', version: '0.1' }, digest: 'old' };
     const item = row('Alpha', '0.2', 'released', { previous, change: 'changed', before: 'old', after: 'new', field_names: ['field'], released_order: 4, released_at: 1, last_change: { action: 'release', actor: 'reviewer', at: 2 } });
     const wrapper = mountPage([item, row('Alpha', '0.1', 'draft')]);
-    expect(wrapper.text()).toContain('changed from 0.1');
+    expect(wrapper.text()).toContain('Definition changed since 0.1');
     expect(wrapper.text()).toContain('Release #4');
     expect(wrapper.text()).toContain('release by reviewer');
-    const link = wrapper.findAll('a').find(a => a.text() === 'field')!;
+    expect(wrapper.get('.change-col').text()).not.toContain('field');
+    const link = wrapper.findAll('a').find(a => a.text() === 'Definition changed since 0.1')!;
     expect(link.attributes('href')).toBe('#/type/Alpha/0.2/changes');
     await link.trigger('click');
     expect(wrapper.emitted('open')?.[0]).toEqual([{ name: 'Alpha', version: '0.2' }, 'changes']);
@@ -84,5 +87,15 @@ describe('catalogue', () => {
     expect(wrapper.emitted('selected')).toBeUndefined();
     await wrapper.setProps({ rows: [] });
     expect(wrapper.get('[role="alert"]').text()).toContain('Alpha 1');
+  });
+
+  it('hides the fixed selection bar until exact pins are selected', async () => {
+    const item = row('Alpha', '1', 'proposed');
+    const wrapper = mountPage([item]);
+    expect(wrapper.find('.page-actionbar').exists()).toBe(false);
+    await wrapper.get('input[aria-label="Select Alpha 1"]').setValue(true);
+    await wrapper.setProps({ selected: [item.pin] });
+    expect(wrapper.find('.page-actionbar').exists()).toBe(true);
+    expect(wrapper.get('.page-actionbar').text()).toContain('Review to lock');
   });
 });

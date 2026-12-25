@@ -17,6 +17,12 @@ const tabs: { key: CatalogueTab; label: string }[] = [
 ];
 const samePin = (a: Pin, b: Pin) => a.key.name === b.key.name && a.key.version === b.key.version && a.digest === b.digest;
 const eligible = (row: TypeSummary) => row.state === 'proposed' || (row.state === 'locked' && !row.release_blocker);
+const statusLabel = (row: TypeSummary) => {
+  const status = displayStatus(row);
+  return status === 'ready' ? 'Ready to release' : status === 'proposed' ? 'Ready to lock' : status === 'locked' ? 'Needs evidence' : status[0]!.toUpperCase() + status.slice(1);
+};
+const changeSummary = (row: TypeSummary) => !row.previous ? 'First version' :
+  row.change === 'unchanged' ? `No definition change since ${row.previous.key.version}` : `Definition changed since ${row.previous.key.version}`;
 const inTab = (row: TypeSummary, tab: CatalogueTab) => tab === 'all' ||
   (tab === 'needs-you' ? eligible(row) : tab === 'needs-evidence' ? row.state === 'locked' && !!row.release_blocker : row.state === tab);
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
@@ -52,34 +58,40 @@ function open(key: TypeKey, tab: TypeTab) { emit('open', key, tab); }
 </script>
 
 <template>
-  <PageHeader title="Types">
-    <template #search><label>Find a type or field <input aria-label="Find a type or field" type="search" :value="filters.query" @input="filter({ query: ($event.target as HTMLInputElement).value })"></label></template>
+  <PageHeader title="Types" :actionbar="selected.length > 0">
     <template #tools><label>Version <select aria-label="Version filter" :value="filters.version" @change="filter({ version: ($event.target as HTMLSelectElement).value })"><option value="">All versions</option><option v-for="version in versions" :key="version" :value="version">{{ version }}</option></select></label></template>
     <template #tabs><a v-for="tab in tabs" :key="tab.key" class="page-tab" :class="{ 'page-tab--active': filters.tab === tab.key }" :aria-current="filters.tab === tab.key ? 'page' : undefined" :href="formatRoute({ ...filters, tab: tab.key, page: 1 })" @click.prevent="filter({ tab: tab.key })">{{ tab.label }} <b>{{ base.filter(row => inTab(row, tab.key)).length }}</b></a></template>
     <section class="page-catalogue">
       <p v-if="stale" role="status">The catalogue is stale. Refresh before reviewing a selection.</p>
-      <div class="catalogue-table"><table><thead><tr><th><input type="checkbox" aria-label="Select this page" :checked="allVisible" :disabled="stale || !visibleEligible.length" @change="selectPage(($event.target as HTMLInputElement).checked)"></th><th>Type</th><th>Version</th><th>Status</th><th>What changed</th><th>Next step</th></tr></thead>
+      <div class="catalogue-table"><table><thead><tr><th class="select-col"><input type="checkbox" aria-label="Select this page" :checked="allVisible" :disabled="stale || !visibleEligible.length" @change="selectPage(($event.target as HTMLInputElement).checked)"></th><th class="type-col">Type</th><th class="version-col">Version</th><th class="status-col">Status</th><th class="change-col">What changed</th><th class="next-col">Next step</th></tr></thead>
         <tbody><tr v-for="row in visible" :key="JSON.stringify([row.pin.key.name, row.pin.key.version])">
           <td><input type="checkbox" :aria-label="`Select ${row.pin.key.name} ${row.pin.key.version}`" :checked="selected.some(pin => samePin(pin, row.pin))" :disabled="stale || !eligible(row)" @change="toggle(row.pin, ($event.target as HTMLInputElement).checked)"></td>
-          <td><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'overview' })" @click.prevent="open(row.pin.key, 'overview')">{{ row.pin.key.name }}</a><div>{{ row.kind }}</div></td>
-          <td>{{ row.pin.key.version }}</td><td><span class="page-state" :class="`page-state--${displayStatus(row)}`">{{ displayStatus(row) === 'ready' ? 'Ready to release' : displayStatus(row) }}</span></td>
-          <td><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'changes' })" @click.prevent="open(row.pin.key, 'changes')">{{ row.change }}<template v-if="row.previous"> from {{ row.previous.key.version }}</template></a><div>{{ row.before ?? '—' }} → {{ row.after }}</div><div v-if="row.field_names?.length">Fields: <template v-for="(field, index) in row.field_names" :key="field"><span v-if="index">, </span><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'changes' })" @click.prevent="open(row.pin.key, 'changes')">{{ field }}</a></template></div></td>
-          <td><div>{{ row.release_blocker?.reason ?? (row.state === 'proposed' ? 'Ready for lock review' : row.state === 'locked' ? 'Ready for release review' : row.state === 'draft' ? 'Waiting for first review' : 'Released') }}</div><div v-if="row.released_order != null || row.released_at != null">Release {{ row.released_order != null ? `#${row.released_order}` : '—' }} · {{ readable(row.released_at ?? undefined) }}</div><div v-if="row.last_change">{{ row.last_change.action }} by {{ row.last_change.actor }} · {{ readable(row.last_change.at) }}</div></td>
+          <td class="type-col"><a class="catalogue-type" :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'overview' })" @click.prevent="open(row.pin.key, 'overview')">{{ row.pin.key.name }}</a><div>{{ row.kind }}</div><div class="catalogue-mobile-change"><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'changes' })" @click.prevent="open(row.pin.key, 'changes')">{{ changeSummary(row) }}</a></div></td>
+          <td class="version-col">{{ row.pin.key.version }}</td><td class="status-col"><span class="page-state" :class="`page-state--${displayStatus(row)}`">{{ statusLabel(row) }}</span></td>
+          <td class="change-col"><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'changes' })" @click.prevent="open(row.pin.key, 'changes')">{{ changeSummary(row) }}</a></td>
+          <td class="next-col"><div>{{ row.release_blocker?.reason ?? (row.state === 'proposed' ? 'Ready for lock review' : row.state === 'locked' ? 'Ready for release review' : row.state === 'draft' ? 'Waiting for first review' : 'Released') }}</div><div v-if="row.released_order != null || row.released_at != null">Release {{ row.released_order != null ? `#${row.released_order}` : '—' }} · {{ readable(row.released_at ?? undefined) }}</div><div v-if="row.last_change">{{ row.last_change.action }} by {{ row.last_change.actor }} · {{ readable(row.last_change.at) }}</div></td>
         </tr><tr v-if="!visible.length"><td colspan="6">No types match these filters.</td></tr></tbody></table></div>
       <div class="pagination"><span>{{ filtered.length ? `${(page - 1) * 50 + 1}–${Math.min(page * 50, filtered.length)} of ${filtered.length}` : '0 types' }}</span><button :disabled="page <= 1" @click="emit('filters', { ...filters, page: page - 1 })">Previous</button><span>Page {{ page }} of {{ pages }}</span><button :disabled="page >= pages" @click="emit('filters', { ...filters, page: page + 1 })">Next</button></div>
       <p v-if="omissions.length" role="alert">Selection no longer matches the current catalogue: {{ omissions.map(pin => `${pin.key.name} ${pin.key.version}`).join(', ') }}. Clear and select again.</p>
     </section>
-    <template #actions><strong>{{ selected.length }} selected</strong><button :disabled="!selected.length" @click="emit('selected', [])">Clear selection</button><button v-if="selectedRows.some(row => row?.state === 'proposed')" :disabled="blocked" @click="emit('review', 'lock')">Review to lock</button><button v-if="selectedRows.some(row => row?.state === 'locked')" :disabled="blocked" @click="emit('review', 'release')">Review to release</button></template>
+    <template #actions v-if="selected.length"><strong>{{ selected.length }} selected</strong><button @click="emit('selected', [])">Clear selection</button><span class="page-actionbar__spacer"></span><button class="page-actionbar__primary" v-if="selectedRows.some(row => row?.state === 'proposed')" :disabled="blocked" @click="emit('review', 'lock')">Review to lock</button><button class="page-actionbar__primary" v-if="selectedRows.some(row => row?.state === 'locked')" :disabled="blocked" @click="emit('review', 'release')">Review to release</button></template>
   </PageHeader>
 </template>
 
 <style scoped>
-.catalogue-table { overflow-x: auto; border: 1px solid var(--bd, #ddd); border-radius: 12px; background: var(--card, #fff); }
-table { width: 100%; border-collapse: collapse; }
+.catalogue-table { min-width: 0; overflow-x: auto; border: 1px solid var(--bd, #ddd); border-radius: 12px; background: var(--card, #fff); }
+table { width: 100%; min-width: 760px; border-collapse: collapse; table-layout: fixed; }
 th, td { padding: .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bd, #ddd); }
 th { color: var(--fg2, #666); font-size: .85rem; }
-td a { font-weight: 600; }
-td div { margin-top: .3rem; font-size: .85rem; color: var(--fg2, #666); }
+th.select-col { width: 42px; } th.type-col { width: 24%; } th.version-col { width: 12%; } th.status-col { width: 18%; } th.change-col { width: 23%; } th.next-col { width: 23%; }
+td a { font-weight: 600; } .catalogue-type { overflow-wrap: anywhere; }
+td div { margin-top: .3rem; font-size: .85rem; color: var(--fg2, #666); overflow-wrap: anywhere; }
+.catalogue-mobile-change { display: none; }
 .pagination { display: flex; gap: .75rem; align-items: center; justify-content: flex-end; margin-top: 1rem; }
 .pagination span:first-child { margin-right: auto; }
+@media (max-width: 600px) {
+  table { min-width: 0; } th.change-col, td.change-col, th.next-col, td.next-col { display: none; }
+  th.type-col { width: 43%; } th.version-col { width: 18%; } th.status-col { width: 27%; }
+  .catalogue-mobile-change { display: block; }
+}
 </style>

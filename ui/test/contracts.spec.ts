@@ -56,6 +56,7 @@ describe('route driven App', () => {
     await w.get('input[aria-label="Select this page"]').setValue(true);
     await w.findAll('button').find(button => button.text() === 'Next')!.trigger('click');
     expect(window.location.hash).toBe('#/types/all?q=Type&version=1&page=2');
+    expect(w.get('.app-nav').get('[aria-label="Find a type or field"]').element).toBeDefined();
     expect(w.text()).toContain('50 selected');
     const count = lists;
     window.history.replaceState(null, '', '#/types/all?q=Type&version=1');
@@ -66,7 +67,7 @@ describe('route driven App', () => {
     window.history.replaceState(null, '', '#/types/released?q=Type&version=1');
     window.dispatchEvent(new PopStateEvent('popstate'));
     await flushPromises();
-    expect(w.text()).toContain('0 selected');
+    expect(w.find('.page-actionbar').exists()).toBe(false);
     expect(lists).toBe(count);
   });
 
@@ -124,6 +125,22 @@ describe('route driven App', () => {
     expect(w.text()).toContain('Previous version unavailable. Comparison unavailable.');
     expect(w.find('[role="alert"]').exists()).toBe(false);
     expect(requests).toContain('/trus/type?name=Rust%3A%3AType&version=0.9');
+  });
+
+  it('passes exact available type versions from catalogue rows without a second catalogue read', async () => {
+    const older = { ...summary, pin: { key: { ...key, version: '0.9' }, digest: 'pin-0.9' } };
+    let lists = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) { lists += 1; return envelope([summary, older]); }
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/type/Rust%3A%3AType/0.10/overview');
+    const w = mount(App);
+    await flushPromises();
+    expect(w.getComponent(TypePage).props('versions')).toEqual(['0.10', '0.9']);
+    expect(w.get('select[aria-label="Type version"]').findAll('option').map(option => option.element.value)).toEqual(['0.10', '0.9']);
+    expect(lists).toBe(1);
   });
 
   it('stores only exact pins for approval, re-reviews on restore, and never replays a transition', async () => {
@@ -246,7 +263,7 @@ describe('route driven App', () => {
     }
     await flushPromises();
     expect(window.location.hash).toBe(`#/type/Rust%3A%3AType/0.10/${tab}`);
-    expect(w.text()).toContain('proposed');
+    expect(w.text()).toContain('Ready to lock');
     expect(w.text()).toContain('pin-1');
     expect(w.text()).not.toContain('old-result.json');
     expect(w.text()).not.toContain('old QA sign-off');
@@ -477,7 +494,7 @@ describe('route driven App', () => {
     transition.resolve(new Response(JSON.stringify({ ok: false, error: { code: 'STATE_CONFLICT', message: 'changed elsewhere' } }), { status: 409 }));
     await flushPromises();
     expect(w.text()).toContain('unlock refused: changed elsewhere');
-    expect(w.text()).toContain('Status: proposed');
+    expect(w.text()).toContain('Status: Ready to lock');
     expect(w.find('[role="alert"]').exists()).toBe(false);
   });
 
@@ -772,7 +789,7 @@ describe('route driven App', () => {
     await w.get('form').trigger('submit');
     await flushPromises();
     expect(lists).toBe(2);
-    expect(w.text()).toContain('proposed');
+    expect(w.text()).toContain('Ready to lock');
   });
 
   it('does not let a late exact detail replace a newer route', async () => {

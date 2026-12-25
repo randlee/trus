@@ -32,6 +32,10 @@ const timer = ref<number>();
 let generation = 0, catalogueGeneration = 0, viewReadStamp = 0, sessionGeneration = 0;
 const catalogueStale = computed(() => Boolean(catalogueError.value));
 const filters = computed(() => route.value.kind === 'catalogue' ? route.value : blankCatalogue());
+const typeVersions = computed(() => {
+  const current = route.value;
+  return current.kind === 'type' ? [...new Set(items.value.filter(row => row.pin.key.name === current.key.name).map(row => row.pin.key.version))] : [];
+});
 const approvalReady = computed(() => {
   const current = snapshot.value;
   return route.value.kind === 'approval' && Boolean(session.value) && !catalogueStale.value && current?.auth === sessionGeneration &&
@@ -81,6 +85,10 @@ function updateFilters(next: CatalogueRoute) {
   window.history[method](null, '', formatRoute(next));
   route.value = next;
   if (queryChanged) invalidate(true);
+}
+function searchCatalogue(query: string) {
+  if (route.value.kind === 'catalogue') updateFilters({ ...route.value, query, page: 1 });
+  else historyRoute({ ...blankCatalogue(), tab: 'all', query, page: 1 }, true);
 }
 function setSelected(pins: Pin[]) { invalidate(); selected.value = pins; }
 function rejectSession(auth: number) {
@@ -315,7 +323,11 @@ onUnmounted(() => {
 
 <template>
   <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()">trus</a>
-    <nav aria-label="Main navigation"><button @click="catalogue('needs-you')">Needs you</button><button @click="catalogue('all')">Types</button><button v-if="currentView" @click="openType(currentView.key, 'evidence')">Evidence</button><button @click="historyRoute({ kind: 'signin' })">{{ session?.name ?? 'Sign in' }}</button><button v-if="session" @click="signOut">Sign out</button></nav>
+    <label class="app-nav__search"><span class="sr-only">Find a type or field</span><input aria-label="Find a type or field" type="search" placeholder="Find a type or field" :value="route.kind === 'catalogue' ? route.query : ''" @input="searchCatalogue(($event.target as HTMLInputElement).value)"></label>
+    <nav aria-label="Main navigation">
+      <div class="app-nav__links"><button @click="catalogue('needs-you')">Needs you</button><button @click="catalogue('all')">Types</button><button v-if="currentView" @click="openType(currentView.key, 'evidence')">Evidence</button></div>
+      <span v-if="session" class="app-nav__identity">Signed in as</span><button @click="historyRoute({ kind: 'signin' })">{{ session?.name ?? 'Sign in' }}</button><button v-if="session" @click="signOut">Sign out</button>
+    </nav>
   </header>
   <p v-if="routeError" role="alert">{{ routeError }}</p><p v-if="error" role="alert">{{ error }}</p><p v-if="viewError && route.kind === 'type'" role="alert">{{ viewError }}</p><p v-if="catalogueError" role="alert">{{ catalogueError }}</p><p v-if="actionOutcome" role="status">{{ actionOutcome }}</p>
   <p v-if="catalogueStale" role="status">Showing retained catalogue rows; data is stale and review is disabled.</p>
@@ -323,7 +335,7 @@ onUnmounted(() => {
   <Catalogue v-if="route.kind === 'catalogue'" :rows="items" :filters="filters" :selected="selected" :stale="catalogueStale" @filters="updateFilters" @selected="setSelected" @open="openType" @review="inspect($event)" />
   <main v-else-if="route.kind === 'type'" class="page-content">
     <h1 v-if="typeLoading && !detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
-    <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
+    <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
   </main>
   <Approval v-else-if="route.kind === 'approval'" :review="snapshot?.review ?? null" :rows="snapshot?.rows ?? []" :acknowledged="acknowledged" :ready="approvalReady" :busy="transitioning" @acknowledgement="acknowledged = $event" @confirm="confirmReview" @cancel="cancelReview" />
   <main v-else class="page-content"><SignIn @submit="signIn" /></main>
@@ -331,19 +343,12 @@ onUnmounted(() => {
 
 <style>
 * { box-sizing: border-box; }
-:root { --fg: #1a1a1a; --fg2: #666; --bd: rgba(0,0,0,.1); --card: #fff; --page: #f7f7f5; --tile: rgba(0,0,0,.05); --ok: #3b6d11; --okbg: #eaf3de; --warn: #854f0b; --warnbg: #faeeda; --bad: #a32d2d; --r: 8px; --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+:root { color-scheme: light dark; --fg: #16202e; --fg2: #5b6675; --bd: #dfe3e9; --card: #fff; --page: #f6f7f9; --tile: #e8eefd; --accent: #1f4fd8; --accent-bg: #e8eefd; --on-accent: #fff; --ok: #14713d; --okbg: #e2f4e9; --warn: #8a5300; --warnbg: #fdf0d9; --bad: #b3261e; --badbg: #fce8e6; --r: 8px; --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 body { margin: 0; background: var(--page); color: var(--fg); font: 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
-.app-nav { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem max(1rem, calc((100vw - 1120px)/2)); border-bottom: 1px solid var(--bd); background: var(--card); }
-.app-nav nav { display: flex; flex-wrap: wrap; gap: .5rem; }
-.brand { color: var(--fg); font-size: 1.4rem; font-weight: 700; text-decoration: none; }
-button, select, input { font: inherit; }
-button { cursor: pointer; border: 1px solid #9ca3af; border-radius: .3rem; padding: .35rem .7rem; background: var(--card); color: var(--fg); }
-button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-button:disabled { cursor: not-allowed; opacity: .55; }
 a { color: inherit; text-underline-offset: 2px; }
 pre { overflow: auto; padding: .75rem; background: var(--tile); color: var(--fg); }
 .error, .blocker, .status.bad { color: var(--bad); }
 .status { display: inline-block; padding: 0 .45rem; border-radius: 999px; color: var(--warn); background: var(--warnbg); font-weight: 600; text-transform: capitalize; }
 .status.good { color: var(--ok); background: var(--okbg); }
-@media (prefers-color-scheme: dark) { :root { --fg: #ededed; --fg2: #9a9a9a; --bd: rgba(255,255,255,.1); --card: #1f1f1f; --page: #141414; --tile: rgba(255,255,255,.07); --ok: #97c459; --okbg: rgba(99,153,34,.16); --warn: #ef9f27; --warnbg: rgba(186,117,23,.18); --bad: #f09595; } }
+@media (prefers-color-scheme: dark) { :root { --fg: #e8ecf2; --fg2: #9aa6b6; --bd: #2c3441; --card: #1a1f28; --page: #12151b; --tile: #1f2c4d; --accent: #8fb0ff; --accent-bg: #1f2c4d; --on-accent: #0d1530; --ok: #6fd39b; --okbg: #16341f; --warn: #f1bd68; --warnbg: #3a2b12; --bad: #ff9c94; --badbg: #43201d; } }
 </style>
