@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>phase-a wave 7 hexide-review report</title>
+  <style type="text/css">
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1f2937; background: #ffffff; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e5e7eb; } .section { background: #111827; border-color: #1f2937; } th, td { border-color: #1f2937 !important; } thead th, code { background: #1f2937; } a { color: #93c5fd; } }
+    header { border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
+    .subtitle, .fragment-source { color: #6b7280; }
+    .status { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 0.8em; border: 1px solid transparent; }
+    .status-info { color: #1e40af; background: #dbeafe; border-color: #3b82f6; }
+    .status-fail { color: #991b1b; background: #fee2e2; border-color: #ef4444; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; }
+    .section-summary { font-style: italic; }
+    .icon-button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; font-size: 0.9rem; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    .finding { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-top: 10px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; min-width: 180px; color: #6b7280; font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; color: inherit; }
+    td.over { color: #991b1b; font-weight: 700; }
+    .bar-dev { fill: #3b82f6; background: #3b82f6; } .bar-fix { fill: #f59e0b; background: #f59e0b; } .bar-review { fill: #8b5cf6; background: #8b5cf6; }
+    .bar-qa { fill: #10b981; background: #10b981; } .bar-triage { fill: #ef4444; background: #ef4444; } .bar-land { fill: #6b7280; background: #6b7280; } .bar-decision { fill: #ec4899; background: #ec4899; }
+    .legend span { color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>phase-a wave 7 hexide-review report</h1>
+  </header>
+  <table>
+    <thead><tr><th scope="col">Panel</th><th scope="col">Findings / rulings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decision</th><th scope="col">Open</th><th scope="col">Fix beads</th><th scope="col">Net line delta</th><th scope="col">Crates over limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#panel-001">wave-7 hexide-bd-architect arch-trus</a></th><td>2</td><td>0</td><td>0</td><td>0</td><td>2</td><td>0</td><td></td><td>-5</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-002">wave-7 hexide-bd-reviewer (ui, manifests)</a></th><td>2</td><td>0</td><td>0</td><td>0</td><td>2</td><td>0</td><td></td><td>-5</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-003">wave-7 quality-mgr trus-qa</a></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>0</td><td></td></tr>
+    </tbody>
+  </table>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-001">
+  <div class="section-head">
+    <h2>hexide-bd-architect arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-architect arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;ui/src/App.vue&quot;,&quot;ui/src/contracts&quot;,&quot;ui/test&quot;,&quot;crates/service/Cargo.toml&quot;,&quot;crates/schema/Cargo.toml&quot;,&quot;Cargo.lock&quot;],&quot;frozen_head&quot;:&quot;9b7b2778b0b5d2826afa803636425d07317c5a51&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;trus-api-types&quot;,&quot;lines&quot;:176,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;trus-cli&quot;,&quot;lines&quot;:703,&quot;limit&quot;:750},{&quot;crate&quot;:&quot;trus-daemon&quot;,&quot;lines&quot;:1482,&quot;limit&quot;:1570},{&quot;crate&quot;:&quot;trus-schema&quot;,&quot;lines&quot;:721,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;trus-service&quot;,&quot;lines&quot;:286,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;trus-store-sqlite&quot;,&quot;lines&quot;:949,&quot;limit&quot;:949}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-a.263&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/App.vue:77&quot;,&quot;summary&quot;:&quot;historyRoute clears routeError twice (lines 69 and 77); the deletion named by trs-phase-a.234 was not made.&quot;,&quot;net_line_delta&quot;:-1,&quot;outcome&quot;:&quot;decision&quot;},{&quot;id&quot;:&quot;trs-phase-a.264&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/Approval.vue:22-36&quot;,&quot;summary&quot;:&quot;A change only in samples, references, kind or required cases reads &#x27;No projected fields changed.&#x27; on the approval card, the same as an identical definition.&quot;,&quot;net_line_delta&quot;:-4,&quot;outcome&quot;:&quot;decision&quot;}],&quot;net_line_delta&quot;:-5,&quot;triage&quot;:[{&quot;finding&quot;:&quot;trs-phase-a.263&quot;,&quot;call&quot;:&quot;decision&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;App.vue:69 and :77 clear the same route error twice. Both produce the same settled route and the duplicate has no observed behavior defect. Carry one-line cleanup.&quot;},{&quot;finding&quot;:&quot;trs-phase-a.264&quot;,&quot;call&quot;:&quot;decision&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;Approval.vue:22-36 omits kind, samples, references and required_cases from the outside-field comparison. The displayed claim is scoped to projected fields. The Type page exposes the stored metadata, Approval exposes current cases, and the server still enforces exact pins and evidence. Carry a metadata comparison backed by canonical definition facts.&quot;}],&quot;overages&quot;:[],&quot;limit_changes&quot;:[],&quot;summary&quot;:&quot;Wave 7 conservative design review and QA complete at 9b7b277. Zero blockers and zero important findings. Two minor design findings carried, no fixes accepted and no successor wave recommended.\nWave 7 QA independently verified .233/.234/.237, .235/.238 and .243/.245. Browser smoke 1/1, Phase A 7/7 and UI 126/126 passed. Hosted project CI was in progress at the single read. Land only after it passes and the Wave 7 report is merged.\nNet production +11 against +12 summed original ceilings. App +3 and Approval +8 physical production lines, excluding tests. Rust counted production and crate ceilings unchanged. Removed two dev-dependency declarations and one lock edge, with zero measured production savings. No separate developer design question bead was identified.\nThe unused Service dev dependency and duplicate Schema serde declaration were the only accepted post-MVP simplify items (23 proposals, two fixes in one bead, 12 carry decisions and nine declines). No test or runtime code removed for that pass. Manifest diff check found a trailing blank line in crates/service/Cargo.toml:34, a cosmetic observation.\nPhase: 206 findings with calls, 135 fix calls across 39 distinct repair beads. Findings per repair: trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback=3, trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit=2, trs-phase-a.final_audit-wave_7.wave-fix_manifest_dependencies=2, trs-phase-a.final_correction-wave_4.wave-fix_daemon_log=1, trs-phase-a.final_correction-wave_4.wave-fix_diff=3, trs-phase-a.final_correction-wave_4.wave-fix_web_state=6, trs-phase-a.final_fix-wave_2.wave-fix_cli_cleanup=4, trs-phase-a.final_fix-wave_2.wave-fix_cli_proof=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_auth=3, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cleanup=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cron=4, trs-phase-a.final_fix-wave_2.wave-fix_fixtures_docs=2, trs-phase-a.final_fix-wave_2.wave-fix_repo_gates=4, trs-phase-a.final_fix-wave_2.wave-fix_schema_cleanup=3, trs-phase-a.final_fix-wave_2.wave-fix_schema_input=1, trs-phase-a.final_fix-wave_2.wave-fix_service_cleanup=2, trs-phase-a.final_fix-wave_2.wave-fix_service_input=1, trs-phase-a.final_fix-wave_2.wave-fix_store_faults=7, trs-phase-a.final_fix-wave_2.wave-fix_store_integrity=5, trs-phase-a.final_fix-wave_2.wave-fix_web_actions=10, trs-phase-a.final_fix-wave_2.wave-fix_web_catalogue=6, trs-phase-a.final_fix-wave_2.wave-fix_web_cleanup=6, trs-phase-a.final_fix-wave_2.wave-fix_web_detail=6, trs-phase-a.final_fix-wave_2.wave-fix_web_proof=4, trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate=1, trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic=1, trs-phase-a.final_repair-wave_3.wave-fix_web_diff=1, trs-phase-a.final_repair-wave_3.wave-fix_web_fault=3, trs-phase-a.final_repair-wave_3.wave-fix_web_review=5, trs-phase-a.final_verify-wave_6.wave-fix_app_recovery=6, trs-phase-a.final_verify-wave_6.wave-fix_approval_source=1, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation=2, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search=1, trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance=1, trs-phase-a.final_verify-wave_6.wave-fix_page_navigation=4, trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth=5, trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership=5, trs-phase-a.page_build-wave_5.wave-fix_definition_diff=3, trs-phase-a.page_build-wave_5.wave-fix_store_writer_log=1.\nfinding | call | fix bead | reason | decider\ntrs-phase-a.263 | decision | - | App.vue:69 and :77 clear the same route error twice. Both produce the same settled route and the duplicate has no observed behavior defect. Carry one-line cleanup. | trs-phase-a.final_audit-wave_7.wave_end-hexide_wave_triage\ntrs-phase-a.264 | decision | - | Approval.vue:22-36 omits kind, samples, references and required_cases from the outside-field comparison. The displayed claim is scoped to projected fields. The Type page exposes the stored metadata, Approval exposes current cases, and the server still enforces exact pins and evidence. Carry a metadata comparison backed by canonical definition facts. | trs-phase-a.final_audit-wave_7.wave_end-hexide_wave_triage\nPhase-wide removal accounting. Estimates can include test/manifest lines; landed column is measured production only.\ncrate | estimated | landed | kept | obsolete | pending\ntrus-cli | 276 | 0 | 226 | 9 | 41\ntrus-daemon | 540 | 0 | 431 | 13 | 96\ntrus-model | 6 | 0 | 0 | 6 | 0\ntrus-scaffold | 25 | 0 | 0 | 25 | 0\ntrus-schema | 240 | 0 | 211 | 0 | 28\ntrus-service | 36 | 0 | 4 | 18 | 13\ntrus-store-sqlite | 111 | 0 | 77 | 6 | 28\nui | 15 | 0 | 0 | 0 | 15\nweb | 141 | 0 | 77 | 1 | 63\nDiscrepancies: no Wave 7 one-finding repair. Phase-wide count: 10.\nHistorical closed findings missing triage_reason: trs-phase-a.19, trs-phase-a.20, trs-phase-a.21, trs-phase-a.22, trs-phase-a.23, trs-phase-a.24, trs-phase-a.25, trs-phase-a.26, trs-phase-a.27, trs-phase-a.28, trs-phase-a.29, trs-phase-a.30, trs-phase-a.31, trs-phase-a.32, trs-phase-a.33, trs-phase-a.34, trs-phase-a.35, trs-phase-a.36, trs-phase-a.37, trs-phase-a.38, trs-phase-a.39, trs-phase-a.40, trs-phase-a.41.&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>9b7b2778b0b5d2826afa803636425d07317c5a51</code> · scope ui/src/App.vue, ui/src/contracts, ui/test, crates/service/Cargo.toml, crates/schema/Cargo.toml, Cargo.lock · net line delta -5</p>
+  <p class="section-summary">Wave 7 conservative design review and QA complete at 9b7b277. Zero blockers and zero important findings. Two minor design findings carried, no fixes accepted and no successor wave recommended.
+Wave 7 QA independently verified .233/.234/.237, .235/.238 and .243/.245. Browser smoke 1/1, Phase A 7/7 and UI 126/126 passed. Hosted project CI was in progress at the single read. Land only after it passes and the Wave 7 report is merged.
+Net production +11 against +12 summed original ceilings. App +3 and Approval +8 physical production lines, excluding tests. Rust counted production and crate ceilings unchanged. Removed two dev-dependency declarations and one lock edge, with zero measured production savings. No separate developer design question bead was identified.
+The unused Service dev dependency and duplicate Schema serde declaration were the only accepted post-MVP simplify items (23 proposals, two fixes in one bead, 12 carry decisions and nine declines). No test or runtime code removed for that pass. Manifest diff check found a trailing blank line in crates/service/Cargo.toml:34, a cosmetic observation.
+Phase: 206 findings with calls, 135 fix calls across 39 distinct repair beads. Findings per repair: trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback=3, trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit=2, trs-phase-a.final_audit-wave_7.wave-fix_manifest_dependencies=2, trs-phase-a.final_correction-wave_4.wave-fix_daemon_log=1, trs-phase-a.final_correction-wave_4.wave-fix_diff=3, trs-phase-a.final_correction-wave_4.wave-fix_web_state=6, trs-phase-a.final_fix-wave_2.wave-fix_cli_cleanup=4, trs-phase-a.final_fix-wave_2.wave-fix_cli_proof=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_auth=3, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cleanup=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cron=4, trs-phase-a.final_fix-wave_2.wave-fix_fixtures_docs=2, trs-phase-a.final_fix-wave_2.wave-fix_repo_gates=4, trs-phase-a.final_fix-wave_2.wave-fix_schema_cleanup=3, trs-phase-a.final_fix-wave_2.wave-fix_schema_input=1, trs-phase-a.final_fix-wave_2.wave-fix_service_cleanup=2, trs-phase-a.final_fix-wave_2.wave-fix_service_input=1, trs-phase-a.final_fix-wave_2.wave-fix_store_faults=7, trs-phase-a.final_fix-wave_2.wave-fix_store_integrity=5, trs-phase-a.final_fix-wave_2.wave-fix_web_actions=10, trs-phase-a.final_fix-wave_2.wave-fix_web_catalogue=6, trs-phase-a.final_fix-wave_2.wave-fix_web_cleanup=6, trs-phase-a.final_fix-wave_2.wave-fix_web_detail=6, trs-phase-a.final_fix-wave_2.wave-fix_web_proof=4, trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate=1, trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic=1, trs-phase-a.final_repair-wave_3.wave-fix_web_diff=1, trs-phase-a.final_repair-wave_3.wave-fix_web_fault=3, trs-phase-a.final_repair-wave_3.wave-fix_web_review=5, trs-phase-a.final_verify-wave_6.wave-fix_app_recovery=6, trs-phase-a.final_verify-wave_6.wave-fix_approval_source=1, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation=2, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search=1, trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance=1, trs-phase-a.final_verify-wave_6.wave-fix_page_navigation=4, trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth=5, trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership=5, trs-phase-a.page_build-wave_5.wave-fix_definition_diff=3, trs-phase-a.page_build-wave_5.wave-fix_store_writer_log=1.
+finding | call | fix bead | reason | decider
+trs-phase-a.263 | decision | - | App.vue:69 and :77 clear the same route error twice. Both produce the same settled route and the duplicate has no observed behavior defect. Carry one-line cleanup. | trs-phase-a.final_audit-wave_7.wave_end-hexide_wave_triage
+trs-phase-a.264 | decision | - | Approval.vue:22-36 omits kind, samples, references and required_cases from the outside-field comparison. The displayed claim is scoped to projected fields. The Type page exposes the stored metadata, Approval exposes current cases, and the server still enforces exact pins and evidence. Carry a metadata comparison backed by canonical definition facts. | trs-phase-a.final_audit-wave_7.wave_end-hexide_wave_triage
+Phase-wide removal accounting. Estimates can include test/manifest lines; landed column is measured production only.
+crate | estimated | landed | kept | obsolete | pending
+trus-cli | 276 | 0 | 226 | 9 | 41
+trus-daemon | 540 | 0 | 431 | 13 | 96
+trus-model | 6 | 0 | 0 | 6 | 0
+trus-scaffold | 25 | 0 | 0 | 25 | 0
+trus-schema | 240 | 0 | 211 | 0 | 28
+trus-service | 36 | 0 | 4 | 18 | 13
+trus-store-sqlite | 111 | 0 | 77 | 6 | 28
+ui | 15 | 0 | 0 | 0 | 15
+web | 141 | 0 | 77 | 1 | 63
+Discrepancies: no Wave 7 one-finding repair. Phase-wide count: 10.
+Historical closed findings missing triage_reason: trs-phase-a.19, trs-phase-a.20, trs-phase-a.21, trs-phase-a.22, trs-phase-a.23, trs-phase-a.24, trs-phase-a.25, trs-phase-a.26, trs-phase-a.27, trs-phase-a.28, trs-phase-a.29, trs-phase-a.30, trs-phase-a.31, trs-phase-a.32, trs-phase-a.33, trs-phase-a.34, trs-phase-a.35, trs-phase-a.36, trs-phase-a.37, trs-phase-a.38, trs-phase-a.39, trs-phase-a.40, trs-phase-a.41.</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trus-api-types</th><td>176</td><td>185</td></tr>
+      <tr><th scope="row">trus-cli</th><td>703</td><td>750</td></tr>
+      <tr><th scope="row">trus-daemon</th><td>1482</td><td>1570</td></tr>
+      <tr><th scope="row">trus-schema</th><td>721</td><td>748</td></tr>
+      <tr><th scope="row">trus-service</th><td>286</td><td>320</td></tr>
+      <tr><th scope="row">trus-store-sqlite</th><td>949</td><td>949</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-a.263</th><td>minor</td><td><code>ui/src/App.vue:77</code></td><td>historyRoute clears routeError twice (lines 69 and 77); the deletion named by trs-phase-a.234 was not made.</td><td>-1</td><td>decision</td></tr>
+      <tr><th scope="row">trs-phase-a.264</th><td>minor</td><td><code>ui/src/contracts/Approval.vue:22-36</code></td><td>A change only in samples, references, kind or required cases reads &#x27;No projected fields changed.&#x27; on the approval card, the same as an identical definition.</td><td>-4</td><td>decision</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-a.263</th><td>decision</td><td></td><td>App.vue:69 and :77 clear the same route error twice. Both produce the same settled route and the duplicate has no observed behavior defect. Carry one-line cleanup.</td></tr>
+      <tr><th scope="row">trs-phase-a.264</th><td>decision</td><td></td><td>Approval.vue:22-36 omits kind, samples, references and required_cases from the outside-field comparison. The displayed claim is scoped to projected fields. The Type page exposes the stored metadata, Approval exposes current cases, and the server still enforces exact pins and evidence. Carry a metadata comparison backed by canonical definition facts.</td></tr>
+    </tbody>
+  </table>
+</section>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-002">
+  <div class="section-head">
+    <h2>hexide-bd-reviewer (ui, manifests) <span class="status status-info">conservative</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-reviewer (ui, manifests)&quot;,&quot;mode&quot;:&quot;conservative&quot;,&quot;scope&quot;:[&quot;ui/src/App.vue&quot;,&quot;ui/src/contracts&quot;,&quot;ui/test&quot;,&quot;crates/service/Cargo.toml&quot;,&quot;crates/schema/Cargo.toml&quot;,&quot;Cargo.lock&quot;],&quot;frozen_head&quot;:&quot;9b7b2778b0b5d2826afa803636425d07317c5a51&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;trus-schema&quot;,&quot;lines&quot;:721,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;trus-service&quot;,&quot;lines&quot;:286,&quot;limit&quot;:320}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-a.263&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/App.vue:77&quot;,&quot;summary&quot;:&quot;historyRoute clears routeError twice (lines 69 and 77); the deletion named by trs-phase-a.234 was not made.&quot;,&quot;net_line_delta&quot;:-1,&quot;outcome&quot;:&quot;decision&quot;},{&quot;id&quot;:&quot;trs-phase-a.264&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/Approval.vue:22-36&quot;,&quot;summary&quot;:&quot;A change only in samples, references, kind or required cases reads &#x27;No projected fields changed.&#x27; on the approval card, the same as an identical definition.&quot;,&quot;net_line_delta&quot;:-4,&quot;outcome&quot;:&quot;decision&quot;}],&quot;net_line_delta&quot;:-5}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>9b7b2778b0b5d2826afa803636425d07317c5a51</code> · scope ui/src/App.vue, ui/src/contracts, ui/test, crates/service/Cargo.toml, crates/schema/Cargo.toml, Cargo.lock · net line delta -5</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trus-schema</th><td>721</td><td>748</td></tr>
+      <tr><th scope="row">trus-service</th><td>286</td><td>320</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-a.263</th><td>minor</td><td><code>ui/src/App.vue:77</code></td><td>historyRoute clears routeError twice (lines 69 and 77); the deletion named by trs-phase-a.234 was not made.</td><td>-1</td><td>decision</td></tr>
+      <tr><th scope="row">trs-phase-a.264</th><td>minor</td><td><code>ui/src/contracts/Approval.vue:22-36</code></td><td>A change only in samples, references, kind or required cases reads &#x27;No projected fields changed.&#x27; on the approval card, the same as an identical definition.</td><td>-4</td><td>decision</td></tr>
+    </tbody>
+  </table>
+</section>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-003">
+  <div class="section-head">
+    <h2>quality-mgr trus-qa <span class="status status-info">quality</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;quality-mgr trus-qa&quot;,&quot;mode&quot;:&quot;quality&quot;,&quot;scope&quot;:[&quot;wave 7 diff 4965fcd445a38023c49ea187be13efe6fe25dc26..9b7b2778b0b5d2826afa803636425d07317c5a51&quot;,&quot;ui/&quot;,&quot;crates/schema/&quot;,&quot;crates/service/&quot;],&quot;frozen_head&quot;:&quot;9b7b2778b0b5d2826afa803636425d07317c5a51&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;trus-api-types&quot;,&quot;lines&quot;:176,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;trus-cli&quot;,&quot;lines&quot;:703,&quot;limit&quot;:750},{&quot;crate&quot;:&quot;trus-daemon&quot;,&quot;lines&quot;:1482,&quot;limit&quot;:1570},{&quot;crate&quot;:&quot;trus-schema&quot;,&quot;lines&quot;:721,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;trus-service&quot;,&quot;lines&quot;:286,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;trus-store-sqlite&quot;,&quot;lines&quot;:949,&quot;limit&quot;:949}],&quot;findings&quot;:[],&quot;net_line_delta&quot;:0}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>9b7b2778b0b5d2826afa803636425d07317c5a51</code> · scope wave 7 diff 4965fcd445a38023c49ea187be13efe6fe25dc26..9b7b2778b0b5d2826afa803636425d07317c5a51, ui/, crates/schema/, crates/service/ · net line delta 0</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trus-api-types</th><td>176</td><td>185</td></tr>
+      <tr><th scope="row">trus-cli</th><td>703</td><td>750</td></tr>
+      <tr><th scope="row">trus-daemon</th><td>1482</td><td>1570</td></tr>
+      <tr><th scope="row">trus-schema</th><td>721</td><td>748</td></tr>
+      <tr><th scope="row">trus-service</th><td>286</td><td>320</td></tr>
+      <tr><th scope="row">trus-store-sqlite</th><td>949</td><td>949</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6">No findings.</td></tr>
+    </tbody>
+  </table>
+</section>
+  <script>
+    document.addEventListener("click", async function (event) {
+      var button = event.target.closest("[data-copy-text]");
+      if (!button) return;
+      try { await navigator.clipboard.writeText(button.getAttribute("data-copy-text") || ""); button.setAttribute("title", "Copied"); }
+      catch (err) { button.setAttribute("title", "Copy failed"); }
+    });
+  </script>
+</body>
+</html>

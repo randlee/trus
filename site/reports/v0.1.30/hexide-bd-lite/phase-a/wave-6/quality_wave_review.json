@@ -46,7 +46,7 @@
       "location": "ui/src/contracts/Approval.vue:21",
       "summary": "A layout or enum-text change is invisible on the approval card, which says no projected fields changed",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 44c8cedba4c8000d1e4213db70efd77a092cee7c"
     },
     {
       "id": "trs-phase-a.239",
