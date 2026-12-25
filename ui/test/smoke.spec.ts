@@ -98,7 +98,7 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await catalogue.getByRole('link', { name: 'Draft 1', exact: true }).click();
   await expect(page).toHaveURL(`${daemon.url}/#/types/draft`);
   const draft = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Rust::Draft', exact: true }) });
-  await expect(draft.getByRole('cell', { name: 'draft', exact: true })).toBeVisible();
+  await expect(draft.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
   await expect(currentLink).toHaveCount(0);
   await expect(page.getByRole('row')).toHaveCount(2);
 
@@ -118,7 +118,7 @@ test('real daemon renders release comparisons, references, evidence, and group c
 
   const query = page.getByRole('searchbox', { name: 'Find a type or field' });
   await query.fill(current.field);
-  await expect(currentRow.getByRole('link', { name: current.field, exact: true })).toBeVisible();
+  await expect(currentRow.getByRole('link', { name: `Definition changed since ${previous.pin.key.version}`, exact: true })).toBeVisible();
   await expect(page.getByRole('row')).toHaveCount(4); // All three 0.1 fixtures have this exact field.
   await expect(longerRow).toHaveCount(0);
   await expect(currentRow.getByRole('link', { name: 'Rust::Type', exact: true }))
@@ -126,20 +126,22 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await currentRow.getByRole('link', { name: 'Rust::Type', exact: true }).click();
   await expect(page).toHaveURL(typeUrl(current.pin.key, 'overview'));
   await expect(page.getByRole('heading', { name: 'Rust::Type · 0.1', exact: true })).toBeVisible();
+  await page.getByText('Technical IDs', { exact: true }).click();
   await expect(page.getByText(current.pin.digest, { exact: true })).toBeVisible();
   await page.locator('#references').getByRole('button', { name: 'Rust::Base · 0.1', exact: true }).click();
   await expect(page).toHaveURL(typeUrl(reference.pin.key, 'overview'));
   await expect(page.getByRole('heading', { name: 'Rust::Base · 0.1', exact: true })).toBeVisible();
+  await page.getByText('Technical IDs', { exact: true }).click();
   await expect(page.getByText(reference.pin.digest, { exact: true })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(typeUrl(current.pin.key, 'overview'));
   const typeTabs = page.getByRole('navigation', { name: 'Type details' });
   await typeTabs.getByRole('button', { name: 'Changes', exact: true }).click();
   await expect(page).toHaveURL(typeUrl(current.pin.key, 'changes'));
-  await expect(page.getByRole('heading', { name: 'Changes', exact: true })).toBeVisible();
-  const fields = page.getByRole('list', { name: 'Field changes' });
-  const removed = fields.getByRole('listitem').filter({ hasText: `removed · ${previous.field}` });
-  const added = fields.getByRole('listitem').filter({ hasText: `added · ${current.field}` });
+  await expect(page.getByRole('heading', { name: `Changes since ${previous.pin.key.version}`, exact: true })).toBeVisible();
+  const fields = page.getByRole('table', { name: 'Field changes' });
+  const removed = fields.getByRole('row').filter({ hasText: `removed · ${previous.field}` });
+  const added = fields.getByRole('row').filter({ hasText: `added · ${current.field}` });
   await expect(removed.getByText('Before · string · optional', { exact: true })).toBeVisible();
   await expect(added.getByText('After · string · optional', { exact: true })).toBeVisible();
 
@@ -171,13 +173,14 @@ test('real daemon renders release comparisons, references, evidence, and group c
   const included = approval.getByRole('article');
   const acknowledge = page.getByRole('checkbox', { name: 'I have reviewed the changes above' });
   const confirmLock = page.getByRole('button', { name: 'Confirm lock', exact: true });
-  await expect(page.getByRole('heading', { name: 'Review lock', exact: true }).or(page.getByRole('alert')).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lock 1 type?', exact: true }).or(page.getByRole('alert')).first()).toBeVisible();
   expect(await page.getByRole('alert').allTextContents()).toEqual([]);
   await expect(page).toHaveURL(`${daemon.url}/#/approve/lock`);
-  await expect(page.getByRole('heading', { name: 'Review lock', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lock 1 type?', exact: true })).toBeVisible();
   await expect(included).toHaveCount(1);
   await expect(included.getByRole('heading', { name: 'Rust::Type · 0.1', exact: true })).toBeVisible();
   await expect(included.getByText(current.pin.digest, { exact: true })).toBeVisible();
+  await included.getByText('Evidence and sign-offs', { exact: true }).click();
   const proposed = await show(current.pin.key);
   const first = proposed.sign_offs.find(sign => sign.stage === 'first');
   if (!first) throw new Error('expected first sign-off');
@@ -203,8 +206,12 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await page.reload();
   await expect(page).toHaveURL(evidenceAddress);
   await expect(page.getByRole('heading', { name: 'Rust::Type · 0.1', exact: true })).toBeVisible();
+  await page.getByText('Technical IDs', { exact: true }).click();
   await expect(page.getByText(current.pin.digest, { exact: true })).toBeVisible();
   await expect(report.getByRole('heading', { name: 'consumer / rust / wire / read', exact: true })).toBeVisible();
+  const evidenceRow = evidence.getByRole('row').filter({ has: page.getByRole('heading', { name: 'consumer / rust / wire / read', exact: true }) });
+  await expect(evidenceRow.getByRole('cell', { name: 'cargo test', exact: true })).toBeVisible();
+  await report.getByText('Commit and artifacts', { exact: true }).click();
   await expect(report.getByRole('link', { name: 'https://example.invalid/org/consumer.git' }))
     .toHaveAttribute('href', 'https://example.invalid/org/consumer.git');
   await expect(report.getByText('1'.repeat(40), { exact: true })).toBeVisible();
@@ -226,18 +233,50 @@ test('real daemon renders release comparisons, references, evidence, and group c
   const history = page.locator(`[id="history-${current.pin.digest}"]`);
   await expect(history.getByText(/propose · ada@trus ·/)).toBeVisible();
   await expect(history.getByText(/lock · fixture-approver ·/)).toBeVisible();
-  await reviewGroup('Release', 'release', current.pin);
-  await expect(page.getByRole('heading', { name: 'Review release', exact: true }).or(page.getByRole('alert')).first()).toBeVisible();
+  await reviewGroup('Review release', 'release', current.pin);
+  await expect(page.getByRole('heading', { name: 'Release 1 type?', exact: true }).or(page.getByRole('alert')).first()).toBeVisible();
   expect(await page.getByRole('alert').allTextContents()).toEqual([]);
   await expect(page).toHaveURL(`${daemon.url}/#/approve/release`);
-  await expect(page.getByRole('heading', { name: 'Review release', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Release 1 type?', exact: true })).toBeVisible();
   await expect(included).toHaveCount(1);
   await expect(included.getByRole('heading', { name: 'Rust::Type · 0.1', exact: true })).toBeVisible();
   await expect(included.getByText(current.pin.digest, { exact: true })).toBeVisible();
+  await included.getByText('Evidence and sign-offs', { exact: true }).click();
   await expect(included.getByText(`${qa.reviewer} · ${qa.outcome} · ${utc(qa.at)}`, { exact: true })).toBeVisible();
   await expect(included.getByRole('listitem').filter({ hasText: 'types.json' })).toHaveText(`types.json · ${'2'.repeat(64)}`);
   const confirmRelease = page.getByRole('button', { name: 'Confirm release', exact: true });
   await expect(confirmRelease).toBeDisabled();
+  const finalArtifact = included.getByRole('listitem').filter({ hasText: 'types.json' });
+  const footer = page.getByRole('contentinfo');
+  const themes = new Map<string, string>();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.getByRole('heading', { name: 'Release 1 type?', exact: true })).toBeVisible();
+      await finalArtifact.evaluate(element => element.scrollIntoView({ block: 'center' }));
+      const artifactBox = await finalArtifact.boundingBox();
+      const footerBox = await footer.boundingBox();
+      const acknowledgeBox = await acknowledge.boundingBox();
+      const cancelBox = await footer.getByRole('button', { name: 'Cancel', exact: true }).boundingBox();
+      const confirmBox = await confirmRelease.boundingBox();
+      if (!artifactBox || !footerBox || !acknowledgeBox || !cancelBox || !confirmBox) {
+        throw new Error(`Missing approval layout boxes at ${width} in ${colorScheme}`);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(artifactBox.y).toBeGreaterThanOrEqual(0);
+      expect(artifactBox.y + artifactBox.height).toBeLessThanOrEqual(footerBox.y);
+      expect(cancelBox.x + cancelBox.width).toBeLessThanOrEqual(confirmBox.x);
+      expect(confirmBox.x + confirmBox.width).toBeLessThanOrEqual(width);
+      expect(confirmBox.y + confirmBox.height).toBeLessThanOrEqual(900);
+      if (width === 1440) expect(acknowledgeBox.x).toBeLessThan(cancelBox.x);
+      else expect(acknowledgeBox.y + acknowledgeBox.height).toBeLessThanOrEqual(cancelBox.y);
+      themes.set(colorScheme, await footer.evaluate(element => getComputedStyle(element).backgroundColor));
+    }
+  }
+  expect(themes.get('light')).not.toBe(themes.get('dark'));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await acknowledge.check();
   await confirmRelease.click();
   await expect(page.getByText('release succeeded.', { exact: true })).toBeVisible();
@@ -248,7 +287,7 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await catalogue.getByRole('link', { name: /^Released / }).click();
   await expect(page).toHaveURL(`${daemon.url}/#/types/released`);
   await expect(page.getByRole('heading', { name: 'Types', exact: true })).toBeVisible();
-  await expect(currentRow.getByRole('cell', { name: 'released', exact: true })).toBeVisible();
+  await expect(currentRow.getByRole('cell', { name: 'Released', exact: true })).toBeVisible();
   await expect(longerRow).toHaveCount(0);
 
   expect((await request.get(`${daemon.url}/ready`)).ok()).toBe(true);

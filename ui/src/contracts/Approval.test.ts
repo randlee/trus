@@ -23,10 +23,12 @@ const stored = (name: string, version = '2', maximum = 9): StoredType => ({
     repo_url: 'https://example.test/team/consumer', commit, artifacts: [artifact] }],
   history: [], used_by: [],
 });
-const current = stored('First'), second = stored('Second');
+const current = stored('First');
+const base = stored('Second', '2', 12);
+const second = { ...base, definition: { ...base.definition, required_cases: [caseKey, { ...caseKey, case_id: 'missing' }] } };
 const rows: ApprovalRow[] = [
   { current, prior: stored('First', '1', 3), priorUnavailable: false },
-  { current: second, prior: null, priorUnavailable: false },
+  { current: second, prior: stored('Second', '1', 5), priorUnavailable: false },
 ];
 const review: GroupReview = { group: {
   action: 'release', selection: [current, second].map(({ pin, review_token }) => ({ pin, review_token })),
@@ -40,12 +42,22 @@ describe('group approval', () => {
     const view = page({ rows: [...rows].reverse() });
     const included = view.findAll('article');
     expect(included.map(row => row.get('h2').text())).toEqual(['First · 2', 'Second · 2']);
-    for (const fact of ['First-pin-2', 'changed · count', '"maximum":3', '"maximum":9', 'team/consumer / rust / wire / exact',
+    expect(view.get('h1').text()).toBe('Release 2 types?');
+    expect(included[0]!.get('[aria-label="Field changes"] tbody').findAll('th, td').map(cell => cell.text())).toEqual([
+      'count', 'changed', 'integer · optional · {"maximum":3}', 'integer · optional · {"maximum":9}',
+    ]);
+    for (const fact of ['First-pin-2', 'Compared with 1', '1/1 cases passed', '1/1 QA sign-offs passed', 'team/consumer / rust / wire / exact',
       commit, 'cargo test exact', artifact.path, artifact.digest, 'qa@team', 'checked exact artifact', 'First-evidence']) {
       expect(included[0]!.text()).toContain(fact);
     }
     expect(included[0]!.get('a').attributes('href')).toBe('https://example.test/team/consumer');
-    expect(included[1]!.text()).toContain('First version.');
+    expect(included[0]!.get('details summary').text()).toBe('Evidence and sign-offs');
+    expect(included[0]!.text().split('First-evidence')).toHaveLength(2);
+    expect(included[1]!.get('[aria-label="Field changes"] tbody').findAll('td').map(cell => cell.text())).toEqual([
+      'changed', 'integer · optional · {"maximum":5}', 'integer · optional · {"maximum":12}',
+    ]);
+    expect(included[1]!.text()).toContain('1/2 cases passed');
+    expect(included[1]!.text()).toContain('Missing case report.');
     expect(view.get('[aria-label="Excluded types"]').text()).toContain('Excluded · 2 · EVIDENCE_REQUIRED · Missing required QA evidence');
     expect(view.text()).toContain('none are released');
   });
@@ -86,7 +98,9 @@ describe('group approval', () => {
   });
 
   it.each(['lock', 'unlock'] as const)('shows the relevant sign-offs and consequence for %s', action => {
-    const view = page({ review: { ...review, group: { ...review.group, action } } });
+    const view = page({ review: { ...review, group: { ...review.group, action } },
+      rows: [rows[0]!, { current: second, prior: null, priorUnavailable: false }] });
+    expect(view.get('[aria-label="First version fields"]').text()).toContain('count');
     expect(view.text()).toContain(action === 'lock' ? 'author@team' : 'qa@team');
     expect(view.text()).toContain(action === 'lock' ? 'hold their definitions fixed' : 'clear their reports and QA sign-offs');
   });

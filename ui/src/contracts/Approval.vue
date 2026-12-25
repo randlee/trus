@@ -30,6 +30,11 @@ const selections = computed(() => {
       cases: row ? evidenceCases(row.current) : [] };
   }) ?? [];
 });
+const heading = computed(() => {
+  const action = props.review?.group.action;
+  const count = selections.value.length;
+  return action ? `${action[0]!.toUpperCase()}${action.slice(1)} ${count} ${count === 1 ? 'type' : 'types'}?` : 'Group approval';
+});
 const canAcknowledge = computed(() => props.ready && !props.busy && selections.value.length > 0 &&
   selections.value.every(({ row }) => row !== undefined && !row.priorUnavailable));
 const canConfirm = computed(() => canAcknowledge.value && props.acknowledged);
@@ -38,64 +43,89 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
 </script>
 
 <template>
-  <PageHeader :title="review ? `Review ${review.group.action}` : 'Group approval'">
+  <PageHeader :title="heading" class="approval-shell" actionbar>
     <section class="page-approval" aria-label="Group confirmation">
       <p v-if="!review" role="status">No reviewed group available.</p>
       <template v-else>
         <p>{{ effects[review.group.action] }}</p>
         <p v-if="!selections.length">No types are included in this group.</p>
-        <article v-for="entry in selections" :key="rowKey(entry.selected)">
-          <h2>{{ entry.selected.pin.key.name }} · {{ entry.selected.pin.key.version }}</h2>
+        <article v-for="entry in selections" :key="rowKey(entry.selected)" class="approval-card">
+          <header class="approval-card__top">
+            <h2>{{ entry.selected.pin.key.name }} · {{ entry.selected.pin.key.version }}</h2>
+            <span v-if="entry.before">Compared with {{ entry.row?.prior?.pin.key.version }}</span>
+            <span v-if="entry.row" class="page-state">{{ entry.cases.filter(group => group.report?.outcome === 'pass').length }}/{{ entry.cases.length }} cases passed</span>
+            <span v-if="entry.row" class="page-state">{{ entry.signs.filter(sign => sign.outcome === 'pass').length }}/{{ entry.signs.length }} {{ review.group.action === 'lock' ? 'first' : 'QA' }} sign-offs passed</span>
+          </header>
           <p>Pin digest <code>{{ entry.selected.pin.digest }}</code></p>
           <p v-if="!entry.row" role="status">Selected type details unavailable.</p>
           <template v-else>
-            <h3>Field changes</h3>
+            <h3>{{ entry.before || entry.row.priorUnavailable ? 'Field changes' : 'Fields' }}</h3>
             <p v-if="entry.row.priorUnavailable" role="status">Previous version unavailable.</p>
             <p v-else-if="entry.after?.status !== 'complete' || (entry.before && entry.before.status !== 'complete')" role="status">Field comparison incomplete.</p>
             <template v-else-if="!entry.before">
               <p>First version.</p>
-              <ul><li v-for="field in entry.after.rows" :key="field.pointer">{{ field.label }} · {{ facts(field) }}</li></ul>
+              <table aria-label="First version fields"><thead><tr><th>Field</th><th>Definition</th></tr></thead>
+                <tbody><tr v-for="field in entry.after.rows" :key="field.pointer"><th scope="row">{{ field.label }}</th><td>{{ facts(field) }}</td></tr></tbody>
+              </table>
             </template>
             <p v-else-if="!entry.changes.length">No projected fields changed.</p>
-            <ul v-else>
-              <li v-for="change in entry.changes" :key="change.after?.pointer ?? change.before?.pointer">
-                <strong>{{ change.kind }} · {{ change.after?.label ?? change.before?.label }}</strong>
-                <p v-if="change.before">Before · {{ facts(change.before) }}</p>
-                <p v-if="change.after">After · {{ facts(change.after) }}</p>
-              </li>
-            </ul>
-            <h3>{{ review.group.action === 'lock' ? 'First sign-offs' : 'QA sign-offs' }}</h3>
-            <p v-if="!entry.signs.length">No current sign-off recorded.</p>
-            <div v-for="sign in entry.signs" :key="sign.reviewer">
-              <p>{{ sign.reviewer }} · {{ sign.outcome }} · {{ readable(sign.at) }}</p>
-              <p>{{ sign.notes }}</p><p v-if="sign.evidence_digest">Evidence digest <code>{{ sign.evidence_digest }}</code></p>
-            </div>
-            <h3>Case evidence</h3>
-            <p>Evidence digest <code>{{ entry.row.current.evidence_digest }}</code></p>
-            <p v-if="!entry.cases.length">No case evidence recorded.</p>
-            <div v-for="group in entry.cases" :key="group.id">
-              <h4>{{ group.key.repo }} / {{ group.key.language }} / {{ group.key.suite }} / {{ group.key.case_id }}</h4>
-              <p v-if="!group.report" role="status">Missing case report.</p>
-              <template v-else>
-                <p>{{ group.report.outcome }} · <a :href="group.report.repo_url">{{ group.report.repo_url }}</a> · <code>{{ group.report.commit }}</code></p>
-                <p><code>{{ group.report.command }}</code></p>
-                <ul><li v-for="artifact in group.report.artifacts" :key="JSON.stringify([artifact.path, artifact.digest])">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
-              </template>
-            </div>
+            <table v-else aria-label="Field changes"><thead><tr><th>Field</th><th>Change</th><th>Before</th><th>After</th></tr></thead>
+              <tbody><tr v-for="change in entry.changes" :key="change.after?.pointer ?? change.before?.pointer">
+                <th scope="row">{{ change.after?.label ?? change.before?.label }}</th><td>{{ change.kind }}</td>
+                <td>{{ change.before ? facts(change.before) : '—' }}</td><td>{{ change.after ? facts(change.after) : '—' }}</td>
+              </tr></tbody>
+            </table>
+            <details>
+              <summary>Evidence and sign-offs</summary>
+              <p>Evidence digest <code>{{ entry.row.current.evidence_digest }}</code></p>
+              <h3>{{ review.group.action === 'lock' ? 'First sign-offs' : 'QA sign-offs' }}</h3>
+              <p v-if="!entry.signs.length">No current sign-off recorded.</p>
+              <div v-for="sign in entry.signs" :key="sign.reviewer">
+                <p>{{ sign.reviewer }} · {{ sign.outcome }} · {{ readable(sign.at) }}</p>
+                <p>{{ sign.notes }}</p>
+                <p v-if="sign.evidence_digest && sign.evidence_digest !== entry.row.current.evidence_digest">Signed evidence digest <code>{{ sign.evidence_digest }}</code></p>
+              </div>
+              <h3>Case evidence</h3>
+              <p v-if="!entry.cases.length">No case evidence recorded.</p>
+              <div v-for="group in entry.cases" :key="group.id">
+                <h4>{{ group.key.repo }} / {{ group.key.language }} / {{ group.key.suite }} / {{ group.key.case_id }}</h4>
+                <p v-if="!group.report" role="status">Missing case report.</p>
+                <template v-else>
+                  <p>{{ group.report.outcome }} · <a :href="group.report.repo_url">{{ group.report.repo_url }}</a> · <code>{{ group.report.commit }}</code></p>
+                  <p><code>{{ group.report.command }}</code></p>
+                  <ul><li v-for="artifact in group.report.artifacts" :key="JSON.stringify([artifact.path, artifact.digest])">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
+                </template>
+              </div>
+            </details>
           </template>
         </article>
-        <section v-if="review.omitted.length" aria-label="Excluded types">
+        <section v-if="review.omitted.length" class="approval-card" aria-label="Excluded types">
           <h2>Excluded types</h2>
           <ul><li v-for="omission in review.omitted" :key="JSON.stringify([omission.key, omission.code])">{{ omission.key.name }} · {{ omission.key.version }} · {{ omission.code }} · {{ omission.reason }}</li></ul>
         </section>
       </template>
     </section>
     <template #actions>
-      <label><input type="checkbox" :checked="acknowledged" :disabled="!canAcknowledge"
+      <label class="approval-ack"><input type="checkbox" :checked="acknowledged" :disabled="!canAcknowledge"
         @change="canAcknowledge && emit('acknowledgement', ($event.target as HTMLInputElement).checked)" /> I have reviewed the changes above</label>
       <p v-if="busy" role="status">Transition in progress.</p>
-      <button type="button" :disabled="busy" @click="emit('cancel')">Cancel</button>
-      <button type="button" :disabled="!canConfirm" @click="canConfirm && emit('confirm')">Confirm {{ review?.group.action }}</button>
+      <button type="button" class="approval-cancel" :disabled="busy" @click="emit('cancel')">Cancel</button>
+      <button type="button" class="page-actionbar__primary" :disabled="!canConfirm" @click="canConfirm && emit('confirm')">Confirm {{ review?.group.action }}</button>
     </template>
   </PageHeader>
 </template>
+<style scoped>
+.approval-shell { display: flex; flex-direction: column; padding-bottom: 0; }
+.approval-shell :deep(.page-content) { flex: 1; }
+.approval-shell :deep(.page-actionbar) { position: sticky; }
+.approval-card { background: var(--card); border: 1px solid var(--bd); border-radius: 12px; padding: 1rem; margin-bottom: 1rem; overflow-wrap: anywhere; }
+.approval-card__top { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+.approval-card h2 { margin: 0; }
+.approval-card table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.approval-card th, .approval-card td { padding: .5rem; border-bottom: 1px solid var(--bd); text-align: left; vertical-align: top; }
+.approval-card details { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--bd); }
+.approval-card summary { cursor: pointer; font-weight: 600; }
+.approval-ack { flex-grow: 1; }
+.approval-cancel { margin-inline-start: auto; }
+@media (max-width: 600px) { .approval-ack { flex-basis: 100%; } }
+</style>
