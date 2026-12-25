@@ -10,14 +10,13 @@ members = [
 ]
 
 [workspace.package]
-# Fill in application authors and URLs when creating its repository.
-authors = []
-homepage = ""
-repository = ""
+authors = ["Rand Lee <randlee@users.noreply.github.com>"]
+homepage = "https://github.com/randlee/trus"
+repository = "https://github.com/randlee/trus"
 version = "0.1.1"
 edition = "2024"
 license = "MIT"
-publish = false
+publish = true
 rust-version = "1.98.1"
 
 [workspace.dependencies]

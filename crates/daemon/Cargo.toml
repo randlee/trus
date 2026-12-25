@@ -8,6 +8,7 @@ homepage.workspace = true
 repository.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+description = "Trus daemon for versioned type contracts and release review."
 
 [lib]
 name = "trus_daemon"

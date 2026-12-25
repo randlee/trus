@@ -6,29 +6,70 @@
     "description": "Versioned type contracts with evidence and release review",
     "homepage": "https://github.com/randlee/trus",
     "license": "MIT",
+    "renderer_archive_path": "bin/trus",
     "workspace_toml": "Cargo.toml",
     "rust_toolchain": "1.98.1"
   },
   "release_targets": [
-    {"target": "x86_64-unknown-linux-gnu", "os": "ubuntu-24.04", "archive": "tar.gz"},
+    {"target": "x86_64-unknown-linux-gnu", "os": "ubuntu-latest", "archive": "tar.gz"},
     {"target": "aarch64-unknown-linux-gnu", "os": "ubuntu-24.04-arm", "archive": "tar.gz"},
     {"target": "x86_64-apple-darwin", "os": "macos-15-intel", "archive": "tar.gz"},
     {"target": "aarch64-apple-darwin", "os": "macos-15", "archive": "tar.gz"},
     {"target": "x86_64-pc-windows-msvc", "os": "windows-2025", "archive": "zip"}
   ],
   "crates": [
-    {"artifact": "trus-schema", "package": "trus-schema", "cargo_toml": "crates/schema/Cargo.toml", "publish": false, "publish_order": 0, "wait_after_publish_seconds": 0},
-    {"artifact": "trus-api-types", "package": "trus-api-types", "cargo_toml": "crates/api-types/Cargo.toml", "publish": false, "publish_order": 0, "wait_after_publish_seconds": 0},
-    {"artifact": "trus-store-sqlite", "package": "trus-store-sqlite", "cargo_toml": "crates/store-sqlite/Cargo.toml", "publish": false, "publish_order": 0, "wait_after_publish_seconds": 0},
-    {"artifact": "trus-service", "package": "trus-service", "cargo_toml": "crates/service/Cargo.toml", "publish": false, "publish_order": 0, "wait_after_publish_seconds": 0},
-    {"artifact": "trus-cli", "package": "trus-cli", "cargo_toml": "crates/cli/Cargo.toml", "publish": false, "publish_order": 0, "wait_after_publish_seconds": 0},
-    {"artifact": "trus-daemon", "package": "trus-daemon", "cargo_toml": "crates/daemon/Cargo.toml", "publish": false, "publish_order": 0, "wait_after_publish_seconds": 0}
+    {"artifact": "trus-schema", "package": "trus-schema", "cargo_toml": "crates/schema/Cargo.toml", "publish": true, "publish_order": 1, "wait_after_publish_seconds": 30},
+    {"artifact": "trus-api-types", "package": "trus-api-types", "cargo_toml": "crates/api-types/Cargo.toml", "publish": true, "publish_order": 2, "wait_after_publish_seconds": 30},
+    {"artifact": "trus-store-sqlite", "package": "trus-store-sqlite", "cargo_toml": "crates/store-sqlite/Cargo.toml", "publish": true, "publish_order": 3, "wait_after_publish_seconds": 30},
+    {"artifact": "trus-service", "package": "trus-service", "cargo_toml": "crates/service/Cargo.toml", "publish": true, "publish_order": 4, "wait_after_publish_seconds": 30},
+    {"artifact": "trus-cli", "package": "trus-cli", "cargo_toml": "crates/cli/Cargo.toml", "publish": true, "publish_order": 6, "wait_after_publish_seconds": 0},
+    {"artifact": "trus-daemon", "package": "trus-daemon", "cargo_toml": "crates/daemon/Cargo.toml", "publish": true, "publish_order": 5, "wait_after_publish_seconds": 30}
   ],
   "release_binaries": [{"name": "trus"}, {"name": "trus-daemon"}],
   "python_packages": [],
   "python_distributions": [],
   "npm_packages": [],
-  "channels": {},
+  "channels": {
+    "homebrew": {
+      "workflow": "homebrew-publish.yml",
+      "dispatch_inputs": {},
+      "tap_repository": "randlee/homebrew-tap",
+      "renderer_target": "x86_64-unknown-linux-gnu",
+      "formulas": [
+        {
+          "path": "Formula/trus.rb",
+          "template": "release/homebrew/trus.rb.j2",
+          "class": "Trus",
+          "binaries": ["trus", "trus-daemon"],
+          "test_binary": "trus",
+          "test_command": "--version",
+          "test_output": "trus ",
+          "release_track": "stable"
+        }
+      ],
+      "assets": [
+        {"key": "macos_arm", "target": "aarch64-apple-darwin"},
+        {"key": "macos_intel", "target": "x86_64-apple-darwin"},
+        {"key": "linux", "target": "x86_64-unknown-linux-gnu"}
+      ]
+    },
+    "scoop": {
+      "workflow": "scoop-publish.yml",
+      "dispatch_inputs": {},
+      "bucket_repository": "randlee/scoop-bucket",
+      "manifest_path": "bucket/trus.json",
+      "manifest_template": "release/scoop/manifest.json.j2",
+      "installer_target": "x86_64-pc-windows-msvc",
+      "binaries": ["trus", "trus-daemon"],
+      "renderer_target": "x86_64-unknown-linux-gnu"
+    },
+    "winget": {
+      "workflow": "winget-publish.yml",
+      "dispatch_inputs": {},
+      "identifier": "randlee.trus",
+      "installer_target": "x86_64-pc-windows-msvc"
+    }
+  },
   "prerelease": {
     "tag_prefix": "prerelease/v",
     "tag_script": "scripts/prerelease_tag.py",

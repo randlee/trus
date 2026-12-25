@@ -1,8 +1,8 @@
-# Trus GitHub prerelease setup
+# Trus release setup
 
-The first prerelease uses GitHub archives only. Each configured target packages
-`trus` and `trus-daemon` under `bin/`. Cargo publication is disabled for all
-six crates and the consumer input declares no downstream channels.
+The prerelease uses GitHub archives only. Each configured target packages
+`trus` and `trus-daemon` under `bin/`. Stable release preparation declares the
+six Cargo packages below; prereleases do not publish them.
 
 ## Reproduce the kit installation
 
@@ -84,3 +84,65 @@ A working directory can provide `config/local.json` to override packaged
 settings. A relative UI directory in a config file resolves from `config/`;
 `TRUS__UI_DIR` takes an absolute directory. Explicit UI directories must
 contain `index.html`. The daemon removes its extracted UI on graceful shutdown.
+
+## Stable crates.io preparation
+
+The workspace releases all six crates at the same version. Cargo metadata
+shows this publication order (normal dependencies are shown; CLI also has
+daemon and service development dependencies):
+
+1. `trus-schema`
+2. `trus-api-types` → schema
+3. `trus-store-sqlite` → schema
+4. `trus-service` → schema, api-types, store-sqlite
+5. `trus-daemon` → api-types, service
+6. `trus-cli` → api-types; development dependencies daemon and service
+
+The kit waits 30 seconds after each package except the last; this is not proof
+that the registry index has propagated. Check the actual registry before
+continuing or retrying a dependent package. Package lists must include the
+daemon's `config/packaged-default.json` and `release-ui/` assets, and the
+store's migrations. The daemon source archive's tests also reference files
+outside its package; running its full tests from the isolated archive is not
+covered by the package/install rehearsal.
+
+A first-version rehearsal may create archives with `cargo package --no-verify
+--exclude-lockfile`, extract all six into a temporary directory, and use a
+Cargo `[patch.crates-io]` configuration pointing to those extracted archives
+for dependency-ordered checks and binary installs. This tests the packaged
+source, but does not establish registry ownership, token permissions, index
+propagation, the exact registry-generated lockfiles, or a successful remote
+`cargo publish`/`cargo install`. The kit's dependency-aware preflight likewise
+uses local checks and unverified archives where earlier siblings are missing.
+Run Release Preflight on the final release candidate and resolve every failed
+check; a local rehearsal is not a replacement for it.
+
+As observed on 2026-12-24, the required GitHub environment `crates-io` and
+repository secret `CARGO_REGISTRY_TOKEN` were absent, and immutable releases
+were disabled. The existing `crates.io` environment has a different name.
+An authorized administrator must establish the exact environment and secret,
+enable immutable releases, and verify the runtime identity can read the
+setting. Secret presence alone cannot prove token validity or permission to
+publish all six first-time crate names. Establish crate ownership and any
+first-publish prerequisites separately, and confirm name and version
+availability before an explicitly authorized publication. Never print token
+values. The kit installer does not change these settings.
+
+## Stable installer channels
+
+The stable release manifest configures one Homebrew formula at `Formula/trus.rb` to install both
+`trus` and `trus-daemon`. Homebrew supports x86-64 Linux and both macOS targets (Apple silicon and
+Intel). Linux ARM64 users should download the matching archive directly from the GitHub release.
+The Scoop manifest at `bucket/trus.json` declares both binaries so the bucket update creates a shim
+for each command. Both channels use the platform archives from the stable GitHub release.
+
+WinGet uses package id `randlee.trus`. The first submission is manual because the pinned kit
+workflow updates an existing `winget-pkgs` entry. After an authorized stable GitHub release has
+published, render `release/winget/installer.yaml.j2` with that release's exact Windows ZIP URL and
+SHA-256, then submit the version, locale, and installer manifests through the owner fork. Do not
+submit the PR rehearsal archive or its test hash. The installer manifest has portable aliases for
+both `bin/trus.exe` and `bin/trus-daemon.exe`, including their versioned archive-root paths.
+
+Later WinGet updates use the kit's pinned Komac 2.16.0. It resolves versioned nested file paths
+from each new archive; keep both portable aliases in the first submission so later updates retain
+both commands.

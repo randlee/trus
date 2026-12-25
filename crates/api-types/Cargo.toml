@@ -8,6 +8,7 @@ homepage.workspace = true
 repository.workspace = true
 publish.workspace = true
 rust-version.workspace = true
+description = "API types for Trus versioned type contracts."
 
 [lib]
 name = "trus_api_types"
