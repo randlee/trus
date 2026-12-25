@@ -146,3 +146,7 @@ both `bin/trus.exe` and `bin/trus-daemon.exe`, including their versioned archive
 Later WinGet updates use the kit's pinned Komac 2.16.0. It resolves versioned nested file paths
 from each new archive; keep both portable aliases in the first submission so later updates retain
 both commands.
+
+On x64 Windows, the Scoop package and direct ZIP installs require the Microsoft Visual C++ v14
+Redistributable (x64). Install the [latest supported version from Microsoft Learn](
+https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/).
