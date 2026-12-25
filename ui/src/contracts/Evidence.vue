@@ -27,7 +27,7 @@ defineProps<{ item: StoredType | null; open: (name: string, version: string) => 
             <ul><li v-for="artifact in group.report.artifacts" :key="`${artifact.path}/${artifact.digest}`">{{ artifact.path }} · <code>{{ artifact.digest }}</code></li></ul>
           </details>
         </article></td>
-        <td>{{ group.key.language }}</td><td>{{ group.key.repo }} <code v-if="group.report" :title="group.report.commit">{{ group.report.commit.slice(0, 12) }}</code></td><td>{{ group.report?.command ?? '—' }}</td>
+        <td>{{ group.key.language }}</td><td><template v-if="group.report"><a :href="group.report.repo_url">{{ group.report.repo_url }}</a> <code :title="group.report.commit">{{ group.report.commit.slice(0, 12) }}</code></template><span v-else>—</span></td><td>{{ group.report?.command ?? '—' }}</td>
       </tr></tbody>
     </table></div>
     <section id="signoffs"><h2>Sign-offs</h2>

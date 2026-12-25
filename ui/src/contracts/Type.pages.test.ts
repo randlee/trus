@@ -116,6 +116,31 @@ describe('exact type pages', () => {
     expect(cases[1]!.text()).toContain('second command');
     expect(cases[1]!.text()).toContain('second.json');
   });
+  it('pairs the reported source URL with its own commit, not the case repository', async () => {
+    const missing = { repo: 'consumer/missing', language: 'python', suite: 'checks', case_id: 'missing' };
+    const source = 'https://example.invalid/org/submitted-source.git';
+    const view = page('evidence');
+    await view.setProps({ item: { ...item, definition: { ...item.definition, required_cases: [caseKey, missing] }, reports: [
+      { ...item.reports[0]!, repo_url: source, artifacts: [{ path: 'report/distinct.json', digest }] },
+    ] } });
+    const rows = view.get('#evidence table').findAll('tbody tr');
+    const cells = rows[0]!.findAll('td');
+    expect(cells[1]!.get('h2').text()).toBe('org/consumer / rust / contracts / exact-case');
+    expect(cells[3]!.get('a').attributes('href')).toBe(source);
+    expect(cells[3]!.get('a').text()).toBe(source);
+    expect(cells[3]!.text()).toContain(commit.slice(0, 12));
+    const details = cells[1]!.get('details');
+    expect((details.element as HTMLDetailsElement).open).toBe(false);
+    await details.get('summary').trigger('click');
+    expect((details.element as HTMLDetailsElement).open).toBe(true);
+    expect(details.text()).toContain(commit);
+    expect(details.text()).toContain(`report/distinct.json · ${digest}`);
+    const missingSource = rows[1]!.findAll('td')[3]!;
+    expect(missingSource.text()).toBe('—');
+    expect(missingSource.find('a').exists()).toBe(false);
+    expect(missingSource.find('code').exists()).toBe(false);
+  });
+
   it('copies the selected exact source and reports clipboard success or failure', async () => {
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
     vi.stubGlobal('navigator', { clipboard: { writeText } });
