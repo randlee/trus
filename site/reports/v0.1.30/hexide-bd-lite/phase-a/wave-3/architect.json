@@ -1,0 +1,244 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui/src",
+    "ui/test",
+    "crates/store-sqlite",
+    "fixtures/phase-a",
+    "sc-lint.toml",
+    "wave 3 diff bf52dcad5e837009c5346f2eec1823b36f39c63a..60c7efb29f8a05e6f3e4588f15ecb930bf5b93bd",
+    "ui/",
+    "crates/store-sqlite/"
+  ],
+  "frozen_head": "60c7efb29f8a05e6f3e4588f15ecb930bf5b93bd",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1452,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 883,
+      "limit": 883
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.176",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Type.vue:45-48",
+      "summary": "Definition diff hides a change in the middle of a model: unchanged rows fill the window",
+      "net_line_delta": 6,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.177",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:26-30",
+      "summary": "Large-input diff shows the same changed lines twice",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.178",
+      "severity": "important",
+      "location": "ui/src/App.vue:245",
+      "summary": "A refused lock, unlock or release is silently dropped if the user moved on while it was pending",
+      "net_line_delta": 4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.179",
+      "severity": "minor",
+      "location": "ui/src/contracts/Evidence.vue:21",
+      "summary": "Evidence page asks the user to select a type while the selected evidence is still loading",
+      "net_line_delta": 3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.180",
+      "severity": "important",
+      "location": "crates/store-sqlite/src/contract.rs:102",
+      "summary": "The diagnostic restored for trs-phase-a.171 is discarded in the daemon: no tracing subscriber or log logger is installed, so the cause of a storage fault is still lost.",
+      "net_line_delta": 12,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.181",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Type.vue:45-48",
+      "summary": "a definition over 80 diff rows with a change away from both ends shows no changed line at all.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.182",
+      "severity": "important",
+      "location": "ui/src/App.vue:245",
+      "summary": "a refused transition is reported nowhere if the reader clicked anything while it was in flight, and a 401 leaves the session signed in.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.183",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:25-31",
+      "summary": "in the large-input fallback a short changed span is listed twice, so one inserted line reads as two.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.184",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:15-23",
+      "summary": "in the large-input fallback, one removal plus one insertion marks unchanged lines as added and removed.",
+      "net_line_delta": 8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.185",
+      "severity": "minor",
+      "location": "ui/src/App.vue:236-243",
+      "summary": "a type or evidence read started during a transition is not superseded by the post-transition re-read, so its late answer overwrites it with pre-transition reports.",
+      "net_line_delta": 5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.186",
+      "severity": "minor",
+      "location": "ui/src/App.vue:131-136",
+      "summary": "Evidence shows the previously viewed version after another version was selected and its page has not loaded or failed.",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.187",
+      "severity": "minor",
+      "location": "ui/src/App.vue:100-105",
+      "summary": "after a failed catalogue re-read Home and Types keep the old rows with nothing saying they are stale, including after a successful release.",
+      "net_line_delta": 5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.188",
+      "severity": "minor",
+      "location": "ui/src/App.vue:176-180",
+      "summary": "after a pin-changed omission and Cancel, the dead digest stays selected and the next review drops that type with no omission.",
+      "net_line_delta": 10,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": 51,
+  "triage": [
+    {
+      "finding": "trs-phase-a.176",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_diff",
+      "reason": "Type.vue:45-48 keeps unchanged head and tail rows before it selects changes. QA reproduced a sole middle replacement hidden in all-context output. REQ-TRS-0011 requires the stored change to be visible before approval. Elide or bound context separately and keep both markers for a sole middle change."
+    },
+    {
+      "finding": "trs-phase-a.177",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_diff",
+      "reason": "Type.vue:25-31 repeats the same large-input insertion when the head/tail ranges overlap. Use disjoint bounded ranges and prove one insertion and one removal each appear once."
+    },
+    {
+      "finding": "trs-phase-a.178",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+      "reason": "App.vue:228-245 suppresses the transition result whenever unrelated navigation advances its generation. Show a current-operation refusal without navigating away or overwriting unrelated page failures, and clear the rejected approver session only when it is the session that made the command."
+    },
+    {
+      "finding": "trs-phase-a.179",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+      "reason": "App.vue:134 and Evidence.vue:21 use null for loading, failed and unselected. Render the selection prompt only without a chosen type; a pending or failed exact-version read needs its own truthful feedback."
+    },
+    {
+      "finding": "trs-phase-a.180",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_daemon_log",
+      "reason": "store-sqlite/contract.rs:102 emits a trace but daemon/observability.rs:72 builds only an explicit logger. The isolated subscriber does not demonstrate delivery. Connect the existing daemon sink and prove the cause in its production log without reflecting it in the response."
+    },
+    {
+      "finding": "trs-phase-a.181",
+      "call": "duplicate",
+      "fix_bead": "",
+      "reason": "Type.vue:45-48 hides the same middle replacement with unchanged head/tail rows already reproduced in trs-phase-a.176."
+    },
+    {
+      "finding": "trs-phase-a.182",
+      "call": "duplicate",
+      "fix_bead": "",
+      "reason": "App.vue:245 suppresses the same refused transition and current-session rejection on navigation as trs-phase-a.178."
+    },
+    {
+      "finding": "trs-phase-a.183",
+      "call": "duplicate",
+      "fix_bead": "",
+      "reason": "Type.vue:25-31 overlaps the same head/tail portions in the large-input fallback demonstrated in trs-phase-a.177."
+    },
+    {
+      "finding": "trs-phase-a.184",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_diff",
+      "reason": "Type.vue:15-23 assumes equal-length spans are aligned, so a distant removal and insertion misrepresent unchanged lines as edits. In the coarse path give neutral before/after excerpts unless alignment is actually established; exact path retains true markers."
+    },
+    {
+      "finding": "trs-phase-a.185",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+      "reason": "App.vue:236-243 rehydrates a view in the same generation as its pending pre-transition read. Reject older exact-view publications after reconciliation. This is the still-undelivered Wave 2 approval-evidence acceptance even though it was present at the base."
+    },
+    {
+      "finding": "trs-phase-a.186",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+      "reason": "App.vue:131-136 uses old detail/evidence as a selection source ahead of currentView. Use the latest exact selected key and pin only, so pending/failed v2 never opens v1 reports as current."
+    },
+    {
+      "finding": "trs-phase-a.187",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+      "reason": "App.vue:100-105 retains older rows after a failed list refresh without labelling them stale. Report the operation outcome and present distinct refresh failure/stale data; do not permit review against those rows until a fresh read."
+    },
+    {
+      "finding": "trs-phase-a.188",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+      "reason": "App.vue:176-183 reconstructs a later review from the intersection of old selected digests and a refreshed list. Report the first omission and reconcile invalid selections after the authoritative read so Cancel and retry cannot hide a member behind a stale count."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "trus-store-sqlite",
+      "from": 880,
+      "to": 883,
+      "reason": "Three measured lines for Store diagnostic emission, decision trs-phase-a.final_repair-wave_3.2."
+    }
+  ],
+  "summary": "## Landing ruling\nHold MVP and phase landing. QA demonstrated on the frozen commit that a sole middle definition change is invisible. The earlier base displayed that change. This is a regression in the required audit view (REQ-TRS-0011), regardless of other passing workflow checks.\n.181, .182 and .183 independently reproduce .176, .178 and .177. Browser ordering and identity gaps must be tested with explicit old/new response release and an observed current view or outgoing pin/token. No browser request can bypass the server stale-token guard.\n.180 is a missing delivery path: the Store’s isolated subscriber proved event creation only. A controlled test must start the real daemon, drain the production sink, and assert one internal diagnostic plus a generic public response. Do not put internal failure details in an HTTP body.\n13 findings, 10 fix calls and 3 duplicates. Three scoped groups and planned sizes {'diff': 3, 'web_state': 6, 'daemon_log': 1}.\nSuccessor execution is linked below.\n\n## Finding decisions\nDecider arch-trus. Triage bead trs-phase-a.final_repair-wave_3.wave_end-hexide_wave_triage.\n\n| Finding | Call | Fix bead or pending group | Reason |\n| --- | --- | --- | --- |\n| trs-phase-a.176 | fix | trs-phase-a.final_correction-wave_4.wave-fix_diff | Type.vue:45-48 keeps unchanged head and tail rows before it selects changes. QA reproduced a sole middle replacement hidden in all-context output. REQ-TRS-0011 requires the stored change to be visible before approval. Elide or bound context separately and keep both markers for a sole middle change. |\n| trs-phase-a.177 | fix | trs-phase-a.final_correction-wave_4.wave-fix_diff | Type.vue:25-31 repeats the same large-input insertion when the head/tail ranges overlap. Use disjoint bounded ranges and prove one insertion and one removal each appear once. |\n| trs-phase-a.178 | fix | trs-phase-a.final_correction-wave_4.wave-fix_web_state | App.vue:228-245 suppresses the transition result whenever unrelated navigation advances its generation. Show a current-operation refusal without navigating away or overwriting unrelated page failures, and clear the rejected approver session only when it is the session that made the command. |\n| trs-phase-a.179 | fix | trs-phase-a.final_correction-wave_4.wave-fix_web_state | App.vue:134 and Evidence.vue:21 use null for loading, failed and unselected. Render the selection prompt only without a chosen type; a pending or failed exact-version read needs its own truthful feedback. |\n| trs-phase-a.180 | fix | trs-phase-a.final_correction-wave_4.wave-fix_daemon_log | store-sqlite/contract.rs:102 emits a trace but daemon/observability.rs:72 builds only an explicit logger. The isolated subscriber does not demonstrate delivery. Connect the existing daemon sink and prove the cause in its production log without reflecting it in the response. |\n| trs-phase-a.181 | duplicate | — | Type.vue:45-48 hides the same middle replacement with unchanged head/tail rows already reproduced in trs-phase-a.176. |\n| trs-phase-a.182 | duplicate | — | App.vue:245 suppresses the same refused transition and current-session rejection on navigation as trs-phase-a.178. |\n| trs-phase-a.183 | duplicate | — | Type.vue:25-31 overlaps the same head/tail portions in the large-input fallback demonstrated in trs-phase-a.177. |\n| trs-phase-a.184 | fix | trs-phase-a.final_correction-wave_4.wave-fix_diff | Type.vue:15-23 assumes equal-length spans are aligned, so a distant removal and insertion misrepresent unchanged lines as edits. In the coarse path give neutral before/after excerpts unless alignment is actually established; exact path retains true markers. |\n| trs-phase-a.185 | fix | trs-phase-a.final_correction-wave_4.wave-fix_web_state | App.vue:236-243 rehydrates a view in the same generation as its pending pre-transition read. Reject older exact-view publications after reconciliation. This is the still-undelivered Wave 2 approval-evidence acceptance even though it was present at the base. |\n| trs-phase-a.186 | fix | trs-phase-a.final_correction-wave_4.wave-fix_web_state | App.vue:131-136 uses old detail/evidence as a selection source ahead of currentView. Use the latest exact selected key and pin only, so pending/failed v2 never opens v1 reports as current. |\n| trs-phase-a.187 | fix | trs-phase-a.final_correction-wave_4.wave-fix_web_state | App.vue:100-105 retains older rows after a failed list refresh without labelling them stale. Report the operation outcome and present distinct refresh failure/stale data; do not permit review against those rows until a fresh read. |\n| trs-phase-a.188 | fix | trs-phase-a.final_correction-wave_4.wave-fix_web_state | App.vue:176-183 reconstructs a later review from the intersection of old selected digests and a refreshed list. Report the first omission and reconcile invalid selections after the authoritative read so Cancel and retry cannot hide a member behind a stale count. |\n\n## Wave accounting\n\n| Wave | Net counted production | Summed task budgets | Design questions |\n| --- | --- | ---: | ---: |\n| 3 | +3 sc-lint Rust, +74 handwritten Vue/TypeScript; +77 combined | 81 | 0 architecture changes; budget decisions .2 and .4 |\n\nThe Store ceiling rose only from 880 to 883 for the measured tracing branch. Web Review finished +59 within its approved +60 ceiling. Counting excludes added test files and fixture or generated data.\nPhase dispositions in live finding metadata: {'fix': 99, 'duplicate': 14, 'decision': 12, 'declined': 5, None: 23}.\nPhase execution links currently cover 99 finding calls across 26 distinct fix beads; linked findings per bead range 1–10. No more than two of the three proposed successor groups are single-finding groups.\n\n## Reviewer observations outside the filed list\nUse the same browser-operation tests to verify that an old refresh cannot erase a newer page failure, actual session rejection or expiry invalidates pending review, and a newly opened dependent type gets current blocker data after a relevant transition. Scope the 401 invalidation to the session that actually made the protected request, keeping untrusted text out of its fallback.\nKeep pre-existing /ready error response policy separate from this contract-read diagnostic repair. The pinned Python dependencies and existing committed fixture equality checks already provide the relevant evidence; a duplicate assertion on a literal package version is not necessary to prove the fixture contracts.\n\n## Phase-wide removal accounting\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| trus-cli | 56 | 0 | 6 | 9 | 41 |\n| trus-daemon | 131 | 0 | 22 | 13 | 96 |\n| trus-model | 6 | 0 | 0 | 6 | 0 |\n| trus-scaffold | 25 | 0 | 0 | 25 | 0 |\n| trus-schema | 218 | 0 | 190 | 0 | 28 |\n| trus-service | 31 | 0 | 0 | 18 | 13 |\n| trus-store-sqlite | 42 | 0 | 8 | 6 | 28 |\n| ui | 15 | 0 | 0 | 0 | 15 |\n| web | 33 | 0 | 15 | 1 | 17 |\n\nClosed findings missing a triage reason: trs-phase-a.41, trs-phase-a.40, trs-phase-a.38, trs-phase-a.39, trs-phase-a.36, trs-phase-a.37, trs-phase-a.35, trs-phase-a.34, trs-phase-a.33, trs-phase-a.31, trs-phase-a.32, trs-phase-a.29, trs-phase-a.30, trs-phase-a.28, trs-phase-a.26, trs-phase-a.27, trs-phase-a.24, trs-phase-a.25, trs-phase-a.23, trs-phase-a.21, trs-phase-a.22, trs-phase-a.19, trs-phase-a.20.\nPrior removals lacking attributable sc-lint evidence remain pending: trs-phase-a.149, trs-phase-a.143, trs-phase-a.96, trs-phase-a.97, trs-phase-a.71, trs-phase-a.72, trs-phase-a.69, trs-phase-a.70, trs-phase-a.67, trs-phase-a.68, trs-phase-a.66, trs-phase-a.60, trs-phase-a.153, trs-phase-a.130, trs-phase-a.126, trs-phase-a.125, trs-phase-a.122, trs-phase-a.123, trs-phase-a.121, trs-phase-a.120, trs-phase-a.108, trs-phase-a.106, trs-phase-a.103."
+}
