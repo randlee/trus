@@ -25,7 +25,15 @@ jobs:
         if: hashFiles('ui/package.json') != ''
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version: 22.24.0
+
+      - name: Install and verify release UI
+        if: hashFiles('ui/package-lock.json') != ''
+        run: |
+          npm --prefix ui ci
+          npm --prefix ui run check:types
+          npm --prefix ui run build
+          python3 scripts/release_ui.py --check
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@7b25afce168f9439cf99dd4cfba0408820bf4d63 # 1.98.1

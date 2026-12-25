@@ -1,0 +1,82 @@
+name: Native archive rehearsal
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-archive-rehearsal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  RELEASE_ARTIFACT_MANIFEST: release/publish-artifacts.toml
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      toolchain: ${{ steps.plan.outputs.toolchain }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - id: plan
+        shell: bash
+        run: |
+          set -euo pipefail
+          plan="$(python .github/scripts/release_artifacts.py build-plan --manifest "$RELEASE_ARTIFACT_MANIFEST")"
+          read -r workspace toolchain <<< "$(python -c 'import json,sys; p=json.load(sys.stdin); print(p["workspace_toml"], p["rust_toolchain"])' <<< "$plan")"
+          version="$(python -c 'import sys,tomllib; print(tomllib.load(open(sys.argv[1],"rb"))["workspace"]["package"]["version"])' "$workspace")"
+          python .github/scripts/release_artifacts.py validate-manifest --manifest "$RELEASE_ARTIFACT_MANIFEST" --workspace-toml "$workspace"
+          python .github/scripts/release_artifacts.py verify-version-lockstep --manifest "$RELEASE_ARTIFACT_MANIFEST" --workspace-toml "$workspace"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
+          echo "matrix=$(python .github/scripts/release_artifacts.py release-target-matrix --manifest "$RELEASE_ARTIFACT_MANIFEST")" >> "$GITHUB_OUTPUT"
+          python -m unittest scripts/test_native_archive_rehearsal.py
+  archive:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.plan.outputs.toolchain }}
+          targets: ${{ matrix.target }}
+      - uses: ./.github/actions/install-linux-native-deps
+      - name: Build and smoke the native archive
+        shell: bash
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          echo "CANDIDATE $CANDIDATE_SHA"
+          read -r -a bins <<< "$(python .github/scripts/release_artifacts.py cargo-build-bin-args --manifest "$RELEASE_ARTIFACT_MANIFEST")"
+          cargo build --locked --release --target "$TARGET" "${bins[@]}"
+          mkdir -p rehearsal
+          python scripts/native_archive_rehearsal.py --target "$TARGET" --version "$VERSION" --output rehearsal 2>&1 | tee rehearsal/smoke.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rehearsal-${{ matrix.target }}
+          path: rehearsal/
+          if-no-files-found: warn

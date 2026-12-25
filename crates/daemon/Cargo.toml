@@ -27,6 +27,7 @@ cron = ["dep:sc-cron", "dep:sc-invoke", "dep:monty-invoke", "dep:monty-types", "
 argon2 = "0.5"
 rand = "0.9"
 base64 = "0.22"
+include_dir = "0.7.4"
 api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1", features = ["schema"] }
 service = { package = "trus-service", path = "../service", version = "0.1.1" }
 clap.workspace = true

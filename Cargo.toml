@@ -1,6 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/*"]
+members = [
+    "crates/api-types",
+    "crates/cli",
+    "crates/daemon",
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+]
 
 [workspace.package]
 # Fill in application authors and URLs when creating its repository.
