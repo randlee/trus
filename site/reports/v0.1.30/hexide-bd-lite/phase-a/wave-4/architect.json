@@ -1,0 +1,177 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "wave 4 frozen changes",
+    "ui/src",
+    "crates/daemon",
+    "crates/store-sqlite"
+  ],
+  "frozen_head": "75cc86be558a4abffb64211cd1d5d8f96cfb93db",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 883,
+      "limit": 883
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.189",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Type.vue:22-27",
+      "summary": "Large-definition diff shows only the first and last changed line",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.190",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:46-53",
+      "summary": "Diff says changed lines were omitted when none were, and repeats the marker",
+      "net_line_delta": -1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.191",
+      "severity": "important",
+      "location": "ui/src/App.vue:255-258",
+      "summary": "A refused transition is silent when the session ended while it was pending",
+      "net_line_delta": -1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.192",
+      "severity": "minor",
+      "location": "ui/src/App.vue:99-104",
+      "summary": "Alert banners are no longer cleared on navigation",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.193",
+      "severity": "minor",
+      "location": "ui/src/App.vue:88-95",
+      "summary": "A 401 on one operation leaves an unrelated pending type page blank",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.194",
+      "severity": "important",
+      "location": "crates/daemon/src/observability.rs:120-124",
+      "summary": "StoreLogPolicy admits only store_sqlite.contract, so the sqlite storage events emitted at crates/store-sqlite/src/lib.rs:28 (target store_sqlite) are still discarded; the fix for trs-phase-a.180 is incomplete.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.195",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:42",
+      "summary": "The exact diff drops changed rows beyond 39 even when they fit the 80-row limit.",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.196",
+      "severity": "important",
+      "location": "ui/src/App.vue:156-159",
+      "summary": "A list read started during a transition takes a newer read stamp than the post-transition refresh and replaces it with a false error (incomplete fix of trs-phase-a.185).",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.197",
+      "severity": "minor",
+      "location": "ui/src/App.vue:325",
+      "summary": "A failed type read's alert stays on Home, Types and Sign in (not covered by trs-phase-a.192).",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -2,
+  "triage": [
+    {
+      "finding": "trs-phase-a.189",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_definition_diff",
+      "reason": "Type.vue:22 backs neutral excerpts with paired indices capped at the shorter input, so the longer replacement's tail disappears."
+    },
+    {
+      "finding": "trs-phase-a.190",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_definition_diff",
+      "reason": "Type.vue:46-53 repeats the leading marker and calls omitted context an omitted change, which misstates the audit display."
+    },
+    {
+      "finding": "trs-phase-a.191",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership",
+      "reason": "App.vue:255 suppresses the action result for a refused transition if the initiating session has ended, although session invalidation and outcome publication are separate."
+    },
+    {
+      "finding": "trs-phase-a.192",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership",
+      "reason": "App.vue:99-104 retains obsolete operation alerts after navigation, alongside duplicated transition publication."
+    },
+    {
+      "finding": "trs-phase-a.193",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership",
+      "reason": "App.vue:88-95 changes the unrelated public read's generation when rejecting an authenticated operation, leaving a valid exact result unable to publish."
+    },
+    {
+      "finding": "trs-phase-a.194",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_store_writer_log",
+      "reason": "observability.rs:122 filters the existing store_sqlite writer events, so shutdown and writer faults emitted at store-sqlite/src/lib.rs:28 stay invisible."
+    },
+    {
+      "finding": "trs-phase-a.195",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_definition_diff",
+      "reason": "Type.vue:42 caps real edits at 39 even when all edits and their markers fit inside the 80-row review display."
+    },
+    {
+      "finding": "trs-phase-a.196",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership",
+      "reason": "App.vue:156-159 stamps the old read after its list resolves, allowing it to outrank an already requested post-transition refresh."
+    },
+    {
+      "finding": "trs-phase-a.197",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership",
+      "reason": "App.vue:325 renders a failed exact read's alert outside the Type or Evidence page that owns it."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "Wave 4 uses the frozen candidate named above. Nine findings, nine fix calls, three Wave 5 repairs (three diff, five App state, one writer diagnostic).\nPhase audit: 139 triaged findings; 108 fix calls, 29 distinct linked fix beads. Findings per linked fix bead: trs-phase-a.final_correction-wave_4.wave-fix_daemon_log=1, trs-phase-a.final_correction-wave_4.wave-fix_diff=3, trs-phase-a.final_correction-wave_4.wave-fix_web_state=6, trs-phase-a.final_fix-wave_2.wave-fix_cli_cleanup=4, trs-phase-a.final_fix-wave_2.wave-fix_cli_proof=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_auth=3, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cleanup=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cron=4, trs-phase-a.final_fix-wave_2.wave-fix_fixtures_docs=2, trs-phase-a.final_fix-wave_2.wave-fix_repo_gates=4, trs-phase-a.final_fix-wave_2.wave-fix_schema_cleanup=3, trs-phase-a.final_fix-wave_2.wave-fix_schema_input=1, trs-phase-a.final_fix-wave_2.wave-fix_service_cleanup=2, trs-phase-a.final_fix-wave_2.wave-fix_service_input=1, trs-phase-a.final_fix-wave_2.wave-fix_store_faults=7, trs-phase-a.final_fix-wave_2.wave-fix_store_integrity=5, trs-phase-a.final_fix-wave_2.wave-fix_web_actions=10, trs-phase-a.final_fix-wave_2.wave-fix_web_catalogue=6, trs-phase-a.final_fix-wave_2.wave-fix_web_cleanup=6, trs-phase-a.final_fix-wave_2.wave-fix_web_detail=6, trs-phase-a.final_fix-wave_2.wave-fix_web_proof=4, trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate=1, trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic=1, trs-phase-a.final_repair-wave_3.wave-fix_web_diff=1, trs-phase-a.final_repair-wave_3.wave-fix_web_fault=3, trs-phase-a.final_repair-wave_3.wave-fix_web_review=5, trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership=5, trs-phase-a.page_build-wave_5.wave-fix_definition_diff=3, trs-phase-a.page_build-wave_5.wave-fix_store_writer_log=1.\nWave 4 net counted production growth: +90 against original task-budget sum +51. Diff +11/+14, web state +49/+25 (.3 authorized up to +51), daemon +30/+12 (.2 authorized +30). Existing crate ceilings all pass and none changed. The two budget requests are distinct from design questions. No separate developer design question bead was identified on Wave 4.\nThe review found regressions at two boundaries: excerpts must distinguish actual edits from omitted context, and read order begins at request initiation. The writer bridge admitted one emitter while the crate-root writer remained silent. Retain targeted fixed-input tests for all three; keep Wave 4 frozen.\nfinding | call | fix bead | reason | decider\ntrs-phase-a.189 | fix | trs-phase-a.page_build-wave_5.wave-fix_definition_diff | Type.vue:22 backs neutral excerpts with paired indices capped at the shorter input, so the longer replacement's tail disappears. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.190 | fix | trs-phase-a.page_build-wave_5.wave-fix_definition_diff | Type.vue:46-53 repeats the leading marker and calls omitted context an omitted change, which misstates the audit display. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.191 | fix | trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership | App.vue:255 suppresses the action result for a refused transition if the initiating session has ended, although session invalidation and outcome publication are separate. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.192 | fix | trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership | App.vue:99-104 retains obsolete operation alerts after navigation, alongside duplicated transition publication. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.193 | fix | trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership | App.vue:88-95 changes the unrelated public read's generation when rejecting an authenticated operation, leaving a valid exact result unable to publish. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.194 | fix | trs-phase-a.page_build-wave_5.wave-fix_store_writer_log | observability.rs:122 filters the existing store_sqlite writer events, so shutdown and writer faults emitted at store-sqlite/src/lib.rs:28 stay invisible. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.195 | fix | trs-phase-a.page_build-wave_5.wave-fix_definition_diff | Type.vue:42 caps real edits at 39 even when all edits and their markers fit inside the 80-row review display. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.196 | fix | trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership | App.vue:156-159 stamps the old read after its list resolves, allowing it to outrank an already requested post-transition refresh. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\ntrs-phase-a.197 | fix | trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership | App.vue:325 renders a failed exact read's alert outside the Type or Evidence page that owns it. | trs-phase-a.final_correction-wave_4.wave_end-hexide_wave_triage\nRemoval accounting (phase-wide, original estimates except measured landed lines)\ncrate | estimated | landed | kept | obsolete | pending\ntrus-cli | 56 | 0 | 6 | 9 | 41\ntrus-daemon | 131 | 0 | 22 | 13 | 96\ntrus-model | 6 | 0 | 0 | 6 | 0\ntrus-scaffold | 25 | 0 | 0 | 25 | 0\ntrus-schema | 218 | 0 | 190 | 0 | 28\ntrus-service | 31 | 0 | 0 | 18 | 13\ntrus-store-sqlite | 42 | 0 | 8 | 6 | 28\nui | 15 | 0 | 0 | 0 | 15\nweb | 33 | 0 | 15 | 1 | 17\nDiscrepancies: no Wave 4 1:1 pattern. Phase-wide one-finding fix beads: 7.\nHistorical closed findings with no triage_reason: trs-phase-a.19, trs-phase-a.20, trs-phase-a.21, trs-phase-a.22, trs-phase-a.23, trs-phase-a.24, trs-phase-a.25, trs-phase-a.26, trs-phase-a.27, trs-phase-a.28, trs-phase-a.29, trs-phase-a.30, trs-phase-a.31, trs-phase-a.32, trs-phase-a.33, trs-phase-a.34, trs-phase-a.35, trs-phase-a.36, trs-phase-a.37, trs-phase-a.38, trs-phase-a.39, trs-phase-a.40, trs-phase-a.41."
+}
