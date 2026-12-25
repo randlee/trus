@@ -229,6 +229,70 @@ describe('route driven App', () => {
     expect(w.get('h1').text()).toBe('Types');
   });
 
+  it.each(['filter', 'search'] as const)('clears a malformed route alert on valid catalogue %s navigation', async action => {
+    vi.stubGlobal('fetch', (async () => envelope([summary])) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/nope');
+    const w = mount(App);
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('malformed');
+    if (action === 'filter') await w.findAll('.page-tab').find(tab => tab.text().includes('All'))!.trigger('click');
+    else await w.get('[aria-label="Find a type or field"]').setValue('Rust');
+    expect(window.location.hash).toContain('#/types/');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('clears a malformed route alert when review pushes a valid approval address', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      return path.startsWith('/trus/type?') ? typeResponse() : envelope([summary]);
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/nope');
+    const w = mount(App);
+    await flushPromises();
+    await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
+    await flushPromises();
+    expect(window.location.hash).toBe('#/approve/release');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('clears Loading after a held exact read loses its stale stamp to a failed owned refresh', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const transition = deferred<Response>(), original = deferred<Response>();
+    let lists = 0, shows = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return ++lists === 4
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message: 'list offline' } }), { status: 503 })
+        : envelope([summary]);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') return transition.promise;
+      if (path.startsWith('/trus/type?')) return ++shows === 2 ? original.promise : typeResponse();
+      return envelope([summary]);
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
+    await flushPromises();
+    await w.get('input[type="checkbox"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Confirm release')!.trigger('click');
+    window.history.pushState(null, '', '#/type/Rust%3A%3AType/0.10/evidence');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await flushPromises();
+    transition.resolve(envelope([stored]));
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('list offline');
+    expect(w.text()).not.toContain('Loading type…');
+    original.resolve(typeResponse());
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('list offline');
+    expect(w.text()).not.toContain('Loading type…');
+  });
+
   it('treats a missing fragment on browser history as the default catalogue', async () => {
     vi.stubGlobal('fetch', (async (url: RequestInfo | URL) => String(url).startsWith('/trus/type?') ? typeResponse() : envelope([summary])) as typeof fetch);
     window.history.replaceState(null, '', '#/type/Rust%3A%3AType/0.10/overview');
@@ -521,8 +585,11 @@ describe('route driven App', () => {
     expect(accepted.review_token).toBe('review-2');
     expect(accepted.reports).toEqual([]);
     expect(accepted.sign_offs).toEqual([]);
-    if (target === 'Evidence') expect(w.text()).toContain('Missing');
-    expect(w.text()).not.toContain('Evidence could not be loaded.');
+    if (target === 'Evidence') {
+      expect(w.text()).toContain('Missing');
+      expect(w.find('[role="alert"]').exists()).toBe(false);
+      expect(w.text()).not.toContain('Loading type…');
+    }
   });
 
   it.each(['held list first', 'post-transition list first'] as const)('supersedes only the pre-transition exact list when the %s', async order => {

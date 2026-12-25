@@ -84,6 +84,7 @@ function historyRoute(next: Route, replace = false, state: ApprovalDraft | null 
 function catalogue(tab: CatalogueRoute['tab'] = 'needs-you') { historyRoute({ ...blankCatalogue(), tab }); }
 function updateFilters(next: CatalogueRoute) {
   if (route.value.kind !== 'catalogue') return;
+  routeError.value = '';
   const old = route.value;
   const queryChanged = next.query !== old.query || next.version !== old.version || next.tab !== old.tab;
   const method = next.page !== old.page || next.tab !== old.tab ? 'pushState' : 'replaceState';
@@ -251,6 +252,7 @@ async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval =
     error.value = '';
     if (enterApproval) {
       approvalReturnPins = fromCatalogue ? review.group.selection.map(({ pin }) => pin) : [];
+      routeError.value = '';
       const next: Route = { kind: 'approval', action };
       const draft: ApprovalDraft = { action: review.group.action,
         pins: review.group.selection.map(({ pin }) => ({ key: { name: pin.key.name, version: pin.key.version }, digest: pin.digest })) };
@@ -299,6 +301,7 @@ async function confirmReview() {
   } catch (cause) {
     if (affected && active.kind === 'type' && route.value.kind === 'type' && sameType(active, route.value) && stamp === viewReadStamp) {
       viewError.value = cause instanceof Error ? cause.message : String(cause);
+      typeLoading.value = false;
     }
   }
 }

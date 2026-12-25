@@ -53,7 +53,7 @@ describe('group approval', () => {
     }
     expect(included[0]!.get('a').attributes('href')).toBe('https://example.test/team/consumer');
     expect(included[0]!.text()).toContain('supplemental');
-    expect(included[0]!.get('details summary').text()).toBe('Evidence and sign-offs');
+    expect(included[0]!.findAll('details summary').map(summary => summary.text())).toEqual(['Exact stored source', 'Evidence and sign-offs']);
     expect(included[0]!.text().split('First-evidence')).toHaveLength(2);
     expect(included[1]!.get('[aria-label="Field changes"] tbody').findAll('td').map(cell => cell.text())).toEqual([
       'changed', 'integer · optional · {"maximum":5}', 'integer · optional · {"maximum":12}',
@@ -121,6 +121,44 @@ describe('group approval', () => {
     expect(card.get('[aria-label="Current version 2"] pre').element.textContent).toBe(current.definition.model);
     expect(card.get('[aria-label="Previous version 1"] pre').element.textContent).toBe(prior.definition.model);
     expect(card.get('li').text()).toBe(`${artifact.path} · ${artifact.digest}`);
+  });
+
+  it('shows exact model and renderings even when field changes are projected', () => {
+    const before = { ...rows[0]!.prior!, definition: { ...rows[0]!.prior!.definition,
+      model: 'validate_before(value)\n', renderings: { rust: 'struct Before;\n' },
+    } };
+    const after = { ...current, definition: { ...current.definition,
+      model: 'validate_after(value)\n', renderings: { rust: 'struct After;\n' },
+    } };
+    const card = page({ rows: [{ current: after, prior: before, priorUnavailable: false }, rows[1]!] }).findAll('article')[0]!;
+    expect(card.get('[aria-label="Field changes"]').text()).toContain('changed');
+    expect(card.get('details summary').text()).toBe('Exact stored source');
+    for (const [label, record] of [['Current version 2', after], ['Previous version 1', before]] as const) {
+      expect(card.get(`[aria-label="${label}"]`).findAll('pre').map(pre => pre.element.textContent))
+        .toEqual([record.definition.model, record.definition.schema, record.definition.renderings.rust]);
+    }
+  });
+
+  it.each([
+    { key: 'layout', label: 'Stored layout', priorValue: { size: 4 }, currentValue: { size: 8 } },
+    { key: 'enum_text', label: 'Stored enum text', priorValue: { A: 'old' }, currentValue: { A: 'new' } },
+    { key: 'enum_text', label: 'Stored enum text', priorValue: { A: 'old' }, currentValue: undefined },
+  ])('identifies and shows exact $key metadata on the pinned sides', ({ key, label, priorValue, currentValue }) => {
+    const prior = stored('First', '1');
+    prior.definition = { ...prior.definition, [key]: priorValue };
+    const after = { ...current, definition: { ...current.definition, [key]: currentValue } };
+    const card = page({ rows: [{ current: after, prior, priorUnavailable: false }, rows[1]!] }).findAll('article')[0]!;
+    expect(card.text()).toContain('Stored source changed outside the field table.');
+    for (const [version, value] of [['Current version 2', currentValue], ['Previous version 1', priorValue]] as const) {
+      const side = card.get(`[aria-label="${version}"]`);
+      expect(side.text()).toContain(label);
+      if (value === undefined) {
+        expect(side.text()).toContain('Not stored.');
+        expect(side.findAll('pre')).toHaveLength(2);
+      } else {
+        expect(side.findAll('pre').at(-1)?.element.textContent).toBe(JSON.stringify(value, null, 2));
+      }
+    }
   });
 
   it('shows current source and keeps an expected unavailable prior unready', () => {

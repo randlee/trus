@@ -18,8 +18,10 @@ const effects = {
 };
 const rowKey = ({ pin, review_token }: StoredType | Review['group']['selection'][number]) =>
   JSON.stringify([pin.key.name, pin.key.version, pin.digest, review_token]);
+const metadata = [['layout', 'Stored layout'], ['enum_text', 'Stored enum text']] as const;
 const sourceFiles = ({ definition }: StoredType) => [
   definition.model, definition.schema, Object.entries(definition.renderings).sort(),
+  ...metadata.map(([key]) => definition[key] ?? null),
 ];
 const selections = computed(() => {
   const rows = new Map(props.rows.map(row => [rowKey(row.current), row]));
@@ -81,7 +83,7 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
                 <td>{{ change.before ? facts(change.before) : '—' }}</td><td>{{ change.after ? facts(change.after) : '—' }}</td>
               </tr></tbody>
             </table>
-            <details v-if="entry.row.priorUnavailable || entry.after?.status !== 'complete' || (entry.before && !entry.changes.length)">
+            <details>
               <summary>Exact stored source</summary>
               <template v-for="side in [{ label: 'Current', item: entry.row.current }, { label: 'Previous', item: entry.prior }]" :key="side.label">
                 <section v-if="side.item" class="approval-source" :aria-label="`${side.label} version ${side.item.pin.key.version}`">
@@ -89,6 +91,12 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
                   <h5>Submitted model</h5><pre tabindex="0">{{ side.item.definition.model }}</pre>
                   <h5>JSON Schema</h5><pre tabindex="0">{{ side.item.definition.schema }}</pre>
                   <div v-for="(text, language) in side.item.definition.renderings" :key="language"><h5>{{ language }} rendering</h5><pre tabindex="0">{{ text }}</pre></div>
+                  <template v-for="[key, label] in metadata" :key="key">
+                    <template v-if="entry.row.current.definition[key] != null || entry.prior?.definition[key] != null">
+                      <h5>{{ label }}</h5><pre v-if="side.item.definition[key] != null" tabindex="0">{{ JSON.stringify(side.item.definition[key], null, 2) }}</pre>
+                      <p v-else>Not stored.</p>
+                    </template>
+                  </template>
                 </section>
               </template>
             </details>
