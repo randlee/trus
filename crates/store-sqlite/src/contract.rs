@@ -694,6 +694,12 @@ fn field_names(schema: Option<&serde_json::Value>) -> Vec<String> {
                 budget -= 1;
             }
         }
+        if let Some(patterns) = node.get("patternProperties").and_then(|v| v.as_object()) {
+            for child in patterns.values().take(budget) {
+                pending.push(child);
+                budget -= 1;
+            }
+        }
         if budget > 0
             && let Some(reference) = node.get("$ref").and_then(|v| v.as_str())
             && let Some(pointer) = reference.strip_prefix('#')

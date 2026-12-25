@@ -64,14 +64,16 @@ describe('exact type pages', () => {
     expect(view.get('#changes').text()).toContain('JSON Schema diff');
   });
 
-  it('distinguishes unavailable prior, first version and incomplete comparison', async () => {
+  it('distinguishes unavailable prior, absent released predecessor and incomplete comparison', async () => {
     const view = page('changes', null);
     expect(view.get('#changes [role="status"]').text()).toContain('Previous version unavailable');
     expect(view.find('#changes pre').exists()).toBe(false);
     await view.setProps({ previous: { ...previous, pin: { ...previousPin, digest: 'mismatched' } } });
     expect(view.get('#changes [role="status"]').text()).toContain('Previous version unavailable');
-    await view.setProps({ summary: { ...summary, previous: null }, previous: null });
-    expect(view.get('#changes').text()).toContain('First version');
+    await view.setProps({ summary: { ...summary, previous: null, before: 'summary is not source' }, previous });
+    expect(view.get('#changes').text()).toContain('No released predecessor.');
+    expect(view.get('#changes pre').text()).toContain('+ class Exact:');
+    expect(view.get('#changes pre').text()).not.toContain('summary is not source');
     await view.setProps({ summary, previous: { ...previous, definition: { ...previous.definition, schema: '{"not":{}}' } } });
     expect(view.get('#changes [role="status"]').text()).toBe('Field comparison incomplete.');
     expect(view.find('[aria-label="Field changes"]').exists()).toBe(false);
@@ -116,6 +118,31 @@ describe('exact type pages', () => {
     expect(cases[1]!.text()).toContain('second command');
     expect(cases[1]!.text()).toContain('second.json');
   });
+  it('pairs the reported source URL with its own commit, not the case repository', async () => {
+    const missing = { repo: 'consumer/missing', language: 'python', suite: 'checks', case_id: 'missing' };
+    const source = 'https://example.invalid/org/submitted-source.git';
+    const view = page('evidence');
+    await view.setProps({ item: { ...item, definition: { ...item.definition, required_cases: [caseKey, missing] }, reports: [
+      { ...item.reports[0]!, repo_url: source, artifacts: [{ path: 'report/distinct.json', digest }] },
+    ] } });
+    const rows = view.get('#evidence table').findAll('tbody tr');
+    const cells = rows[0]!.findAll('td');
+    expect(cells[1]!.get('h2').text()).toBe('org/consumer / rust / contracts / exact-case');
+    expect(cells[3]!.get('a').attributes('href')).toBe(source);
+    expect(cells[3]!.get('a').text()).toBe(source);
+    expect(cells[3]!.text()).toContain(commit.slice(0, 12));
+    const details = cells[1]!.get('details');
+    expect((details.element as HTMLDetailsElement).open).toBe(false);
+    await details.get('summary').trigger('click');
+    expect((details.element as HTMLDetailsElement).open).toBe(true);
+    expect(details.text()).toContain(commit);
+    expect(details.text()).toContain(`report/distinct.json · ${digest}`);
+    const missingSource = rows[1]!.findAll('td')[3]!;
+    expect(missingSource.text()).toBe('—');
+    expect(missingSource.find('a').exists()).toBe(false);
+    expect(missingSource.find('code').exists()).toBe(false);
+  });
+
   it('copies the selected exact source and reports clipboard success or failure', async () => {
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'));
     vi.stubGlobal('navigator', { clipboard: { writeText } });
@@ -141,6 +168,32 @@ describe('exact type pages', () => {
     await view.setProps({ tab: 'evidence' });
     expect(view.get('#evidence').text()).toContain('Missing');
     expect(view.get('#evidence').text()).toContain('exact-case');
+  });
+
+  it('reports release assessment only for locked types and keeps the dependency reason', async () => {
+    const view = page('overview');
+    for (const state of ['draft', 'proposed', 'released'] as const) {
+      await view.setProps({ item: { ...item, state }, summary: { ...summary, state } });
+      expect(view.text()).not.toContain('Release status:');
+      expect(view.text()).not.toContain('No blocker');
+    }
+    await view.setProps({ item, summary: { ...summary, release_blocker: {
+      code: 'DEPENDENCY_UNRELEASED', key: { name: 'Reference', version: '1' }, reason: 'Reference 1 is not released',
+    } } });
+    expect(view.get('.type-notice').text()).toBe('Release status: Reference 1 is not released');
+    expect(view.findAll('button').find(button => button.text() === 'Review release')?.attributes('disabled')).toBeDefined();
+  });
+
+  it('counts required cases only and shows supplemental reports on Evidence', async () => {
+    const supplemental = { ...item.reports[0]!, case: { ...caseKey, case_id: 'supplemental' } };
+    const view = page('overview');
+    await view.setProps({ item: { ...item, reports: [supplemental] } });
+    expect(view.get('[title="Required cases passing"]').text()).toBe('0/1');
+    expect(view.text()).toContain('Required cases: 0 / 1 passing');
+    await view.setProps({ tab: 'evidence' });
+    expect(view.findAll('#evidence tbody tr')).toHaveLength(2);
+    expect(view.get('#evidence').text()).toContain('supplemental');
+    expect(view.get('[title="Required cases passing"]').text()).toBe('0/1');
   });
 
   it('labels a proposed type as ready to lock', async () => {

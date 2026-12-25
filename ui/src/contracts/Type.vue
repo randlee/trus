@@ -6,18 +6,20 @@ import { compareFields, projectFields, type SchemaField } from './schemaFields';
 import type { Action, StoredType, TypeSummary } from './wire';
 import { displayStatus, evidenceCases, readable } from './state';
 
-const props = defineProps<{ item: StoredType | null; summary: TypeSummary | null; previous: StoredType | null; open: (name: string, version: string) => void; tab?: TypeTab; language?: string; versions?: string[] }>();
-const emit = defineEmits<{ review: [action: Action, keys: { name: string; version: string }[]]; evidence: []; tab: [tab: TypeTab]; language: [language: string] }>();
+const props = defineProps<{ item: StoredType | null; summary: TypeSummary | null; previous: StoredType | null; open: (name: string, version: string) => void; tab: TypeTab; language?: string; versions?: string[] }>();
+const emit = defineEmits<{ review: [action: Action, keys: { name: string; version: string }[]]; tab: [tab: TypeTab]; language: [language: string] }>();
 const tabs: TypeTab[] = ['overview', 'changes', 'code', 'evidence', 'history'];
-const show = (tab: TypeTab) => props.tab === undefined || props.tab === tab;
 const fields = computed(() => projectFields(props.item?.definition.schema ?? ''));
-const priorFields = computed(() => props.previous ? projectFields(props.previous.definition.schema) : null);
 const priorUnavailable = computed(() => {
   const expected = props.summary?.previous, actual = props.previous?.pin;
   return Boolean(expected && (actual?.digest !== expected.digest ||
     actual?.key.name !== expected.key.name || actual?.key.version !== expected.key.version));
 });
-const changes = computed(() => priorFields.value && !priorUnavailable.value ? compareFields(priorFields.value, fields.value) : []);
+const prior = computed(() => props.summary?.previous && !priorUnavailable.value ? props.previous : null);
+const priorFields = computed(() => prior.value ? projectFields(prior.value.definition.schema) : null);
+const changes = computed(() => priorFields.value ? compareFields(priorFields.value, fields.value) : []);
+const requiredCases = computed(() => props.item?.definition.required_cases.length ?? 0);
+const requiredPassing = computed(() => props.item ? evidenceCases(props.item).slice(0, requiredCases.value).filter(group => group.report?.outcome === 'pass').length : 0);
 const sources = computed(() => {
   const definition = props.item?.definition;
   return definition ? [
@@ -131,16 +133,16 @@ function diff(before: string, after: string) {
       </div>
     </header>
     <details class="technical-ids"><summary>Technical IDs</summary><p>Pin digest: <code>{{ item.pin.digest }}</code></p><p>Lock ID: <code>{{ item.lock_id ?? 'none' }}</code></p><p>Evidence digest: <code>{{ item.evidence_digest }}</code></p></details>
-    <p v-if="summary.release_blocker" class="type-notice">Release status: {{ summary.release_blocker.reason }}</p>
-    <nav v-if="tab !== undefined" class="page-header__tabs" aria-label="Type details">
+    <p v-if="item.state === 'locked'" :class="{ 'type-notice': summary.release_blocker }">Release status: {{ summary.release_blocker?.reason ?? 'No blocker' }}</p>
+    <nav class="page-header__tabs" aria-label="Type details">
       <button v-for="entry in tabs" :key="entry" class="page-tab" :class="{ 'page-tab--active': tab === entry }"
         :aria-current="tab === entry ? 'page' : undefined" @click="emit('tab', entry)">{{ entry[0]!.toUpperCase() + entry.slice(1) }}
         <span v-if="entry === 'changes' && priorFields?.status === 'complete' && fields.status === 'complete' && !priorUnavailable" class="tab-count" aria-hidden="true" title="Projected field changes">{{ changes.length }}</span>
-        <span v-if="entry === 'evidence'" class="tab-count" aria-hidden="true" title="Required cases passing">{{ evidenceCases(item).slice(0, item.definition.required_cases.length).filter(group => group.report?.outcome === 'pass').length }}/{{ item.definition.required_cases.length }}</span>
+        <span v-if="entry === 'evidence'" class="tab-count" aria-hidden="true" title="Required cases passing">{{ requiredPassing }}/{{ requiredCases }}</span>
       </button>
     </nav>
-    <div v-if="show('overview')" class="type-grid"><div class="type-main">
-    <section v-if="show('overview')" id="fields" class="type-card type-fields">
+    <div v-if="tab === 'overview'" class="type-grid"><div class="type-main">
+    <section id="fields" class="type-card type-fields">
       <h2>{{ item.definition.kind === 'enum' ? 'Values' : 'Fields' }}</h2>
       <p v-if="fields.status !== 'complete'" role="status">Schema fields {{ fields.status }}.</p>
       <div v-if="visibleFields.length" class="table-scroll" role="region" aria-label="Schema fields" tabindex="0"><table><thead><tr><th>Field</th><th>Type</th><th>Limits</th><th>Required</th><th>Description</th></tr></thead>
@@ -150,32 +152,30 @@ function diff(before: string, after: string) {
         </tr></tbody>
       </table></div>
     </section>
-    <section v-if="show('overview')" id="samples" class="type-card"><h2>Examples</h2><article v-for="sample in item.definition.samples" :key="sample.id"><h3>{{ sample.id }}</h3><p>Source: {{ sample.source }} · Valid: {{ sample.valid }}</p><pre>{{ sample.input }} → {{ sample.expected ?? 'No expected value' }}</pre></article></section>
-    <section v-if="show('overview')" id="schema" class="type-card"><h2>Schema check</h2><p>{{ item.schema_match.outcome }} · {{ item.schema_match.command }}</p><p>Model SHA-256: <code>{{ item.schema_match.model_hash }}</code> · Schema SHA-256: <code>{{ item.schema_match.schema_hash }}</code></p>
-      <template v-if="tab === undefined"><h3>JSON Schema</h3><pre>{{ item.definition.schema }}</pre>
-        <h3>Submitted model</h3><pre>{{ item.definition.model }}</pre></template>
+    <section id="samples" class="type-card"><h2>Examples</h2><article v-for="sample in item.definition.samples" :key="sample.id"><h3>{{ sample.id }}</h3><p>Source: {{ sample.source }} · Valid: {{ sample.valid }}</p><pre>{{ sample.input }} → {{ sample.expected ?? 'No expected value' }}</pre></article></section>
+    <section id="schema" class="type-card"><h2>Schema check</h2><p>{{ item.schema_match.outcome }} · {{ item.schema_match.command }}</p><p>Model SHA-256: <code>{{ item.schema_match.model_hash }}</code> · Schema SHA-256: <code>{{ item.schema_match.schema_hash }}</code></p>
       <h3 v-if="item.definition.layout != null">Stored layout</h3><pre v-if="item.definition.layout != null">{{ pretty(item.definition.layout) }}</pre>
       <h3 v-if="item.definition.enum_text != null">Stored enum text</h3><pre v-if="item.definition.enum_text != null">{{ pretty(item.definition.enum_text) }}</pre>
     </section>
-    <section v-if="show('overview')" id="references" class="type-card"><h2>References</h2><p>Used by: <span v-if="!item.used_by.length">none</span><button v-for="pin in item.used_by" :key="pin.digest" @click="open(pin.key.name, pin.key.version)">{{ pin.key.name }} · {{ pin.key.version }}</button></p><p>Uses: <span v-if="!item.definition.references.length">none</span><button v-for="key in item.definition.references" :key="`${key.name}/${key.version}`" @click="open(key.name, key.version)">{{ key.name }} · {{ key.version }}</button></p></section>
+    <section id="references" class="type-card"><h2>References</h2><p>Used by: <span v-if="!item.used_by.length">none</span><button v-for="pin in item.used_by" :key="pin.digest" @click="open(pin.key.name, pin.key.version)">{{ pin.key.name }} · {{ pin.key.version }}</button></p><p>Uses: <span v-if="!item.definition.references.length">none</span><button v-for="key in item.definition.references" :key="`${key.name}/${key.version}`" @click="open(key.name, key.version)">{{ key.name }} · {{ key.version }}</button></p></section>
       </div>
         <aside>
           <section class="type-card"><h2>Progress</h2><ul class="progress">
             <li>Current status: {{ statusText(summary) }}</li>
             <li>First reviews: {{ item.sign_offs.filter(sign => sign.stage === 'first' && sign.outcome === 'pass').length }} passed</li>
-            <li>Required cases: {{ evidenceCases(item).slice(0, item.definition.required_cases.length).filter(group => group.report?.outcome === 'pass').length }} / {{ item.definition.required_cases.length }} passing</li>
+            <li>Required cases: {{ requiredPassing }} / {{ requiredCases }} passing</li>
             <li>QA reviews: {{ item.sign_offs.filter(sign => sign.stage === 'qa' && sign.outcome === 'pass').length }} passed</li>
           </ul></section>
-          <section class="type-card"><h2>Details</h2><p>Kind: {{ item.definition.kind }}</p><p>Release status: {{ summary.release_blocker?.reason ?? 'No blocker' }}</p>
+          <section class="type-card"><h2>Details</h2><p>Kind: {{ item.definition.kind }}</p>
           </section>
         </aside>
     </div>
-    <section v-if="show('changes')" id="changes" class="type-card">
+    <section v-if="tab === 'changes'" id="changes" class="type-card">
       <h2>Changes<span v-if="summary.previous && !priorUnavailable"> since {{ summary.previous.key.version }}</span></h2>
       <p>Change: {{ summary.change }}</p>
       <p v-if="priorUnavailable" role="status">Previous version unavailable. Comparison unavailable.</p>
       <template v-else>
-        <p v-if="!priorFields">First version. No previous definition.</p>
+        <p v-if="!priorFields">No released predecessor.</p>
         <p v-else-if="priorFields.status !== 'complete' || fields.status !== 'complete'" role="status">Field comparison incomplete.</p>
         <p v-else-if="!changes.length">{{ summary.change === 'unchanged' ? 'Definitions are identical.' : 'No projected fields changed.' }}</p>
         <div v-else class="table-scroll" role="region" aria-label="Field comparison" tabindex="0"><table aria-label="Field changes">
@@ -186,15 +186,15 @@ function diff(before: string, after: string) {
             </tr>
           </tbody></table></div>
         <h3>Model diff</h3>
-        <pre><span v-for="(line, index) in diff(previous?.definition.model ?? summary.before ?? '', item.definition.model)" :key="`model/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
+        <pre><span v-for="(line, index) in diff(prior?.definition.model ?? '', item.definition.model)" :key="`model/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
         <h3>JSON Schema diff</h3>
-        <pre><span v-for="(line, index) in diff(previous?.definition.schema ?? '', item.definition.schema)" :key="`schema/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
+        <pre><span v-for="(line, index) in diff(prior?.definition.schema ?? '', item.definition.schema)" :key="`schema/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
         <div
-          v-for="language in [...new Set([...Object.keys(previous?.definition.renderings ?? {}), ...Object.keys(item.definition.renderings)])].sort()"
+          v-for="language in [...new Set([...Object.keys(prior?.definition.renderings ?? {}), ...Object.keys(item.definition.renderings)])].sort()"
           :key="language"
         >
           <h3>{{ language }} rendering diff</h3>
-          <pre><span v-for="(line, index) in diff(previous?.definition.renderings[language] ?? '', item.definition.renderings[language] ?? '')" :key="`${language}/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
+          <pre><span v-for="(line, index) in diff(prior?.definition.renderings[language] ?? '', item.definition.renderings[language] ?? '')" :key="`${language}/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
         </div>
       </template>
     </section>
@@ -207,13 +207,11 @@ function diff(before: string, after: string) {
       <pre v-if="source">{{ source.text }}</pre>
       <p v-else role="status">Source unavailable.</p>
     </section>
-    <section v-if="tab === undefined" id="renderings"><h2>Renderings</h2><article v-for="(value, language) in item.definition.renderings" :key="language"><h3>{{ language }}</h3><pre>{{ value }}</pre></article></section>
-    <section v-if="show('evidence')" id="evidence" class="type-card">
+    <section v-if="tab === 'evidence'" id="evidence" class="type-card">
       <h2>Evidence</h2>
-      <button v-if="tab === undefined" @click="emit('evidence')">Open evidence report</button>
-      <Evidence :item="item" :open="open" embedded />
+      <Evidence :item="item" />
     </section>
-    <section v-if="show('history')" :id="`history-${item.pin.digest}`" class="type-card"><h2>History</h2><ol><li v-for="(entry, index) in item.history" :key="`${entry.at}/${entry.action}/${entry.actor}/${index}`">{{ entry.action }} · {{ entry.actor }} · {{ readable(entry.at) }}</li></ol></section>
+    <section v-if="tab === 'history'" :id="`history-${item.pin.digest}`" class="type-card"><h2>History</h2><ol><li v-for="(entry, index) in item.history" :key="`${entry.at}/${entry.action}/${entry.actor}/${index}`">{{ entry.action }} · {{ entry.actor }} · {{ readable(entry.at) }}</li></ol></section>
   </section>
 </template>
 <style scoped>

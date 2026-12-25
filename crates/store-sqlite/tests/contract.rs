@@ -1125,3 +1125,46 @@ async fn catalogue_field_names_bounds_wide_property_work() {
     assert_eq!(rows[0].field_names.first().unwrap(), "field-0000");
     assert_eq!(rows[0].field_names.last().unwrap(), "field-4094");
 }
+
+#[tokio::test]
+async fn catalogue_indexes_reachable_fields_in_pattern_schemas_with_a_work_bound() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let mut small = sample("Patterns", "1");
+    small.definition.schema = r#"{
+        "properties": {"by_code": {"type": "object", "patternProperties": {
+            "^x": {"properties": {"serial": {}}}
+        }}},
+        "$defs": {"unused": {"properties": {"hidden": {}}}}
+    }"#
+    .into();
+    store.put_draft(small).await.unwrap();
+    let fields = &store.list(Some("1")).await.unwrap()[0].field_names;
+    assert_eq!(fields, &["by_code", "serial"]);
+    assert!(
+        !fields
+            .iter()
+            .any(|field| field == "^x" || field == "hidden")
+    );
+
+    let patterns: serde_json::Map<String, serde_json::Value> = (0..5000)
+        .map(|i| {
+            (
+                format!("^pattern-{i:04}"),
+                serde_json::json!({"properties": {"serial": {}}}),
+            )
+        })
+        .collect();
+    let mut wide = sample("Patterns", "2");
+    wide.definition.schema = serde_json::json!({"patternProperties": patterns}).to_string();
+    store.put_draft(wide).await.unwrap();
+    assert!(
+        store.list(Some("2")).await.unwrap()[0]
+            .field_names
+            .is_empty()
+    );
+}

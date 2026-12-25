@@ -39,24 +39,26 @@ const confirm = (view: ReturnType<typeof page>) => view.findAll('button').find(b
 
 describe('group approval', () => {
   it('shows both exact selected pins, field changes, exclusions, and evidence', () => {
-    const view = page({ rows: [...rows].reverse() });
+    const supplemental = { ...current.reports[0]!, case: { ...caseKey, case_id: 'supplemental' } };
+    const view = page({ rows: [rows[1]!, { ...rows[0]!, current: { ...current, reports: [...current.reports, supplemental] } }] });
     const included = view.findAll('article');
     expect(included.map(row => row.get('h2').text())).toEqual(['First · 2', 'Second · 2']);
     expect(view.get('h1').text()).toBe('Release 2 types?');
     expect(included[0]!.get('[aria-label="Field changes"] tbody').findAll('th, td').map(cell => cell.text())).toEqual([
       'count', 'changed', 'integer · optional · {"maximum":3}', 'integer · optional · {"maximum":9}',
     ]);
-    for (const fact of ['First-pin-2', 'Compared with 1', '1/1 cases passed', '1/1 QA sign-offs passed', 'team/consumer / rust / wire / exact',
+    for (const fact of ['First-pin-2', 'Compared with 1', '1/1 required cases passed', '1/1 QA sign-offs passed', 'team/consumer / rust / wire / exact',
       commit, 'cargo test exact', artifact.path, artifact.digest, 'qa@team', 'checked exact artifact', 'First-evidence']) {
       expect(included[0]!.text()).toContain(fact);
     }
     expect(included[0]!.get('a').attributes('href')).toBe('https://example.test/team/consumer');
+    expect(included[0]!.text()).toContain('supplemental');
     expect(included[0]!.get('details summary').text()).toBe('Evidence and sign-offs');
     expect(included[0]!.text().split('First-evidence')).toHaveLength(2);
     expect(included[1]!.get('[aria-label="Field changes"] tbody').findAll('td').map(cell => cell.text())).toEqual([
       'changed', 'integer · optional · {"maximum":5}', 'integer · optional · {"maximum":12}',
     ]);
-    expect(included[1]!.text()).toContain('1/2 cases passed');
+    expect(included[1]!.text()).toContain('1/2 required cases passed');
     expect(included[1]!.text()).toContain('Missing case report.');
     expect(view.get('[aria-label="Excluded types"]').text()).toContain('Excluded · 2 · EVIDENCE_REQUIRED · Missing required QA evidence');
     expect(view.text()).toContain('none are released');
@@ -75,6 +77,60 @@ describe('group approval', () => {
     expect(confirm(view).attributes('disabled')).toBeDefined();
     await confirm(view).trigger('click');
     expect(view.emitted('confirm')).toBeUndefined();
+  });
+
+  it('offers the exact source for a first version with a date-time constraint', () => {
+    const definition = {
+      ...current.definition, model: 'class Stamped:\n    created: datetime\n',
+      schema: '{"type":"object","properties":{"created":{"type":"string","format":"date-time"}}}',
+    };
+    const view = page({ rows: [{ current: { ...current, definition }, prior: null, priorUnavailable: false }, rows[1]!] });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Field comparison incomplete.');
+    const source = card.get('[aria-label="Current version 2"]');
+    expect(source.findAll('pre').map(block => block.element.textContent)).toEqual([definition.model, definition.schema]);
+    expect(card.find('[aria-label="Previous version 1"]').exists()).toBe(false);
+    expect(confirm(view).attributes('disabled')).toBeDefined();
+    expect(view.get('input').attributes('disabled')).toBeUndefined();
+  });
+
+  it('identifies source changes outside identical projected fields', () => {
+    const prior = stored('First', '1');
+    prior.definition.renderings = { rust: 'pub struct Before;\n', python: 'class Before: ...' };
+    const definition = { ...current.definition, model: 'changed model\n',
+      renderings: { rust: 'pub struct After;\n', typescript: 'interface After {}' } };
+    const view = page({ rows: [{ current: { ...current, definition }, prior, priorUnavailable: false }, rows[1]!] });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Stored source changed outside the field table.');
+    for (const [label, exact] of [['Current version 2', definition], ['Previous version 1', prior.definition]] as const) {
+      expect(card.get(`[aria-label="${label}"]`).findAll('pre').map(block => block.element.textContent))
+        .toEqual([exact.model, exact.schema, ...Object.values(exact.renderings)]);
+    }
+  });
+
+  it.each(['current', 'prior'] as const)('keeps evidence alongside a partial %s projection', partialSide => {
+    const partial = (item: StoredType): StoredType => ({ ...item, definition: { ...item.definition, schema: '{"allOf":[{"type":"object"}]}' } });
+    const prior = stored('First', '1');
+    const view = page({ rows: [{
+      current: partialSide === 'current' ? partial(current) : current,
+      prior: partialSide === 'prior' ? partial(prior) : prior,
+      priorUnavailable: false,
+    }, rows[1]!] });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Field comparison incomplete.');
+    expect(card.get('[aria-label="Current version 2"] pre').element.textContent).toBe(current.definition.model);
+    expect(card.get('[aria-label="Previous version 1"] pre').element.textContent).toBe(prior.definition.model);
+    expect(card.get('li').text()).toBe(`${artifact.path} · ${artifact.digest}`);
+  });
+
+  it('shows current source and keeps an expected unavailable prior unready', () => {
+    const view = page({ rows: [{ ...rows[0]!, prior: null, priorUnavailable: true }, rows[1]!], acknowledged: true });
+    const card = view.findAll('article')[0]!;
+    expect(card.text()).toContain('Previous version unavailable.');
+    expect(card.get('[aria-label="Current version 2"] pre').element.textContent).toBe(current.definition.model);
+    expect(card.find('[aria-label="Previous version 1"]').exists()).toBe(false);
+    expect(view.get('input').attributes('disabled')).toBeDefined();
+    expect(confirm(view).attributes('disabled')).toBeDefined();
   });
 
   it('emits acknowledgement and confirms only when the current snapshot is ready and idle', async () => {
@@ -100,7 +156,8 @@ describe('group approval', () => {
   it.each(['lock', 'unlock'] as const)('shows the relevant sign-offs and consequence for %s', action => {
     const view = page({ review: { ...review, group: { ...review.group, action } },
       rows: [rows[0]!, { current: second, prior: null, priorUnavailable: false }] });
-    expect(view.get('[aria-label="First version fields"]').text()).toContain('count');
+    expect(view.get('[aria-label="Current version fields"]').text()).toContain('count');
+    expect(view.findAll('article')[1]!.text()).toContain('No released predecessor.');
     expect(view.text()).toContain(action === 'lock' ? 'author@team' : 'qa@team');
     expect(view.text()).toContain(action === 'lock' ? 'hold their definitions fixed' : 'clear their reports and QA sign-offs');
   });
