@@ -782,13 +782,23 @@ fn resolve(endpoint_flag: Option<&str>) -> Result<Endpoint, RequestError> {
 }
 
 fn load_transport() -> Result<TransportConfig, sc_config::ConfigError> {
-    let mut transport = match sc_config::load::<CliConfig>(sc_config::AppName::new(APP_NAME)?) {
-        Ok(config) => return Ok(config.transport),
-        Err(sc_config::ConfigError::MissingDefault { .. }) => TransportConfig::default(),
-        Err(error) => return Err(error),
-    };
-    transport.endpoint = Some("tcp:127.0.0.1:4177".into());
-    Ok(transport)
+    let app = sc_config::AppName::new(APP_NAME)?;
+    match sc_config::load::<CliConfig>(app.clone()) {
+        Ok(config) => Ok(config.transport),
+        Err(sc_config::ConfigError::MissingDefault { .. }) => sc_config::Layers::new()
+            .push(sc_config::ValueSource::new(
+                sc_config::Source::default("packaged"),
+                json!({"endpoint": "tcp:127.0.0.1:4177"}),
+            ))
+            .push(sc_config::FileSource::new("config/local.json").optional())
+            .push(sc_config::EnvSource::new(
+                app.env_prefix(),
+                std::env::vars_os().collect(),
+            ))
+            .load::<CliConfig>()
+            .map(|config| config.transport),
+        Err(error) => Err(error),
+    }
 }
 
 #[cfg(test)]
@@ -798,6 +808,29 @@ mod report_only_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packaged_default_endpoint_resolves_without_binding() {
+        const CHILD: &str = "TRUS_FALLBACK_TEST_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            let endpoint = resolve(None).ok().expect("resolve from empty cwd");
+            assert_eq!(endpoint, "tcp:127.0.0.1:4177".parse().unwrap());
+            return;
+        }
+        let empty = tempfile::tempdir().unwrap();
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .env_clear()
+            .env(CHILD, "1")
+            .current_dir(empty.path())
+            .args([
+                "--exact",
+                "tests::packaged_default_endpoint_resolves_without_binding",
+            ])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+    }
 
     #[test]
     fn unknown_flag_uses_the_usage_code() {
