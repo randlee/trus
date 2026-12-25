@@ -1,0 +1,86 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "wave 4 diff 60c7efb29f8a05e6f3e4588f15ecb930bf5b93bd..75cc86be558a4abffb64211cd1d5d8f96cfb93db",
+    "ui/",
+    "crates/daemon/",
+    "crates/store-sqlite/"
+  ],
+  "frozen_head": "75cc86be558a4abffb64211cd1d5d8f96cfb93db",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 883,
+      "limit": 883
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.189",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Type.vue:22-27",
+      "summary": "Large-definition diff shows only the first and last changed line",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.190",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:46-53",
+      "summary": "Diff says changed lines were omitted when none were, and repeats the marker",
+      "net_line_delta": -1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.191",
+      "severity": "important",
+      "location": "ui/src/App.vue:255-258",
+      "summary": "A refused transition is silent when the session ended while it was pending",
+      "net_line_delta": -1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.192",
+      "severity": "minor",
+      "location": "ui/src/App.vue:99-104",
+      "summary": "Alert banners are no longer cleared on navigation",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.193",
+      "severity": "minor",
+      "location": "ui/src/App.vue:88-95",
+      "summary": "A 401 on one operation leaves an unrelated pending type page blank",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -6
+}

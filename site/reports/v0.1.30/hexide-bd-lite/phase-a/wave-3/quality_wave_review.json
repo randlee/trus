@@ -47,7 +47,7 @@
       "location": "ui/src/contracts/Type.vue:45-48",
       "summary": "Definition diff hides a change in the middle of a model: unchanged rows fill the window",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed c35821d5e7515fd34e0377e2c6892633ad0d65d2"
     },
     {
       "id": "trs-phase-a.177",
@@ -55,7 +55,7 @@
       "location": "ui/src/contracts/Type.vue:26-30",
       "summary": "Large-input diff shows the same changed lines twice",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed c35821d5e7515fd34e0377e2c6892633ad0d65d2"
     },
     {
       "id": "trs-phase-a.178",
@@ -63,7 +63,7 @@
       "location": "ui/src/App.vue:245",
       "summary": "A refused lock, unlock or release is silently dropped if the user moved on while it was pending",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 75cc86be558a4abffb64211cd1d5d8f96cfb93db"
     },
     {
       "id": "trs-phase-a.179",
@@ -71,7 +71,7 @@
       "location": "ui/src/contracts/Evidence.vue:21",
       "summary": "Evidence page asks the user to select a type while the selected evidence is still loading",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed 75cc86be558a4abffb64211cd1d5d8f96cfb93db"
     }
   ],
   "net_line_delta": 9

@@ -48,7 +48,7 @@
       "location": "crates/store-sqlite/src/contract.rs:102",
       "summary": "The diagnostic restored for trs-phase-a.171 is discarded in the daemon: no tracing subscriber or log logger is installed, so the cause of a storage fault is still lost.",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed 4e145286544d56bce94c276f3a2dcef6e7a917dc"
     },
     {
       "id": "trs-phase-a.181",
@@ -80,7 +80,7 @@
       "location": "ui/src/contracts/Type.vue:15-23",
       "summary": "in the large-input fallback, one removal plus one insertion marks unchanged lines as added and removed.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed c35821d5e7515fd34e0377e2c6892633ad0d65d2"
     },
     {
       "id": "trs-phase-a.185",
@@ -88,7 +88,7 @@
       "location": "ui/src/App.vue:236-243",
       "summary": "a type or evidence read started during a transition is not superseded by the post-transition re-read, so its late answer overwrites it with pre-transition reports.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 75cc86be558a4abffb64211cd1d5d8f96cfb93db"
     },
     {
       "id": "trs-phase-a.186",
@@ -96,7 +96,7 @@
       "location": "ui/src/App.vue:131-136",
       "summary": "Evidence shows the previously viewed version after another version was selected and its page has not loaded or failed.",
       "net_line_delta": -2,
-      "outcome": "open"
+      "outcome": "fixed 75cc86be558a4abffb64211cd1d5d8f96cfb93db"
     },
     {
       "id": "trs-phase-a.187",
@@ -104,7 +104,7 @@
       "location": "ui/src/App.vue:100-105",
       "summary": "after a failed catalogue re-read Home and Types keep the old rows with nothing saying they are stale, including after a successful release.",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed 75cc86be558a4abffb64211cd1d5d8f96cfb93db"
     },
     {
       "id": "trs-phase-a.188",
@@ -112,7 +112,7 @@
       "location": "ui/src/App.vue:176-180",
       "summary": "after a pin-changed omission and Cancel, the dead digest stays selected and the next review drops that type with no omission.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 75cc86be558a4abffb64211cd1d5d8f96cfb93db"
     }
   ],
   "net_line_delta": 13
