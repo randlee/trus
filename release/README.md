@@ -127,3 +127,21 @@ publish all six first-time crate names. Establish crate ownership and any
 first-publish prerequisites separately, and confirm name and version
 availability before an explicitly authorized publication. Never print token
 values. The kit installer does not change these settings.
+
+## Stable installer channels
+
+The stable release manifest configures one Homebrew formula at `Formula/trus.rb` to install both
+`trus` and `trus-daemon`. The Scoop manifest at `bucket/trus.json` declares both binaries so the
+bucket update creates a shim for each command. Both channels use the platform archives from the
+stable GitHub release.
+
+WinGet uses package id `randlee.trus`. The first submission is manual because the pinned kit
+workflow updates an existing `winget-pkgs` entry. After an authorized stable GitHub release has
+published, render `release/winget/installer.yaml.j2` with that release's exact Windows ZIP URL and
+SHA-256, then submit the version, locale, and installer manifests through the owner fork. Do not
+submit the PR rehearsal archive or its test hash. The installer manifest has portable aliases for
+both `bin/trus.exe` and `bin/trus-daemon.exe`, including their versioned archive-root paths.
+
+Later WinGet updates use the kit's pinned Komac 2.16.0. It resolves versioned nested file paths
+from each new archive; keep both portable aliases in the first submission so later updates retain
+both commands.

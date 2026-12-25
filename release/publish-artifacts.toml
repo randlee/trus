@@ -6,6 +6,7 @@ archive_prefix = "trus"
 description = "Versioned type contracts with evidence and release review"
 homepage = "https://github.com/randlee/trus"
 license = "MIT"
+renderer_archive_path = "bin/trus"
 workspace_toml = "Cargo.toml"
 rust_toolchain = "1.98.1"
 
@@ -21,7 +22,7 @@ verify = "{selector_dir}/trus --version"
 
 [[release_targets]]
 target = "x86_64-unknown-linux-gnu"
-os = "ubuntu-24.04"
+os = "ubuntu-latest"
 archive = "tar.gz"
 [[release_targets]]
 target = "aarch64-unknown-linux-gnu"
@@ -87,3 +88,48 @@ wait_after_publish_seconds = 30
 name = "trus"
 [[release_binaries]]
 name = "trus-daemon"
+
+
+
+
+[channels.homebrew]
+workflow = "homebrew-publish.yml"
+dispatch_inputs = {  }
+tap_repository = "randlee/homebrew-tap"
+renderer_target = "x86_64-unknown-linux-gnu"
+
+[[channels.homebrew.formulas]]
+path = "Formula/trus.rb"
+template = "release/homebrew/formula.rb.j2"
+class = "Trus"
+binaries = ["trus", "trus-daemon"]
+test_binary = "trus"
+test_command = "--version"
+test_output = "trus "
+release_track = "stable"
+
+[[channels.homebrew.assets]]
+key = "macos_arm"
+target = "aarch64-apple-darwin"
+[[channels.homebrew.assets]]
+key = "macos_intel"
+target = "x86_64-apple-darwin"
+[[channels.homebrew.assets]]
+key = "linux"
+target = "x86_64-unknown-linux-gnu"
+
+[channels.winget]
+workflow = "winget-publish.yml"
+dispatch_inputs = {  }
+identifier = "randlee.trus"
+installer_target = "x86_64-pc-windows-msvc"
+
+[channels.scoop]
+workflow = "scoop-publish.yml"
+dispatch_inputs = {  }
+bucket_repository = "randlee/scoop-bucket"
+manifest_path = "bucket/trus.json"
+manifest_template = "release/scoop/manifest.json.j2"
+installer_target = "x86_64-pc-windows-msvc"
+binaries = ["trus", "trus-daemon"]
+renderer_target = "x86_64-unknown-linux-gnu"
