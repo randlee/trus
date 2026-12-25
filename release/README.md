@@ -34,6 +34,7 @@ python3 .github/scripts/release_artifacts.py build-plan --manifest "$manifest"
 python3 .github/scripts/release_artifacts.py verify-version-lockstep --manifest "$manifest" --workspace-toml Cargo.toml
 python3 .github/scripts/release_artifacts.py release-target-matrix --manifest "$manifest"
 python3 scripts/prerelease_tag.py --dry-run
+python3 .claude/skills/prerelease/scripts/prerelease.py --publish --dry-run
 cargo metadata --locked --format-version 1 --no-deps
 ```
 
@@ -47,3 +48,21 @@ x86-64 Windows. It uses the corresponding [GitHub-hosted runner labels](https://
 The install verifier reads the version from the installed `trus --version`.
 The packaged UI, fresh-directory daemon startup, both installed version flags,
 and archive execution remain first-prerelease acceptance gates.
+
+## Run an authorized prerelease
+
+Use the exact approved commit on a clean branch outside the protected branch
+list. If its version has already been tagged, prepare and review a version
+bump, including Cargo.lock and any lockstep inputs, on a new candidate commit.
+The tag adapter uses the committed version and leaves the candidate files intact.
+
+After Rand approves the candidate and its tag, run the kit entry point with
+`--publish --authorized`. The kit invokes the adapter, which checks local and
+origin tags, pushes the branch and prerelease tag atomically, and records the
+tag locally for the kit's archive check. On a push error or an uncertain
+connection outcome, inspect both origin refs before retrying. If only the
+local tag recording fails, recover the exact remote tag before proceeding.
+
+Rehearse the adapter without external publication using
+`python3 -m unittest discover -s scripts -p test_prerelease_tag.py`. The tests
+perform all real pushes against disposable local bare repositories.
