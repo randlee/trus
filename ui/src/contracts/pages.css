@@ -1,0 +1,19 @@
+.page-shell { min-height: 100vh; padding-bottom: 5.5rem; }
+.page-header { position: sticky; top: 0; z-index: 5; padding: .75rem max(1rem, calc((100vw - 1120px)/2)); background: var(--card, #fff); border-bottom: 1px solid var(--bd, #ddd); }
+.page-header__top { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.page-header__title { margin: 0; font-size: 1.35rem; }
+.page-header__search { flex: 1 1 14rem; }
+.page-header__tools { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.page-header__tabs { display: flex; gap: .25rem; overflow-x: auto; margin-top: .75rem; border-bottom: 1px solid var(--bd, #ddd); }
+.page-tab { display: inline-block; padding: .55rem .75rem; color: var(--fg2, #666); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+.page-tab--active { color: var(--fg, #1a1a1a); border-color: var(--fg, #1a1a1a); }
+.page-content { width: min(1120px, calc(100% - 2rem)); margin: 1.5rem auto; }
+.page-state { display: inline-flex; align-items: center; border-radius: 999px; padding: .15rem .55rem; background: var(--tile, #eee); color: var(--fg, #1a1a1a); }
+.page-state--draft { color: var(--warn, #854f0b); background: var(--warnbg, #faeeda); }
+.page-state--proposed { color: var(--warn, #854f0b); background: var(--warnbg, #faeeda); }
+.page-state--locked { color: var(--bad, #a32d2d); background: color-mix(in srgb, var(--bad, #a32d2d) 12%, transparent); }
+.page-state--ready, .page-state--released { color: var(--ok, #3b6d11); background: var(--okbg, #eaf3de); }
+.page-actionbar { position: fixed; z-index: 10; inset: auto 0 0; padding: .75rem 1rem; background: var(--card, #fff); border-top: 1px solid var(--bd, #ddd); box-shadow: 0 -4px 18px rgba(0,0,0,.08); }
+.page-actionbar__inner { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; width: min(1120px, 100%); margin: auto; }
+.page-catalogue, .page-type, .page-approval { min-width: 0; }
+@media (max-width: 600px) { .page-header { padding-inline: 1rem; } .page-header__top { align-items: stretch; } .page-header__tools { margin-left: 0; } .page-content { margin-block: 1rem; } .page-actionbar { padding: .65rem; } }
