@@ -36,7 +36,6 @@ rustc-ice-*.txt
 # Local state and outputs from the sc-runtime scaffold
 /config/local.json
 /ui/node_modules/
-/ui/package-lock.json
 /ui/dist/
 /tools/bin/
 /.sc-lint/venv/

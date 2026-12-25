@@ -2,13 +2,13 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const dir = mkdtempSync(join(tmpdir(), 'ui-types-'));
 try {
   const out = join(dir, 'types.ts');
-  const args = ['exec', '--no-install', '--', 'openapi-typescript', '../api/openapi.json', '-o', out];
-  const npm = process.env.npm_execpath;
-  const result = spawnSync(npm ? process.execPath : 'npm', npm ? [npm, ...args] : args, {
+  const cli = fileURLToPath(new URL('../node_modules/openapi-typescript/bin/cli.js', import.meta.url));
+  const result = spawnSync(process.execPath, [cli, '../api/openapi.json', '-o', out], {
     stdio: 'inherit', timeout: 120_000, killSignal: 'SIGKILL',
   });
   if (result.status !== 0) {
