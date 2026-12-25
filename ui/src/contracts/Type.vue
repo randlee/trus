@@ -39,8 +39,14 @@ async function copySource() {
   } catch { copyStatus.value = 'Could not copy source.'; }
 }
 const fieldChange = (field: SchemaField) => changes.value.find(change => change.after?.pointer === field.pointer)?.kind;
+const statusText = (row: TypeSummary) => displayStatus(row) === 'ready' ? 'Ready to release' : row.state === 'proposed' ? 'Ready to lock' : displayStatus(row);
+const visibleFields = computed(() => fields.value.rows.filter(field => field.pointer || Object.keys(field.limits).length || field.description));
+const fieldLabel = (field: SchemaField) => field.pointer ? field.label : 'Schema constraints';
+const readableLimits = (limits: SchemaField['limits']) => Object.entries(limits).map(([key, value]) =>
+  `${key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, char => char.toUpperCase())} ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`,
+).join(' · ');
 const fieldFacts = (field: SchemaField) => [field.type, field.required ? 'required' : 'optional',
-  Object.keys(field.limits).length ? JSON.stringify(field.limits) : '', field.description].filter(Boolean).join(' · ');
+  readableLimits(field.limits), field.description].filter(Boolean).join(' · ');
 function pretty(value: unknown) { return JSON.stringify(value, null, 2) ?? String(value); }
 function diff(before: string, after: string) {
   if (before === after) return [{ mark: '=', text: 'No changes; inputs are identical' }];
@@ -115,16 +121,16 @@ function diff(before: string, after: string) {
     <div class="type-breadcrumb"><a href="#/types">Types</a> / {{ item.pin.key.name }}</div>
     <header class="type-heading">
       <div><h1>{{ item.pin.key.name }} · {{ item.pin.key.version }}</h1>
-        <p>Kind: {{ item.definition.kind }} · Status: <span role="status" class="page-state" :class="`page-state--${displayStatus(summary)}`">{{ displayStatus(summary) === 'ready' ? 'Ready to release' : displayStatus(summary) }}</span></p>
-        <p class="type-pin">Pin digest: <code>{{ item.pin.digest }}</code></p>
+        <p>Kind: {{ item.definition.kind }} · Status: <span role="status" class="page-state" :class="`page-state--${displayStatus(summary)}`">{{ statusText(summary) }}</span></p>
         <label v-if="versions && versions.length > 1">Version <select aria-label="Type version" :value="item.pin.key.version" @change="open(item.pin.key.name, ($event.target as HTMLSelectElement).value)"><option v-for="version in versions" :key="version" :value="version">{{ version }}</option></select></label>
       </div>
       <div v-if="item.state !== 'draft'" class="actions type-actions">
         <button v-if="item.state === 'proposed'" @click="emit('review', 'lock', [item.pin.key])">Lock</button>
         <button v-if="item.state === 'locked'" @click="emit('review', 'unlock', [item.pin.key])">Unlock</button>
-        <button v-if="item.state === 'locked'" :disabled="Boolean(summary.release_blocker)" @click="emit('review', 'release', [item.pin.key])">Release</button>
+        <button v-if="item.state === 'locked'" class="primary" :disabled="Boolean(summary.release_blocker)" @click="emit('review', 'release', [item.pin.key])">Review release</button>
       </div>
     </header>
+    <details class="technical-ids"><summary>Technical IDs</summary><p>Pin digest: <code>{{ item.pin.digest }}</code></p><p>Lock ID: <code>{{ item.lock_id ?? 'none' }}</code></p><p>Evidence digest: <code>{{ item.evidence_digest }}</code></p></details>
     <p v-if="summary.release_blocker" class="type-notice">Release status: {{ summary.release_blocker.reason }}</p>
     <nav v-if="tab !== undefined" class="page-header__tabs" aria-label="Type details">
       <button v-for="entry in tabs" :key="entry" class="page-tab" :class="{ 'page-tab--active': tab === entry }"
@@ -137,9 +143,9 @@ function diff(before: string, after: string) {
     <section v-if="show('overview')" id="fields" class="type-card type-fields">
       <h2>{{ item.definition.kind === 'enum' ? 'Values' : 'Fields' }}</h2>
       <p v-if="fields.status !== 'complete'" role="status">Schema fields {{ fields.status }}.</p>
-      <div v-if="fields.rows.length" class="table-scroll" role="region" aria-label="Schema fields" tabindex="0"><table><thead><tr><th>Field</th><th>Type</th><th>Limits</th><th>Required</th><th>Description</th></tr></thead>
-        <tbody><tr v-for="field in fields.rows" :key="field.pointer" :class="{ nested: field.pointer.split('/properties/').length > 2, [fieldChange(field) ?? '']: true }">
-          <th scope="row"><code>{{ field.label }}</code> <small v-if="fieldChange(field)">{{ fieldChange(field) }}</small></th><td>{{ field.type }}</td><td><code>{{ Object.keys(field.limits).length ? pretty(field.limits) : '—' }}</code></td>
+      <div v-if="visibleFields.length" class="table-scroll" role="region" aria-label="Schema fields" tabindex="0"><table><thead><tr><th>Field</th><th>Type</th><th>Limits</th><th>Required</th><th>Description</th></tr></thead>
+        <tbody><tr v-for="field in visibleFields" :key="field.pointer" :class="{ nested: field.pointer.split('/properties/').length > 2, [fieldChange(field) ?? '']: true }">
+          <th scope="row"><code>{{ fieldLabel(field) }}</code> <small v-if="fieldChange(field)">{{ fieldChange(field) }}</small></th><td>{{ field.type }}</td><td>{{ readableLimits(field.limits) || '—' }}</td>
           <td>{{ field.required ? 'Yes' : 'Optional' }}</td><td>{{ field.description ?? '—' }}</td>
         </tr></tbody>
       </table></div>
@@ -155,13 +161,12 @@ function diff(before: string, after: string) {
       </div>
         <aside>
           <section class="type-card"><h2>Progress</h2><ul class="progress">
-            <li>Current status: {{ displayStatus(summary) === 'ready' ? 'Ready to release' : displayStatus(summary) }}</li>
+            <li>Current status: {{ statusText(summary) }}</li>
             <li>First reviews: {{ item.sign_offs.filter(sign => sign.stage === 'first' && sign.outcome === 'pass').length }} passed</li>
             <li>Required cases: {{ evidenceCases(item).slice(0, item.definition.required_cases.length).filter(group => group.report?.outcome === 'pass').length }} / {{ item.definition.required_cases.length }} passing</li>
             <li>QA reviews: {{ item.sign_offs.filter(sign => sign.stage === 'qa' && sign.outcome === 'pass').length }} passed</li>
           </ul></section>
           <section class="type-card"><h2>Details</h2><p>Kind: {{ item.definition.kind }}</p><p>Release status: {{ summary.release_blocker?.reason ?? 'No blocker' }}</p>
-            <details><summary>Technical IDs</summary><p>Pin digest: <code>{{ item.pin.digest }}</code></p><p>Lock ID: <code>{{ item.lock_id ?? 'none' }}</code></p><p>Evidence digest: <code>{{ item.evidence_digest }}</code></p></details>
           </section>
         </aside>
     </div>
@@ -173,13 +178,13 @@ function diff(before: string, after: string) {
         <p v-if="!priorFields">First version. No previous definition.</p>
         <p v-else-if="priorFields.status !== 'complete' || fields.status !== 'complete'" role="status">Field comparison incomplete.</p>
         <p v-else-if="!changes.length">{{ summary.change === 'unchanged' ? 'Definitions are identical.' : 'No projected fields changed.' }}</p>
-        <ul v-else aria-label="Field changes">
-          <li v-for="change in changes" :key="change.after?.pointer ?? change.before?.pointer">
-            <strong>{{ change.kind }} · {{ change.after?.label ?? change.before?.label }}</strong>
-            <p v-if="change.before">Before · {{ fieldFacts(change.before) }}</p>
-            <p v-if="change.after">After · {{ fieldFacts(change.after) }}</p>
-          </li>
-        </ul>
+        <div v-else class="table-scroll" role="region" aria-label="Field comparison" tabindex="0"><table aria-label="Field changes">
+          <thead><tr><th>Field / change</th><th>Before</th><th>After</th></tr></thead><tbody>
+            <tr v-for="change in changes" :key="change.after?.pointer ?? change.before?.pointer" :class="change.kind">
+              <th scope="row">{{ change.kind }} · {{ fieldLabel((change.after ?? change.before)!) }}</th>
+              <td>{{ change.before ? `Before · ${fieldFacts(change.before)}` : '—' }}</td><td>{{ change.after ? `After · ${fieldFacts(change.after)}` : '—' }}</td>
+            </tr>
+          </tbody></table></div>
         <h3>Model diff</h3>
         <pre><span v-for="(line, index) in diff(previous?.definition.model ?? summary.before ?? '', item.definition.model)" :key="`model/${index}`" :class="{ added: line.mark === '+', removed: line.mark === '−' }">{{ line.mark }} {{ line.text }}{{ '\n' }}</span></pre>
         <h3>JSON Schema diff</h3>
@@ -218,6 +223,9 @@ function diff(before: string, after: string) {
 .type-heading h1 { margin: 0; overflow-wrap: anywhere; }
 .type-heading p { margin: .35rem 0; }
 .type-actions { margin-left: auto; display: flex; gap: .5rem; }
+.type-actions .primary { background: #2454d9; border-color: #2454d9; color: #fff; }
+.type-actions .primary:disabled { opacity: .55; }
+.technical-ids { overflow-wrap: anywhere; color: var(--fg2); }
 .type-notice { background: var(--warnbg); color: var(--warn); padding: .75rem; border-radius: .5rem; }
 .page-header__tabs .page-tab { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: transparent; font-weight: 600; }
 .page-header__tabs .page-tab--active { border-color: #4872f0; }
@@ -230,7 +238,8 @@ table { width: 100%; min-width: 680px; table-layout: fixed; border-collapse: col
 th:first-child { width: 30%; }
 th, td { padding: .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--bd); }
 .nested th { padding-left: 1.5rem; }
-tr.added, tr.changed { background: var(--okbg); color: var(--fg); }
+tr.added { background: var(--okbg); color: var(--fg); }
+tr.changed { background: var(--warnbg); color: var(--fg); }
 pre { max-width: 100%; box-sizing: border-box; white-space: pre; overflow: auto; }
 code { overflow-wrap: anywhere; }
 .progress { padding-left: 1.2rem; }

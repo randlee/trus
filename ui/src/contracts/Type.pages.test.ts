@@ -44,8 +44,11 @@ describe('exact type pages', () => {
     const view = page('overview');
     const body = view.get('#fields tbody').text();
     expect(body).toContain('count');
-    expect(body).toContain('"maximum": 3');
+    expect(body).toContain('Maximum 3');
     expect(body).toContain('Count limit');
+    expect(body).not.toContain('Root');
+    expect(view.get('#fields tr.changed').text()).toContain('count');
+    expect(view.get('#fields tr.added').text()).toContain('new.field');
     expect(view.get('#samples').text()).toContain('checked.json');
     await view.get('#references button').trigger('click');
     expect(view.props('open')).toHaveBeenCalledWith('Reference', '1');
@@ -53,9 +56,11 @@ describe('exact type pages', () => {
     expect(view.emitted('tab')).toEqual([['changes']]);
     await view.setProps({ tab: 'changes' });
     const changes = view.get('[aria-label="Field changes"]').text();
-    for (const fact of ['changed · count', '"maximum":2', '"maximum":3', 'removed · old/field', 'added · new.field']) {
+    for (const fact of ['changed · count', 'Maximum 2', 'Maximum 3', 'removed · old/field', 'added · new.field']) {
       expect(changes).toContain(fact);
     }
+    expect(view.get('[aria-label="Field changes"] tr.changed').text()).toContain('Before · integer · optional · Maximum 2');
+    expect(view.get('[aria-label="Field changes"] tr.changed').text()).toContain('After · integer · optional · Maximum 3');
     expect(view.get('#changes').text()).toContain('JSON Schema diff');
   });
 
@@ -85,6 +90,8 @@ describe('exact type pages', () => {
     expect(evidence.get('article h2').text()).toBe('org/consumer / rust / contracts / exact-case');
     expect(evidence.get('article a').attributes('href')).toBe('https://example.test/org/consumer');
     expect(evidence.get('article li').text()).toBe(`target/result.json · ${digest}`);
+    expect(evidence.get('td code[title]').text()).toBe(commit.slice(0, 12));
+    expect(view.findAll('code').filter(code => code.text() === pin.digest)).toHaveLength(1);
     for (const fact of [commit, 'cargo test -- exact-case', 'author@team', 'first notes', 'reviewer@team', 'QA notes', 'bound-evidence']) {
       expect(evidence.text()).toContain(fact);
     }
@@ -136,12 +143,25 @@ describe('exact type pages', () => {
     expect(view.get('#evidence').text()).toContain('exact-case');
   });
 
+  it('labels a proposed type as ready to lock', async () => {
+    const view = page('overview');
+    await view.setProps({ item: { ...item, state: 'proposed' }, summary: { ...summary, state: 'proposed' } });
+    expect(view.get('.type-heading [role="status"]').text()).toBe('Ready to lock');
+  });
+
   it('does not call a changed definition identical when no fields changed', async () => {
     const view = page('changes', { ...previous, definition: { ...previous.definition, schema: item.definition.schema } });
     expect(view.get('#changes').text()).toContain('Changes since 1');
     expect(view.get('#changes').text()).toContain('No projected fields changed.');
     await view.setProps({ summary: { ...summary, change: 'unchanged' } });
     expect(view.get('#changes').text()).toContain('Definitions are identical.');
+  });
+
+  it('retains actual root constraints without an empty structural root row', async () => {
+    const view = page('overview');
+    await view.setProps({ item: { ...item, definition: { ...item.definition, schema: '{"type":"object","additionalProperties":false}' } } });
+    expect(view.get('#fields').text()).toContain('Schema constraints');
+    expect(view.get('#fields').text()).toContain('Additional properties false');
   });
 
 });
