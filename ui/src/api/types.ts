@@ -282,6 +282,8 @@ export interface components {
                 before?: string | null;
                 /** @description Change relative to the previous release. */
                 change: components["schemas"]["ChangeKind"];
+                /** @description Reachable property names in the submitted schema. */
+                field_names?: string[];
                 /** @description Definition kind. */
                 kind: string;
                 last_change?: components["schemas"]["HistoryEntry"] | null;
@@ -697,6 +699,8 @@ export interface components {
             before?: string | null;
             /** @description Change relative to the previous release. */
             change: components["schemas"]["ChangeKind"];
+            /** @description Reachable property names in the submitted schema. */
+            field_names?: string[];
             /** @description Definition kind. */
             kind: string;
             last_change?: components["schemas"]["HistoryEntry"] | null;

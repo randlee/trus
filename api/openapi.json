@@ -266,6 +266,13 @@
                   "$ref": "#/components/schemas/ChangeKind",
                   "description": "Change relative to the previous release."
                 },
+                "field_names": {
+                  "description": "Reachable property names in the submitted schema.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
                 "kind": {
                   "description": "Definition kind.",
                   "type": "string"
@@ -1440,6 +1447,13 @@
           "change": {
             "$ref": "#/components/schemas/ChangeKind",
             "description": "Change relative to the previous release."
+          },
+          "field_names": {
+            "description": "Reachable property names in the submitted schema.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "kind": {
             "description": "Definition kind.",

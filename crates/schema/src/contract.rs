@@ -398,6 +398,9 @@ pub struct TypeSummary {
     pub pin: Pin,
     /// Definition kind.
     pub kind: String,
+    /// Reachable property names in the submitted schema.
+    #[serde(default)]
+    pub field_names: Vec<String>,
     /// Current release state.
     pub state: TypeState,
     /// Previous released version, if one exists.

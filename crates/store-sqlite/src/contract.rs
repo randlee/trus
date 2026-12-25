@@ -675,10 +675,63 @@ fn preview_loaded(all: &[StoredType], request: GroupRequest) -> Result<GroupRevi
         omitted,
     })
 }
-fn summary(d: &Definition) -> String {
-    let schema: serde_json::Value = match serde_json::from_str(&d.schema) {
-        Ok(s) => s,
-        Err(_) => return d.kind.clone(),
+fn field_names(schema: Option<&serde_json::Value>) -> Vec<String> {
+    let Some(root) = schema else {
+        return Vec::new();
+    };
+    let mut names = std::collections::BTreeSet::new();
+    let mut visited = std::collections::HashSet::new();
+    let mut pending = vec![root];
+    let mut budget = 4095usize;
+    while let Some(node) = pending.pop() {
+        if !visited.insert(node as *const _) {
+            continue;
+        }
+        if let Some(properties) = node.get("properties").and_then(|v| v.as_object()) {
+            for (name, child) in properties.iter().take(budget) {
+                names.insert(name.clone());
+                pending.push(child);
+                budget -= 1;
+            }
+        }
+        if budget > 0
+            && let Some(reference) = node.get("$ref").and_then(|v| v.as_str())
+            && let Some(pointer) = reference.strip_prefix('#')
+            && let Some(target) = root.pointer(pointer)
+        {
+            pending.push(target);
+            budget -= 1;
+        }
+        let children = [
+            "items",
+            "additionalProperties",
+            "contains",
+            "if",
+            "then",
+            "else",
+            "allOf",
+            "anyOf",
+            "oneOf",
+            "prefixItems",
+        ]
+        .iter()
+        .filter_map(|key| node.get(key))
+        .flat_map(|child| {
+            child
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or(std::slice::from_ref(child))
+        });
+        for child in children.take(budget) {
+            pending.push(child);
+            budget -= 1;
+        }
+    }
+    names.into_iter().collect()
+}
+fn summary(d: &Definition, schema: Option<&serde_json::Value>) -> String {
+    let Some(schema) = schema else {
+        return d.kind.clone();
     };
     if let Some(values) = schema
         .get("enum")
@@ -758,7 +811,13 @@ async fn summaries<T: Tx>(
             })
             .max_by_key(|(i, _)| metadata[*i].0.unwrap_or(0))
             .map(|(_, p)| p);
-        let before = prev.map(|p| summary(&p.definition));
+        let before = prev.map(|p| {
+            summary(
+                &p.definition,
+                serde_json::from_str(&p.definition.schema).ok().as_ref(),
+            )
+        });
+        let schema = serde_json::from_str(&s.definition.schema).ok();
         let change = match prev {
             None => ChangeKind::Added,
             Some(p)
@@ -782,10 +841,11 @@ async fn summaries<T: Tx>(
         output.push(TypeSummary {
             pin: s.pin.clone(),
             kind: s.definition.kind.clone(),
+            field_names: field_names(schema.as_ref()),
             state: s.state,
             previous: prev.map(|p| p.pin.clone()),
             before,
-            after: summary(&s.definition),
+            after: summary(&s.definition, schema.as_ref()),
             change,
             release_blocker: omissions.iter().find(|o| o.key == s.pin.key).cloned(),
             review_token: s.review_token.clone(),
