@@ -1,0 +1,81 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui/src/App.vue",
+    "ui/src/contracts",
+    "ui/test",
+    "crates/service/Cargo.toml",
+    "crates/schema/Cargo.toml",
+    "Cargo.lock"
+  ],
+  "frozen_head": "9b7b2778b0b5d2826afa803636425d07317c5a51",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 949,
+      "limit": 949
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.263",
+      "severity": "minor",
+      "location": "ui/src/App.vue:77",
+      "summary": "historyRoute clears routeError twice (lines 69 and 77); the deletion named by trs-phase-a.234 was not made.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.264",
+      "severity": "minor",
+      "location": "ui/src/contracts/Approval.vue:22-36",
+      "summary": "A change only in samples, references, kind or required cases reads 'No projected fields changed.' on the approval card, the same as an identical definition.",
+      "net_line_delta": -4,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -5,
+  "triage": [
+    {
+      "finding": "trs-phase-a.263",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "App.vue:69 and :77 clear the same route error twice. Both produce the same settled route and the duplicate has no observed behavior defect. Carry one-line cleanup."
+    },
+    {
+      "finding": "trs-phase-a.264",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "Approval.vue:22-36 omits kind, samples, references and required_cases from the outside-field comparison. The displayed claim is scoped to projected fields. The Type page exposes the stored metadata, Approval exposes current cases, and the server still enforces exact pins and evidence. Carry a metadata comparison backed by canonical definition facts."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "Wave 7 conservative design review and QA complete at 9b7b277. Zero blockers and zero important findings. Two minor design findings carried, no fixes accepted and no successor wave recommended.\nWave 7 QA independently verified .233/.234/.237, .235/.238 and .243/.245. Browser smoke 1/1, Phase A 7/7 and UI 126/126 passed. Hosted project CI was in progress at the single read. Land only after it passes and the Wave 7 report is merged.\nNet production +11 against +12 summed original ceilings. App +3 and Approval +8 physical production lines, excluding tests. Rust counted production and crate ceilings unchanged. Removed two dev-dependency declarations and one lock edge, with zero measured production savings. No separate developer design question bead was identified.\nThe unused Service dev dependency and duplicate Schema serde declaration were the only accepted post-MVP simplify items (23 proposals, two fixes in one bead, 12 carry decisions and nine declines). No test or runtime code removed for that pass. Manifest diff check found a trailing blank line in crates/service/Cargo.toml:34, a cosmetic observation.\nPhase: 206 findings with calls, 135 fix calls across 39 distinct repair beads. Findings per repair: trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback=3, trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit=2, trs-phase-a.final_audit-wave_7.wave-fix_manifest_dependencies=2, trs-phase-a.final_correction-wave_4.wave-fix_daemon_log=1, trs-phase-a.final_correction-wave_4.wave-fix_diff=3, trs-phase-a.final_correction-wave_4.wave-fix_web_state=6, trs-phase-a.final_fix-wave_2.wave-fix_cli_cleanup=4, trs-phase-a.final_fix-wave_2.wave-fix_cli_proof=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_auth=3, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cleanup=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cron=4, trs-phase-a.final_fix-wave_2.wave-fix_fixtures_docs=2, trs-phase-a.final_fix-wave_2.wave-fix_repo_gates=4, trs-phase-a.final_fix-wave_2.wave-fix_schema_cleanup=3, trs-phase-a.final_fix-wave_2.wave-fix_schema_input=1, trs-phase-a.final_fix-wave_2.wave-fix_service_cleanup=2, trs-phase-a.final_fix-wave_2.wave-fix_service_input=1, trs-phase-a.final_fix-wave_2.wave-fix_store_faults=7, trs-phase-a.final_fix-wave_2.wave-fix_store_integrity=5, trs-phase-a.final_fix-wave_2.wave-fix_web_actions=10, trs-phase-a.final_fix-wave_2.wave-fix_web_catalogue=6, trs-phase-a.final_fix-wave_2.wave-fix_web_cleanup=6, trs-phase-a.final_fix-wave_2.wave-fix_web_detail=6, trs-phase-a.final_fix-wave_2.wave-fix_web_proof=4, trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate=1, trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic=1, trs-phase-a.final_repair-wave_3.wave-fix_web_diff=1, trs-phase-a.final_repair-wave_3.wave-fix_web_fault=3, trs-phase-a.final_repair-wave_3.wave-fix_web_review=5, trs-phase-a.final_verify-wave_6.wave-fix_app_recovery=6, trs-phase-a.final_verify-wave_6.wave-fix_approval_source=1, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation=2, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search=1, trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance=1, trs-phase-a.final_verify-wave_6.wave-fix_page_navigation=4, trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth=5, trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership=5, trs-phase-a.page_build-wave_5.wave-fix_definition_diff=3, trs-phase-a.page_build-wave_5.wave-fix_store_writer_log=1.\nfinding | call | fix bead | reason | decider\ntrs-phase-a.263 | decision | - | App.vue:69 and :77 clear the same route error twice. Both produce the same settled route and the duplicate has no observed behavior defect. Carry one-line cleanup. | trs-phase-a.final_audit-wave_7.wave_end-hexide_wave_triage\ntrs-phase-a.264 | decision | - | Approval.vue:22-36 omits kind, samples, references and required_cases from the outside-field comparison. The displayed claim is scoped to projected fields. The Type page exposes the stored metadata, Approval exposes current cases, and the server still enforces exact pins and evidence. Carry a metadata comparison backed by canonical definition facts. | trs-phase-a.final_audit-wave_7.wave_end-hexide_wave_triage\nPhase-wide removal accounting. Estimates can include test/manifest lines; landed column is measured production only.\ncrate | estimated | landed | kept | obsolete | pending\ntrus-cli | 276 | 0 | 226 | 9 | 41\ntrus-daemon | 540 | 0 | 431 | 13 | 96\ntrus-model | 6 | 0 | 0 | 6 | 0\ntrus-scaffold | 25 | 0 | 0 | 25 | 0\ntrus-schema | 240 | 0 | 211 | 0 | 28\ntrus-service | 36 | 0 | 4 | 18 | 13\ntrus-store-sqlite | 111 | 0 | 77 | 6 | 28\nui | 15 | 0 | 0 | 0 | 15\nweb | 141 | 0 | 77 | 1 | 63\nDiscrepancies: no Wave 7 one-finding repair. Phase-wide count: 10.\nHistorical closed findings missing triage_reason: trs-phase-a.19, trs-phase-a.20, trs-phase-a.21, trs-phase-a.22, trs-phase-a.23, trs-phase-a.24, trs-phase-a.25, trs-phase-a.26, trs-phase-a.27, trs-phase-a.28, trs-phase-a.29, trs-phase-a.30, trs-phase-a.31, trs-phase-a.32, trs-phase-a.33, trs-phase-a.34, trs-phase-a.35, trs-phase-a.36, trs-phase-a.37, trs-phase-a.38, trs-phase-a.39, trs-phase-a.40, trs-phase-a.41."
+}

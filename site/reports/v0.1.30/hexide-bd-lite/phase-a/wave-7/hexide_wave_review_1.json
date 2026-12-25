@@ -1,0 +1,44 @@
+{
+  "reviewer": "hexide-bd-reviewer (ui, manifests)",
+  "mode": "conservative",
+  "scope": [
+    "ui/src/App.vue",
+    "ui/src/contracts",
+    "ui/test",
+    "crates/service/Cargo.toml",
+    "crates/schema/Cargo.toml",
+    "Cargo.lock"
+  ],
+  "frozen_head": "9b7b2778b0b5d2826afa803636425d07317c5a51",
+  "crates": [
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.263",
+      "severity": "minor",
+      "location": "ui/src/App.vue:77",
+      "summary": "historyRoute clears routeError twice (lines 69 and 77); the deletion named by trs-phase-a.234 was not made.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.264",
+      "severity": "minor",
+      "location": "ui/src/contracts/Approval.vue:22-36",
+      "summary": "A change only in samples, references, kind or required cases reads 'No projected fields changed.' on the approval card, the same as an identical definition.",
+      "net_line_delta": -4,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -5
+}

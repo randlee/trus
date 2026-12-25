@@ -47,7 +47,7 @@
       "location": "ui/src/App.vue:299-303",
       "summary": "'Loading type…' stays beside the error when the re-read after a transition fails and the page's first read was pending (incomplete .221).",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 26d5efeb61e98fadb083ed7d3bed5ad1f2780a9f"
     },
     {
       "id": "trs-phase-a.234",
@@ -55,7 +55,7 @@
       "location": "ui/src/App.vue:85-93",
       "summary": "Catalogue tab, filter or search changes leave the malformed-address alert (incomplete .225).",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 26d5efeb61e98fadb083ed7d3bed5ad1f2780a9f"
     },
     {
       "id": "trs-phase-a.235",
@@ -63,7 +63,7 @@
       "location": "ui/src/contracts/Approval.vue:84",
       "summary": "A card with any field-table change hides model, schema and rendering changes made outside those fields (residual of the .199 area).",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 44c8cedba4c8000d1e4213db70efd77a092cee7c"
     },
     {
       "id": "trs-phase-a.236",
@@ -79,7 +79,7 @@
       "location": "ui/test/contracts.spec.ts:525",
       "summary": "Assertion for a removed message cannot fail (incomplete .228).",
       "net_line_delta": -1,
-      "outcome": "open"
+      "outcome": "fixed 26d5efeb61e98fadb083ed7d3bed5ad1f2780a9f"
     },
     {
       "id": "trs-phase-a.238",
@@ -87,7 +87,7 @@
       "location": "ui/src/contracts/Approval.vue:21",
       "summary": "A layout or enum-text change is invisible on the approval card, which says no projected fields changed",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 44c8cedba4c8000d1e4213db70efd77a092cee7c"
     },
     {
       "id": "trs-phase-a.239",
