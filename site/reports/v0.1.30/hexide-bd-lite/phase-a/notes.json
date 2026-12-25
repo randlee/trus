@@ -1,5 +1,8 @@
 {
   "H1": "delivered: immutable versioned types, exact exports, draft review and authenticated group lock/release",
   "H2": "delivered: auditable submitted consumer evidence and sign-offs, with local Python/Rust and browser proof",
-  "H3": "not delivered: the owner-named outside consumer and its pinned-export drift proof are still outstanding"
+  "H3": "not delivered: the owner-named outside consumer and its pinned-export drift proof are still outstanding",
+  "Wave review panels": "The headline counts 183 findings and 128 fixes across the seven wave review panels.",
+  "Phase-end findings audit": "The audit at 7b802812 covers 289 findings: 229 implementation and 60 plan findings. It attributes 215 fixes that were landed, records 73 rejections, and tracks one recurrence (.158, reopened as .265). See phase-end/findings_audit.md.",
+  "Line limits": "The retrospective lists measured task overruns, their causes and dispositions, and enforced Rust crate ceiling changes. The phase gross line cap is accounted for separately."
 }
