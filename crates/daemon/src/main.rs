@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 use trus_daemon::composition::report_bound;
 
 #[derive(Parser, Debug)]
-#[command(name = trus_daemon::APP_NAME)]
+#[command(name = env!("CARGO_BIN_NAME"), version)]
 struct Args {
     /// Listen endpoint override (`uds:<path>` or `tcp:<socket-addr>`).
     #[arg(long)]

@@ -1,0 +1,89 @@
+schema_version = 1
+
+[project]
+name = "trus"
+archive_prefix = "trus"
+description = "Versioned type contracts with evidence and release review"
+homepage = "https://github.com/randlee/trus"
+license = "MIT"
+workspace_toml = "Cargo.toml"
+rust_toolchain = "1.98.1"
+
+[prerelease]
+tag_prefix = "prerelease/v"
+tag_script = "scripts/prerelease_tag.py"
+install_root = "~/.trus-builds"
+binaries = ["trus", "trus-daemon"]
+protected_branches = ["develop", "main"]
+selector_dir = { darwin = "~/.trus-builds/selectors/darwin", linux = "~/.trus-builds/selectors/linux", windows = "%LOCALAPPDATA%\\Trus\\prerelease-selectors" }
+post_install = "{selector_dir}/trus-daemon --help"
+verify = "{selector_dir}/trus --version"
+
+[[release_targets]]
+target = "x86_64-unknown-linux-gnu"
+os = "ubuntu-24.04"
+archive = "tar.gz"
+[[release_targets]]
+target = "aarch64-unknown-linux-gnu"
+os = "ubuntu-24.04-arm"
+archive = "tar.gz"
+[[release_targets]]
+target = "x86_64-apple-darwin"
+os = "macos-15-intel"
+archive = "tar.gz"
+[[release_targets]]
+target = "aarch64-apple-darwin"
+os = "macos-15"
+archive = "tar.gz"
+[[release_targets]]
+target = "x86_64-pc-windows-msvc"
+os = "windows-2025"
+archive = "zip"
+
+[[crates]]
+artifact = "trus-schema"
+package = "trus-schema"
+cargo_toml = "crates/schema/Cargo.toml"
+publish = false
+publish_order = 0
+wait_after_publish_seconds = 0
+[[crates]]
+artifact = "trus-api-types"
+package = "trus-api-types"
+cargo_toml = "crates/api-types/Cargo.toml"
+publish = false
+publish_order = 0
+wait_after_publish_seconds = 0
+[[crates]]
+artifact = "trus-store-sqlite"
+package = "trus-store-sqlite"
+cargo_toml = "crates/store-sqlite/Cargo.toml"
+publish = false
+publish_order = 0
+wait_after_publish_seconds = 0
+[[crates]]
+artifact = "trus-service"
+package = "trus-service"
+cargo_toml = "crates/service/Cargo.toml"
+publish = false
+publish_order = 0
+wait_after_publish_seconds = 0
+[[crates]]
+artifact = "trus-cli"
+package = "trus-cli"
+cargo_toml = "crates/cli/Cargo.toml"
+publish = false
+publish_order = 0
+wait_after_publish_seconds = 0
+[[crates]]
+artifact = "trus-daemon"
+package = "trus-daemon"
+cargo_toml = "crates/daemon/Cargo.toml"
+publish = false
+publish_order = 0
+wait_after_publish_seconds = 0
+
+[[release_binaries]]
+name = "trus"
+[[release_binaries]]
+name = "trus-daemon"

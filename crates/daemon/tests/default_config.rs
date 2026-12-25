@@ -4,6 +4,14 @@ use sc_runtime::{Daemon, testing::DaemonFixture};
 use sc_transport::{AppName, Client};
 use utoipa_axum::router::OpenApiRouter;
 
+#[test]
+fn packaged_defaults_match_the_maintained_config() {
+    assert_eq!(
+        include_str!("../../../config/default.json"),
+        include_str!("../config/packaged-default.json"),
+    );
+}
+
 #[tokio::test]
 async fn generated_config_serves_ui_for_ipv6_loopback_host() {
     let mut config: trus_daemon::AppConfig =
