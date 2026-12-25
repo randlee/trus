@@ -7,7 +7,7 @@ mod membership;
 pub use membership::{EngineMembership, Membership, MembershipError};
 
 /// Name of the database schema documentation folder.
-pub const STORE_NAME: &str = "widgets";
+pub const STORE_NAME: &str = "trus";
 
 /// SQLite database configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
