@@ -90,4 +90,22 @@ describe('exact type pages', () => {
     await view.setProps({ tab: 'history' });
     expect(view.get('#history-current-pin li').text()).toContain('lock · locker@team');
   });
+
+  it('keeps evidence reports distinct when slash-delimited case labels would collide', async () => {
+    const first = { repo: 'a/b', language: 'c', suite: 'd', case_id: 'e' };
+    const second = { repo: 'a', language: 'b/c', suite: 'd', case_id: 'e' };
+    const evidence = page('evidence', null);
+    await evidence.setProps({ item: { ...item, definition: { ...item.definition, required_cases: [first, second] }, reports: [
+      { case: first, commit: 'commit-first', outcome: 'pass', command: 'first command', repo_url: 'https://first.test', artifacts: [{ path: 'first.json', digest: 'first-digest' }] },
+      { case: second, commit: 'commit-second', outcome: 'fail', command: 'second command', repo_url: 'https://second.test', artifacts: [{ path: 'second.json', digest: 'second-digest' }] },
+    ] } });
+    const cases = evidence.findAll('#evidence article').filter(article => article.find('h2').exists());
+    expect(cases).toHaveLength(2);
+    expect(cases[0]!.get('h2').text()).toBe('a/b / c / d / e');
+    expect(cases[0]!.text()).toContain('first command');
+    expect(cases[0]!.text()).toContain('first.json');
+    expect(cases[1]!.get('h2').text()).toBe('a / b/c / d / e');
+    expect(cases[1]!.text()).toContain('second command');
+    expect(cases[1]!.text()).toContain('second.json');
+  });
 });
