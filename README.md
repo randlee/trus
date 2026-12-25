@@ -4,15 +4,17 @@ Trus records versioned JSON and C interop type definitions, review history, and 
 
 ## Installed consumer quickstart
 
-1. **Get both programs.** Once the release is published, open
-   [GitHub Releases](https://github.com/randlee/trus/releases). Download the
-   archive for your OS and CPU and `checksums.txt` from the same release.
+1. **Get both programs.** Open the
+   [`prerelease/v0.1.1` release](https://github.com/randlee/trus/releases/tag/prerelease/v0.1.1).
+   Download the archive for your OS and CPU and `checksums.txt` from the same release.
    Run the commands from the download directory using your archive's exact
    filename. Each example verifies only the selected archive before extracting.
 
    On macOS, this example uses the Apple Silicon archive for version 0.1.1.
    On Linux, set `archive` to your Linux filename and replace
-   `shasum -a 256 -c -` with `sha256sum -c -`.
+   `shasum -a 256 -c -` with `sha256sum -c -`. macOS may block these
+   non-notarized binaries after a browser download. If that happens, see
+   [Apple's guidance on opening downloaded software](https://support.apple.com/en-us/102445).
 
    ```sh
    archive=trus_0.1.1_aarch64-apple-darwin.tar.gz
@@ -49,26 +51,49 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    Expand-Archive -LiteralPath $archive -DestinationPath . -ErrorAction Stop
    ```
 
-2. **Start a disposable instance.** Before starting the daemon, follow
-   [Configure web approval](docs/user/type-release.md#configure-web-approval)
-   to set the operator name and password hash. From a clean working directory,
-   run the daemon and keep it running.
+2. **Start a disposable instance.** Steps 2–5 use a POSIX shell and require
+   Git, `uv` with Python, `curl`, `jq`, a browser, and the installed Trus
+   programs on `PATH`. Clone the exact tag matching the downloaded binaries
+   to get the guide and synthetic fixtures.
 
    ```sh
-   mkdir trus-instance
-   cd trus-instance
-   trus-daemon --endpoint tcp:127.0.0.1:0
+   instance=$(mktemp -d "${TMPDIR:-/tmp}/trus-quickstart.XXXXXX")
+   cd "$instance"
+   instance=$(pwd -P)
+   mkdir "$instance/state" "$instance/home"
+   git clone --depth 1 --branch prerelease/v0.1.1 https://github.com/randlee/trus.git source
+   printf 'Quickstart directory: %s\n' "$instance"
    ```
 
-   Open the reported `http://127.0.0.1:<port>` address in your browser.
-   In a second shell with the same `bin` on `PATH`, work from the instance
-   directory and set `origin` to that reported HTTP URL, without a trailing
-   slash. Set `source` to the absolute path of a checkout containing the
-   [synthetic fixtures](fixtures/phase-a/FORMAT.md).
+   In the daemon shell, enter an operator name and generate the password hash
+   interactively. Quoting the hash assignment preserves the literal
+   Argon2id value. Use the same name and password when signing in. See the
+   [web approval setup](https://github.com/randlee/trus/blob/prerelease/v0.1.1/docs/user/type-release.md#configure-web-approval) in
+   the matching tag for details.
+
+   ```sh
+   printf 'Approver name: '
+   IFS= read -r TRUS_APPROVER_NAME
+   TRUS_APPROVER_PASSWORD_HASH="$(uv run --with argon2-cffi python -c 'from argon2 import PasswordHasher; from getpass import getpass; print(PasswordHasher().hash(getpass("Approver password: ")))')"
+   export TRUS_APPROVER_NAME TRUS_APPROVER_PASSWORD_HASH
+   HOME="$instance/home" TRUS__INSTANCE_ROOT="$instance/state" \
+     trus-daemon --endpoint tcp:127.0.0.1:0
+   ```
+
+   Leave the daemon running and open its reported `http://127.0.0.1:<port>`
+   address in your browser. In a second shell with the same `bin` on `PATH`,
+   change to the printed quickstart directory. Set `origin` to that reported
+   URL without a trailing slash. Confirm the daemon created its database
+   under the isolated state root before continuing.
+
+   ```sh
+   source="$(pwd -P)/source"
+   test -f state/trus.db
+   ```
 
 3. **Submit a Draft and sign it off.** For the synthetic `Pin` example, verify
    the model/schema pair, source hashes, and sample from the checkout. Save
-   the live pin returned by `add`. The [type release guide](docs/user/type-release.md)
+   the live pin returned by `add`. The [type release guide](https://github.com/randlee/trus/blob/prerelease/v0.1.1/docs/user/type-release.md)
    describes how to prepare your own Draft payload.
 
    ```sh
@@ -104,13 +129,22 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    ```
 
    Verify the exported bytes as described in the
-   [type release guide](docs/user/type-release.md#reproduce-consumer-evidence).
-   Run the consumer checks yourself against that export. For each required
-   case, prepare a `report.json` containing the report data described in the
-   [fixture format](fixtures/phase-a/FORMAT.md). Record the actual outcome,
-   reproduction command, repository URL, exact Git commit you tested, and
-   relevant artifact digests. Keep private values and artifacts out of public
-   instances. Wrap and submit each report using the captured pin and lock ID.
+   [type release guide](https://github.com/randlee/trus/blob/prerelease/v0.1.1/docs/user/type-release.md#reproduce-consumer-evidence).
+   Run your consumer checks against that export, then list the exact case
+   objects the definition requires.
+
+   ```sh
+   jq -c '.required_cases[]' definition.json
+   ```
+
+   Create and submit one `report.json` per listed case. Use
+   [`report-40.json`](https://github.com/randlee/trus/blob/prerelease/v0.1.1/fixtures/phase-a/evidence/report-40.json)
+   as a shape example and replace its values. Copy the complete case object
+   from the export, including `repo`, `language`, `suite`, and `case_id`.
+   Record the actual outcome, reproduction command, repository URL, exact
+   Git commit you tested, and relevant artifact digests. Keep private values
+   and artifacts out of public instances. Wrap and submit each report using
+   the captured pin and lock ID.
 
    ```sh
    jq -n --slurpfile pin pin.json --slurpfile lock lock-id.json \
@@ -121,10 +155,14 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    ```
 
 5. **Check evidence and readiness.** Under **Types**, open **All** and select
-   that exact type version. Open **Evidence** to see the case reports. **Technical IDs** shows the pin
-   digest, and **Commit and artifacts** on each report shows its provenance.
+   that exact type version. Open **Evidence** to see the case reports.
+   **Technical IDs** shows the pin digest, and **Commit and artifacts** on each report shows its provenance.
    Once all required cases pass, an independent QA reviewer reproduces the
-   results and submits a passing sign-off on the current evidence digest.
+   results and
+   [submits a passing sign-off](https://github.com/randlee/trus/blob/prerelease/v0.1.1/docs/user/type-release.md#reproduce-consumer-evidence)
+   on the current evidence digest. The tagged
+   [fixture format](https://github.com/randlee/trus/blob/prerelease/v0.1.1/fixtures/phase-a/FORMAT.md)
+   shows the QA payload.
    Subsequent reports clear QA sign-offs for the lock. Once the locked version
    is eligible, the operator can review it for release in the approval UI.
 
