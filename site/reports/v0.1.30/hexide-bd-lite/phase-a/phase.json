@@ -1,0 +1,560 @@
+{
+ "phase": "a",
+ "pr": {
+  "url": "https://github.com/randlee/trus/pull/21",
+  "number": "21"
+ },
+ "base": "693d3678270b4c79b10d91fbba9d96bfe5695820",
+ "final": "7b802812c4680002374b3cb65ae85608a8470dd7",
+ "start": "2026-12-23 23:51 UTC",
+ "end": "2026-12-25 03:46 UTC",
+ "wall_h": 27.9,
+ "headline": {
+  "prod_base": 3185,
+  "prod_final": 4317,
+  "prod_delta": 1132,
+  "dev_hours": 10.6,
+  "findings": 183,
+  "fixed": 128,
+  "fix_beads": 48
+ },
+ "deliverables": [],
+ "notes": {
+  "H1": "delivered: immutable versioned types, exact exports, draft review and authenticated group lock/release",
+  "H2": "delivered: auditable submitted consumer evidence and sign-offs, with local Python/Rust and browser proof",
+  "H3": "not delivered: the owner-named outside consumer and its pinned-export drift proof are still outstanding",
+  "Wave review panels": "The headline counts 183 findings and 128 fixes across the seven wave review panels.",
+  "Phase-end findings audit": "The audit at 7b802812 covers 289 findings: 229 implementation and 60 plan findings. It attributes 215 fixes that were landed, records 73 rejections, and tracks one recurrence (.158, reopened as .265). See phase-end/findings_audit.md.",
+  "Line limits": "The retrospective lists measured task overruns, their causes and dispositions, and enforced Rust crate ceiling changes. The phase gross line cap is accounted for separately."
+ },
+ "agents": [
+  {
+   "agent": "lintel",
+   "dev_h": 4.6
+  },
+  {
+   "agent": "arch-trus",
+   "dev_h": 2.5
+  },
+  {
+   "agent": "strut",
+   "dev_h": 1.8
+  },
+  {
+   "agent": "trestle",
+   "dev_h": 1.5
+  },
+  {
+   "agent": "trus-qa",
+   "dev_h": 0.2
+  }
+ ],
+ "waves": [
+  {
+   "wave": 1,
+   "deliverables": "Core MVP",
+   "start": "12-24 17:57",
+   "end": "12-24 19:57",
+   "wall_h": 2.0,
+   "dev_h": 2.1,
+   "freeze_to_triage_h": 0.7,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 2,
+   "deliverables": "First corrective wave",
+   "start": "12-24 19:53",
+   "end": "12-24 21:42",
+   "wall_h": 1.8,
+   "dev_h": 1.8,
+   "freeze_to_triage_h": 0.5,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 3,
+   "deliverables": "Audit and browser repair",
+   "start": "12-24 21:40",
+   "end": "12-25 00:35",
+   "wall_h": 2.9,
+   "dev_h": 0.9,
+   "freeze_to_triage_h": 2.4,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 4,
+   "deliverables": "Diff, browser state and logging",
+   "start": "12-25 00:38",
+   "end": "12-25 01:18",
+   "wall_h": 0.7,
+   "dev_h": 0.5,
+   "freeze_to_triage_h": 0.2,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 5,
+   "deliverables": "Approved page redesign",
+   "start": "12-25 01:11",
+   "end": "12-25 02:56",
+   "wall_h": 1.7,
+   "dev_h": 2.3,
+   "freeze_to_triage_h": 0.8,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 6,
+   "deliverables": "Final review findings",
+   "start": "12-25 02:46",
+   "end": "12-25 03:10",
+   "wall_h": 0.4,
+   "dev_h": 0.2,
+   "freeze_to_triage_h": 0.2,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 7,
+   "deliverables": "Exact approval audit and terminal feedback",
+   "start": "12-25 03:12",
+   "end": "12-25 03:21",
+   "wall_h": 0.2,
+   "dev_h": 0.1,
+   "freeze_to_triage_h": 0.1,
+   "blocked_h": 0.0
+  }
+ ],
+ "points": [
+  "base",
+  "w1",
+  "w2",
+  "w3",
+  "w4",
+  "w5",
+  "w6",
+  "w7",
+  "final"
+ ],
+ "crates": [
+  {
+   "crate": "api-types",
+   "limit": 185,
+   "sizes": [
+    279,
+    176,
+    176,
+    176,
+    176,
+    176,
+    176,
+    176,
+    176
+   ],
+   "delta": -103
+  },
+  {
+   "crate": "cli",
+   "limit": 750,
+   "sizes": [
+    507,
+    728,
+    703,
+    703,
+    703,
+    703,
+    703,
+    703,
+    703
+   ],
+   "delta": 196
+  },
+  {
+   "crate": "daemon",
+   "limit": 1570,
+   "sizes": [
+    1535,
+    1533,
+    1452,
+    1452,
+    1482,
+    1482,
+    1482,
+    1482,
+    1482
+   ],
+   "delta": -53
+  },
+  {
+   "crate": "schema",
+   "limit": 748,
+   "sizes": [
+    502,
+    691,
+    719,
+    719,
+    719,
+    721,
+    721,
+    721,
+    721
+   ],
+   "delta": 219
+  },
+  {
+   "crate": "service",
+   "limit": 320,
+   "sizes": [
+    202,
+    305,
+    286,
+    286,
+    286,
+    286,
+    286,
+    286,
+    286
+   ],
+   "delta": 84
+  },
+  {
+   "crate": "store-sqlite",
+   "limit": 949,
+   "sizes": [
+    160,
+    847,
+    880,
+    883,
+    883,
+    943,
+    949,
+    949,
+    949
+   ],
+   "delta": 789
+  }
+ ],
+ "totals": [
+  3185,
+  4280,
+  4216,
+  4219,
+  4249,
+  4311,
+  4317,
+  4317,
+  4317
+ ],
+ "growth": [
+  {
+   "crate": "api-types",
+   "delta": -103,
+   "top_growth": "trs-phase-a.waves-wave_1.wave-dev_contract (+96)",
+   "top_title": "Contract: trus type release MVP"
+  },
+  {
+   "crate": "cli",
+   "delta": 196,
+   "top_growth": "trs-phase-a.waves-wave_1.wave-dev_cli (+260), trs-phase-a.final_fix-wave_2.wave-fix_cli_proof (+9)",
+   "top_title": "Cli: trus type release MVP"
+  },
+  {
+   "crate": "daemon",
+   "delta": -53,
+   "top_growth": "trs-phase-a.waves-wave_1.wave-dev_daemon (+480), trs-phase-a.final_correction-wave_4.wave-fix_daemon_log (+30), trs-phase-a.waves-wave_1.wave-dev_proof (+28)",
+   "top_title": "Daemon: trus type release MVP"
+  },
+  {
+   "crate": "schema",
+   "delta": 219,
+   "top_growth": "trs-phase-a.waves-wave_1.wave-dev_contract (+477), trs-phase-a.final_fix-wave_2.wave-fix_schema_input (+49), trs-phase-a.final_fix-wave_2.wave-fix_store_integrity (+8)",
+   "top_title": "Contract: trus type release MVP"
+  },
+  {
+   "crate": "service",
+   "delta": 84,
+   "top_growth": "trs-phase-a.waves-wave_1.wave-dev_service (+220)",
+   "top_title": "Service: trus type release MVP"
+  },
+  {
+   "crate": "store-sqlite",
+   "delta": 789,
+   "top_growth": "trs-phase-a.waves-wave_1.wave-dev_store (+761), trs-phase-a.page_build-wave_5.wave-dev_catalogue_contract (+60), trs-phase-a.final_fix-wave_2.wave-fix_store_faults (+30)",
+   "top_title": "Store: trus type release MVP"
+  }
+ ],
+ "reviewers": [
+  {
+   "reviewer": "hexide-bd-reviewer",
+   "findings": 155,
+   "fixed": 109,
+   "declined": 5,
+   "duplicate": 12,
+   "decline_rate": "3%"
+  },
+  {
+   "reviewer": "quality-mgr",
+   "findings": 28,
+   "fixed": 19,
+   "declined": 0,
+   "duplicate": 2,
+   "decline_rate": "0%"
+  }
+ ],
+ "repeats": [
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.83",
+   "again": "wave 3 trs-phase-a.187"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.83",
+   "again": "wave 4 trs-phase-a.192"
+  },
+  {
+   "file": "ui/src/contracts/client.ts",
+   "first": "wave 1 trs-phase-a.88",
+   "again": "wave 2 trs-phase-a.172"
+  },
+  {
+   "file": "ui/src/contracts/Evidence.vue",
+   "first": "wave 1 trs-phase-a.89",
+   "again": "wave 3 trs-phase-a.179"
+  },
+  {
+   "file": "ui/src/contracts/Evidence.vue",
+   "first": "wave 1 trs-phase-a.89",
+   "again": "wave 5 trs-phase-a.228"
+  },
+  {
+   "file": "ui/src/contracts/Evidence.vue",
+   "first": "wave 1 trs-phase-a.97",
+   "again": "wave 5 trs-phase-a.228"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.135",
+   "again": "wave 2 trs-phase-a.163"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.137",
+   "again": "wave 7 trs-phase-a.263"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.138",
+   "again": "wave 2 trs-phase-a.163"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.138",
+   "again": "wave 5 trs-phase-a.225"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.141",
+   "again": "wave 5 trs-phase-a.230"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.145",
+   "again": "wave 2 trs-phase-a.165"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.145",
+   "again": "wave 3 trs-phase-a.183"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.145",
+   "again": "wave 4 trs-phase-a.189"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.145",
+   "again": "wave 5 trs-phase-a.229"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.146",
+   "again": "wave 2 trs-phase-a.165"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.146",
+   "again": "wave 3 trs-phase-a.183"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.146",
+   "again": "wave 5 trs-phase-a.229"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.147",
+   "again": "wave 2 trs-phase-a.165"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.147",
+   "again": "wave 3 trs-phase-a.183"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.147",
+   "again": "wave 3 trs-phase-a.177"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.147",
+   "again": "wave 5 trs-phase-a.229"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.148",
+   "again": "wave 2 trs-phase-a.165"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.148",
+   "again": "wave 3 trs-phase-a.184"
+  },
+  {
+   "file": "ui/src/contracts/Type.vue",
+   "first": "wave 1 trs-phase-a.148",
+   "again": "wave 5 trs-phase-a.229"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.149",
+   "again": "wave 2 trs-phase-a.164"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.149",
+   "again": "wave 4 trs-phase-a.193"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.149",
+   "again": "wave 6 trs-phase-a.234"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.151",
+   "again": "wave 2 trs-phase-a.162"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.77",
+   "again": "wave 3 trs-phase-a.187"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.77",
+   "again": "wave 4 trs-phase-a.192"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-a.79",
+   "again": "wave 2 trs-phase-a.162"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.162",
+   "again": "wave 3 trs-phase-a.186"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.162",
+   "again": "wave 4 trs-phase-a.196"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.163",
+   "again": "wave 3 trs-phase-a.188"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.163",
+   "again": "wave 4 trs-phase-a.196"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.163",
+   "again": "wave 5 trs-phase-a.225"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.163",
+   "again": "wave 5 trs-phase-a.200"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.164",
+   "again": "wave 4 trs-phase-a.192"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 2 trs-phase-a.164",
+   "again": "wave 4 trs-phase-a.193"
+  }
+ ],
+ "verify": {
+  "unresolved location": 26,
+  "fix does not touch file": 18,
+  "fix touches file": 110
+ },
+ "caused": [
+  {
+   "bead": "trs-phase-a.waves-wave_1.wave-dev_web",
+   "findings": 33,
+   "title": "Web: trus type release MVP"
+  },
+  {
+   "bead": "pre-phase or unlabelled",
+   "findings": 29,
+   "title": ""
+  },
+  {
+   "bead": "trs-phase-a.page_build-wave_5.wave-dev_page_wiring",
+   "findings": 12,
+   "title": "Wire page routes and preserve transition and read ownership"
+  },
+  {
+   "bead": "trs-phase-a.waves-wave_1.wave-dev_store",
+   "findings": 10,
+   "title": "Store: trus type release MVP"
+  },
+  {
+   "bead": "trs-phase-a.waves-wave_1.wave-dev_daemon",
+   "findings": 6,
+   "title": "Daemon: trus type release MVP"
+  },
+  {
+   "bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_review",
+   "findings": 6,
+   "title": "Keep approval and evidence current after reads and transitions"
+  },
+  {
+   "bead": "trs-phase-a.final_repair-wave_3.wave-fix_web_diff",
+   "findings": 5,
+   "title": "Show real distant changes in the bounded definition diff"
+  },
+  {
+   "bead": "trs-phase-a.waves-wave_1.wave-dev_proof",
+   "findings": 4,
+   "title": "Proof: trus type release MVP"
+  },
+  {
+   "bead": "trs-phase-a.final_correction-wave_4.wave-fix_web_state",
+   "findings": 4,
+   "title": "Resolve browser event collisions and report action outcomes"
+  },
+  {
+   "bead": "trs-phase-a.waves-wave_1.wave-dev_contract",
+   "findings": 3,
+   "title": "Contract: trus type release MVP"
+  }
+ ],
+ "phase_report": "phase-report.html"
+}
