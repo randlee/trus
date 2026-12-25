@@ -4,3 +4,4 @@
 {"sprint":"phase-a.waves-wave_4","depends_on":["phase-a.waves-wave_3"]}
 {"sprint":"phase-a.waves-wave_5","depends_on":["phase-a.waves-wave_4"]}
 {"sprint":"phase-a.waves-wave_6","depends_on":["phase-a.waves-wave_5"]}
+{"sprint":"phase-a.waves-wave_7","depends_on":["phase-a.waves-wave_6"]}
