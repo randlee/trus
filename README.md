@@ -5,23 +5,49 @@ Trus records versioned JSON and C interop type definitions, review history, and 
 ## Installed consumer quickstart
 
 1. **Get both programs.** Once the release is published, open
-   [GitHub Releases](https://github.com/randlee/trus/releases). Download the archive
-   and its matching `.sha256` file for your OS and CPU. For example, choose
-   `aarch64-apple-darwin` for Apple Silicon or `x86_64-pc-windows-msvc` for
-   64-bit Intel or AMD Windows. From the download directory, verify and extract
-   the archive. This example uses the macOS ARM archive for version 0.1.1.
+   [GitHub Releases](https://github.com/randlee/trus/releases). Download the
+   archive for your OS and CPU and `checksums.txt` from the same release.
+   Run the commands from the download directory using your archive's exact
+   filename. Each example verifies only the selected archive before extracting.
+
+   On macOS, this example uses the Apple Silicon archive for version 0.1.1.
+   On Linux, set `archive` to your Linux filename and replace
+   `shasum -a 256 -c -` with `sha256sum -c -`.
 
    ```sh
    archive=trus_0.1.1_aarch64-apple-darwin.tar.gz
-   shasum -a 256 -c "$archive.sha256" && tar -xzf "$archive"
-   export PATH="$PWD/${archive%.tar.gz}/bin:$PATH"
-   trus --version
-   trus-daemon --version
+   if entry=$(awk -v name="$archive" '
+     substr($0, 65) == "  " name && length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ {
+       entry = $0
+       count++
+     }
+     END { if (count != 1) exit 1; print entry }
+   ' checksums.txt) &&
+      printf '%s\n' "$entry" | shasum -a 256 -c - &&
+      tar -xzf "$archive"; then
+     export PATH="$PWD/${archive%.tar.gz}/bin:$PATH"
+     trus --version
+     trus-daemon --version
+   else
+     printf 'Could not verify and unpack %s. Check the archive and checksums.txt.\n' "$archive" >&2
+     false
+   fi
    ```
 
-   On Linux you can use `sha256sum -c`. On Windows, compare
-   `Get-FileHash -Algorithm SHA256` for the ZIP with its checksum file before
-   extracting. The archive's `bin` directory contains both programs.
+   On Windows, use PowerShell. This example uses the 64-bit Intel or AMD ZIP.
+   After extraction, both programs are in the archive's `bin` directory.
+
+   ```powershell
+   $archive = 'trus_0.1.1_x86_64-pc-windows-msvc.zip'
+   $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($archive) + '$'
+   $entries = @(Get-Content -LiteralPath checksums.txt -ErrorAction Stop |
+     Select-String -Pattern $pattern -CaseSensitive)
+   if ($entries.Count -ne 1) { throw "Expected one checksum for $archive" }
+   $expected = $entries[0].Matches[0].Groups[1].Value
+   $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256 -ErrorAction Stop).Hash
+   if ($actual -ine $expected) { throw "SHA-256 mismatch for $archive" }
+   Expand-Archive -LiteralPath $archive -DestinationPath . -ErrorAction Stop
+   ```
 
 2. **Start a disposable instance.** Before starting the daemon, follow
    [Configure web approval](docs/user/type-release.md#configure-web-approval)
