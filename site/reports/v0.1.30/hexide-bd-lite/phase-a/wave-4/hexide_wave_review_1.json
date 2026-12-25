@@ -46,7 +46,7 @@
       "location": "crates/daemon/src/observability.rs:120-124",
       "summary": "StoreLogPolicy admits only store_sqlite.contract, so the sqlite storage events emitted at crates/store-sqlite/src/lib.rs:28 (target store_sqlite) are still discarded; the fix for trs-phase-a.180 is incomplete.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 9319c75cc398774e7f1c4b68d9731a853848e559"
     },
     {
       "id": "trs-phase-a.195",
@@ -54,7 +54,7 @@
       "location": "ui/src/contracts/Type.vue:42",
       "summary": "The exact diff drops changed rows beyond 39 even when they fit the 80-row limit.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 920a201338954221421874b5b4157e44b022a656"
     },
     {
       "id": "trs-phase-a.196",
@@ -62,7 +62,7 @@
       "location": "ui/src/App.vue:156-159",
       "summary": "A list read started during a transition takes a newer read stamp than the post-transition refresh and replaces it with a false error (incomplete fix of trs-phase-a.185).",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 2a38836c7b5a117b4429b6791c0c1117eef3f18a"
     },
     {
       "id": "trs-phase-a.197",
@@ -70,7 +70,7 @@
       "location": "ui/src/App.vue:325",
       "summary": "A failed type read's alert stays on Home, Types and Sign in (not covered by trs-phase-a.192).",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 2a38836c7b5a117b4429b6791c0c1117eef3f18a"
     }
   ],
   "net_line_delta": 4

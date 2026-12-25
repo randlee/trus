@@ -1,0 +1,61 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "wave 6 diff 3309b384f3e782e8c111933e9ab05617678feccf..4965fcd445a38023c49ea187be13efe6fe25dc26",
+    "ui/",
+    "crates/store-sqlite/"
+  ],
+  "frozen_head": "4965fcd445a38023c49ea187be13efe6fe25dc26",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 949,
+      "limit": 949
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.238",
+      "severity": "important",
+      "location": "ui/src/contracts/Approval.vue:21",
+      "summary": "A layout or enum-text change is invisible on the approval card, which says no projected fields changed",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-a.239",
+      "severity": "minor",
+      "location": "ui/src/App.vue:348",
+      "summary": "Catalogue load-failure alert and Retry sit outside the page column with no error styling",
+      "net_line_delta": 1,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": 3
+}
