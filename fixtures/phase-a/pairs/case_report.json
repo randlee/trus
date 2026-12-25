@@ -1,0 +1,44 @@
+{
+  "key": {
+    "name": "CaseReport",
+    "version": "0.1"
+  },
+  "definition": {
+    "kind": "struct",
+    "model": "\"\"\"Model for a source-attributed consumer case report.\"\"\"\n\nfrom typing import Annotated, Literal\n\nfrom pydantic import BaseModel, ConfigDict, StringConstraints\n\n\nclass CaseKey(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    repo: str\n    language: str\n    suite: str\n    case_id: str\n\n\nclass Artifact(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    path: str\n    digest: Annotated[str, StringConstraints(pattern=r\"^[0-9a-f]{64}$\")]\n\n\nclass CaseReport(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    case: CaseKey\n    outcome: Literal[\"pass\", \"fail\", \"skip\"]\n    repo_url: str\n    commit: Annotated[str, StringConstraints(pattern=r\"^([0-9a-f]{40}|[0-9a-f]{64})$\")]\n    command: str\n    artifacts: list[Artifact]\n",
+    "schema": "{\n  \"$defs\": {\n    \"Artifact\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"path\": {\n          \"title\": \"Path\",\n          \"type\": \"string\"\n        },\n        \"digest\": {\n          \"pattern\": \"^[0-9a-f]{64}$\",\n          \"title\": \"Digest\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"path\",\n        \"digest\"\n      ],\n      \"title\": \"Artifact\",\n      \"type\": \"object\"\n    },\n    \"CaseKey\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"repo\": {\n          \"title\": \"Repo\",\n          \"type\": \"string\"\n        },\n        \"language\": {\n          \"title\": \"Language\",\n          \"type\": \"string\"\n        },\n        \"suite\": {\n          \"title\": \"Suite\",\n          \"type\": \"string\"\n        },\n        \"case_id\": {\n          \"title\": \"Case Id\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"repo\",\n        \"language\",\n        \"suite\",\n        \"case_id\"\n      ],\n      \"title\": \"CaseKey\",\n      \"type\": \"object\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"case\": {\n      \"$ref\": \"#/$defs/CaseKey\"\n    },\n    \"outcome\": {\n      \"enum\": [\n        \"pass\",\n        \"fail\",\n        \"skip\"\n      ],\n      \"title\": \"Outcome\",\n      \"type\": \"string\"\n    },\n    \"repo_url\": {\n      \"title\": \"Repo Url\",\n      \"type\": \"string\"\n    },\n    \"commit\": {\n      \"pattern\": \"^([0-9a-f]{40}|[0-9a-f]{64})$\",\n      \"title\": \"Commit\",\n      \"type\": \"string\"\n    },\n    \"command\": {\n      \"title\": \"Command\",\n      \"type\": \"string\"\n    },\n    \"artifacts\": {\n      \"items\": {\n        \"$ref\": \"#/$defs/Artifact\"\n      },\n      \"title\": \"Artifacts\",\n      \"type\": \"array\"\n    }\n  },\n  \"required\": [\n    \"case\",\n    \"outcome\",\n    \"repo_url\",\n    \"commit\",\n    \"command\",\n    \"artifacts\"\n  ],\n  \"title\": \"CaseReport\",\n  \"type\": \"object\"\n}\n",
+    "renderings": {},
+    "samples": [
+      {
+        "id": "fixture",
+        "valid": true,
+        "input": "{\n  \"case\": {\n    \"repo\": \"consumer\",\n    \"language\": \"rust\",\n    \"suite\": \"wire\",\n    \"case_id\": \"read\"\n  },\n  \"outcome\": \"pass\",\n  \"repo_url\": \"https://example.invalid/org/consumer.git\",\n  \"commit\": \"1111111111111111111111111111111111111111\",\n  \"command\": \"cargo test\",\n  \"artifacts\": [\n    {\n      \"path\": \"types.json\",\n      \"digest\": \"2222222222222222222222222222222222222222222222222222222222222222\"\n    }\n  ]\n}",
+        "expected": null,
+        "source": "fixtures/phase-a/evidence/report-40.json"
+      }
+    ],
+    "layout": null,
+    "enum_text": null,
+    "references": [],
+    "required_cases": [
+      {
+        "repo": "trus",
+        "language": "python",
+        "suite": "phase-a",
+        "case_id": "case_report"
+      },
+      {
+        "repo": "trus",
+        "language": "rust",
+        "suite": "phase-a",
+        "case_id": "case_report"
+      }
+    ]
+  },
+  "schema_match": {
+    "model_hash": "f4273a5de99fa63ef9d57557e32ab1cea833ddda7020ff64806d2c7d76a3e111",
+    "schema_hash": "68b6c71a6517c34e91416c53430f8d2049a102bac6c436602d9eef8bf8274460",
+    "outcome": "pass",
+    "command": "uv run --with pydantic python fixtures/phase-a/verify_schema.py"
+  }
+}

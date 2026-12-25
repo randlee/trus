@@ -32,3 +32,14 @@ rustc-ice-*.txt
 
 # per-clone beads credentials - never commit
 .beads/.env
+
+# Local state and outputs from the sc-runtime scaffold
+/config/local.json
+/ui/node_modules/
+/ui/dist/
+/tools/bin/
+/.sc-lint/venv/
+/.sc-lint/reports/
+/.sc-compose/logs/
+.sc-publish-kit/
+.sc-publish-venv/

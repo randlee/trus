@@ -1,0 +1,370 @@
+{
+  "driver": {
+    "name": "sqlite"
+  },
+  "name": "trus",
+  "tables": [
+    {
+      "columns": [
+        {
+          "comment": "Contract name value.",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract version value.",
+          "name": "version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract state value.",
+          "name": "state",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract pin value.",
+          "name": "pin",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract definition value.",
+          "name": "definition",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract schema_match value.",
+          "name": "schema_match",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract lock_id value.",
+          "name": "lock_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract released_order value.",
+          "name": "released_order",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract released_at value.",
+          "name": "released_at",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Stored contract contract_types.",
+      "constraints": [
+        {
+          "columns": [
+            "name",
+            "version"
+          ],
+          "def": "PRIMARY KEY (name, version)",
+          "name": "sqlite_autoindex_contract_types_1",
+          "table": "contract_types",
+          "type": "PRIMARY KEY"
+        }
+      ],
+      "def": "CREATE TABLE contract_types (\n  name TEXT NOT NULL, version TEXT NOT NULL, state TEXT NOT NULL,\n  pin TEXT NOT NULL, definition TEXT NOT NULL, schema_match TEXT NOT NULL,\n  lock_id TEXT NOT NULL, released_order TEXT NOT NULL, released_at TEXT NOT NULL,\n  PRIMARY KEY(name, version)\n) WITHOUT ROWID",
+      "indexes": [
+        {
+          "columns": [
+            "name",
+            "version"
+          ],
+          "def": "PRIMARY KEY (name, version)",
+          "name": "sqlite_autoindex_contract_types_1",
+          "table": "contract_types"
+        }
+      ],
+      "name": "contract_types",
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER released_type_insert BEFORE INSERT ON contract_types\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released type'); END",
+          "name": "released_type_insert"
+        },
+        {
+          "def": "CREATE TRIGGER released_type_update BEFORE UPDATE ON contract_types\nWHEN OLD.state='released' OR EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released type'); END",
+          "name": "released_type_update"
+        },
+        {
+          "def": "CREATE TRIGGER released_type_delete BEFORE DELETE ON contract_types WHEN OLD.state='released'\nBEGIN SELECT RAISE(ABORT, 'released type'); END",
+          "name": "released_type_delete"
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "columns": [
+        {
+          "comment": "Contract name value.",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract version value.",
+          "name": "version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract stage value.",
+          "name": "stage",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract reviewer value.",
+          "name": "reviewer",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract outcome value.",
+          "name": "outcome",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract notes value.",
+          "name": "notes",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract at value.",
+          "name": "at",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract evidence_digest value.",
+          "name": "evidence_digest",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Stored contract sign_offs.",
+      "constraints": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "stage",
+            "reviewer"
+          ],
+          "def": "PRIMARY KEY (name, version, stage, reviewer)",
+          "name": "sqlite_autoindex_sign_offs_1",
+          "table": "sign_offs",
+          "type": "PRIMARY KEY"
+        }
+      ],
+      "def": "CREATE TABLE sign_offs (\n  name TEXT NOT NULL, version TEXT NOT NULL, stage TEXT NOT NULL, reviewer TEXT NOT NULL,\n  outcome TEXT NOT NULL, notes TEXT NOT NULL, at TEXT NOT NULL, evidence_digest TEXT NOT NULL,\n  PRIMARY KEY(name, version, stage, reviewer)\n) WITHOUT ROWID",
+      "indexes": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "stage",
+            "reviewer"
+          ],
+          "def": "PRIMARY KEY (name, version, stage, reviewer)",
+          "name": "sqlite_autoindex_sign_offs_1",
+          "table": "sign_offs"
+        }
+      ],
+      "name": "sign_offs",
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER released_sign_offs_insert BEFORE INSERT ON sign_offs\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_sign_offs_insert"
+        },
+        {
+          "def": "CREATE TRIGGER released_sign_offs_update BEFORE UPDATE ON sign_offs\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=OLD.name AND version=OLD.version AND state='released') OR EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_sign_offs_update"
+        },
+        {
+          "def": "CREATE TRIGGER released_sign_offs_delete BEFORE DELETE ON sign_offs\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=OLD.name AND version=OLD.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_sign_offs_delete"
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "columns": [
+        {
+          "comment": "Contract name value.",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract version value.",
+          "name": "version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract repo value.",
+          "name": "repo",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract language value.",
+          "name": "language",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract suite value.",
+          "name": "suite",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract case_id value.",
+          "name": "case_id",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract data value.",
+          "name": "data",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Stored contract reports.",
+      "constraints": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "repo",
+            "language",
+            "suite",
+            "case_id"
+          ],
+          "def": "PRIMARY KEY (name, version, repo, language, suite, case_id)",
+          "name": "sqlite_autoindex_reports_1",
+          "table": "reports",
+          "type": "PRIMARY KEY"
+        }
+      ],
+      "def": "CREATE TABLE reports (\n  name TEXT NOT NULL, version TEXT NOT NULL, repo TEXT NOT NULL, language TEXT NOT NULL,\n  suite TEXT NOT NULL, case_id TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, repo, language, suite, case_id)\n) WITHOUT ROWID",
+      "indexes": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "repo",
+            "language",
+            "suite",
+            "case_id"
+          ],
+          "def": "PRIMARY KEY (name, version, repo, language, suite, case_id)",
+          "name": "sqlite_autoindex_reports_1",
+          "table": "reports"
+        }
+      ],
+      "name": "reports",
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER released_reports_insert BEFORE INSERT ON reports\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_reports_insert"
+        },
+        {
+          "def": "CREATE TRIGGER released_reports_update BEFORE UPDATE ON reports\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=OLD.name AND version=OLD.version AND state='released') OR EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_reports_update"
+        },
+        {
+          "def": "CREATE TRIGGER released_reports_delete BEFORE DELETE ON reports\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=OLD.name AND version=OLD.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_reports_delete"
+        }
+      ],
+      "type": "table"
+    },
+    {
+      "columns": [
+        {
+          "comment": "Contract name value.",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract version value.",
+          "name": "version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract sequence value.",
+          "name": "sequence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract data value.",
+          "name": "data",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Stored contract history.",
+      "constraints": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "sequence"
+          ],
+          "def": "PRIMARY KEY (name, version, sequence)",
+          "name": "sqlite_autoindex_history_1",
+          "table": "history",
+          "type": "PRIMARY KEY"
+        }
+      ],
+      "def": "CREATE TABLE history (\n  name TEXT NOT NULL, version TEXT NOT NULL, sequence TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, sequence)\n) WITHOUT ROWID",
+      "indexes": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "sequence"
+          ],
+          "def": "PRIMARY KEY (name, version, sequence)",
+          "name": "sqlite_autoindex_history_1",
+          "table": "history"
+        }
+      ],
+      "name": "history",
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER released_history_insert BEFORE INSERT ON history\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_history_insert"
+        },
+        {
+          "def": "CREATE TRIGGER released_history_update BEFORE UPDATE ON history\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=OLD.name AND version=OLD.version AND state='released') OR EXISTS (SELECT 1 FROM contract_types WHERE name=NEW.name AND version=NEW.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_history_update"
+        },
+        {
+          "def": "CREATE TRIGGER released_history_delete BEFORE DELETE ON history\nWHEN EXISTS (SELECT 1 FROM contract_types WHERE name=OLD.name AND version=OLD.version AND state='released')\nBEGIN SELECT RAISE(ABORT, 'released child'); END",
+          "name": "released_history_delete"
+        }
+      ],
+      "type": "table"
+    }
+  ]
+}

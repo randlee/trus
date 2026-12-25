@@ -75,3 +75,10 @@ _Add a brief overview of your project architecture_
 ## Conventions & Patterns
 
 _Add your project-specific conventions here_
+
+## sc-runtime scaffold
+
+The integration worktree uses the sc-runtime v0.7.1 SQLite, MCP and web template.
+The example CLI's report commands run without starting the daemon. The
+`trus daemon start` command explicitly starts the daemon binary. See the
+README for operation registration, API snapshots and schema checks.

@@ -1,0 +1,45 @@
+name: trus
+exclude:
+  - _sqlx_migrations
+  - widgets
+comments:
+  - table: contract_types
+    tableComment: Stored contract contract_types.
+    columnComments:
+      name: Contract name value.
+      version: Contract version value.
+      state: Contract state value.
+      pin: Contract pin value.
+      definition: Contract definition value.
+      schema_match: Contract schema_match value.
+      lock_id: Contract lock_id value.
+      released_order: Contract released_order value.
+      released_at: Contract released_at value.
+  - table: sign_offs
+    tableComment: Stored contract sign_offs.
+    columnComments:
+      name: Contract name value.
+      version: Contract version value.
+      stage: Contract stage value.
+      reviewer: Contract reviewer value.
+      outcome: Contract outcome value.
+      notes: Contract notes value.
+      at: Contract at value.
+      evidence_digest: Contract evidence_digest value.
+  - table: reports
+    tableComment: Stored contract reports.
+    columnComments:
+      name: Contract name value.
+      version: Contract version value.
+      repo: Contract repo value.
+      language: Contract language value.
+      suite: Contract suite value.
+      case_id: Contract case_id value.
+      data: Contract data value.
+  - table: history
+    tableComment: Stored contract history.
+    columnComments:
+      name: Contract name value.
+      version: Contract version value.
+      sequence: Contract sequence value.
+      data: Contract data value.

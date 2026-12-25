@@ -1,13 +1,13 @@
 # Initial selected application inventory; consumer-owned after generation.
 boundary_id = "BOUNDARY-trus-cli"
 owner_package = "trus-cli"
-owner_crate_path = "cli"
+owner_crate_path = "trus_cli"
 name = "trus-cli"
 [public]
-facade = "cli::Command"
+facade = "trus_cli::Command"
 [implementation]
 type = "marker"
-module = "cli"
+module = "trus_cli"
 visibility = "public"
 constructor = "none"
 [composition]

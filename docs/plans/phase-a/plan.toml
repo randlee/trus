@@ -8,6 +8,8 @@ reduce = []
 
 [review_modes]
 wave1 = "normal"
+wave5 = "aggressive"
+wave6 = "conservative"
 
 [core_cut]
 waves = [1]

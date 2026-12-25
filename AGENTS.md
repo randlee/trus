@@ -126,3 +126,10 @@ bd prime                # Refresh Beads context
 
 **Architecture in one line:** issues live in a local Dolt DB; sync uses `refs/dolt/data` on your git remote; `.beads/issues.jsonl` is a passive export. See https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md for details and anti-patterns.
 <!-- END BEADS CODEX SETUP -->
+
+## sc-runtime scaffold
+
+The integration worktree uses the sc-runtime v0.7.1 SQLite, MCP and web template.
+The example CLI's report commands run without starting the daemon. The
+`trus daemon start` command explicitly starts the daemon binary. See the
+README for operation registration, API snapshots and schema checks.

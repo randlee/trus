@@ -1,13 +1,13 @@
 # Initial selected application inventory; consumer-owned after generation.
 boundary_id = "BOUNDARY-trus-daemon"
 owner_package = "trus-daemon"
-owner_crate_path = "daemon"
+owner_crate_path = "trus_daemon"
 name = "trus-daemon"
 [public]
-facade = "daemon::instance_root"
+facade = "trus_daemon::instance_root"
 [implementation]
 type = "marker"
-module = "daemon"
+module = "trus_daemon"
 visibility = "public"
 constructor = "none"
 [composition]

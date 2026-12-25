@@ -1,0 +1,69 @@
+//! MCP adapters. Present only when the mcp option is on.
+//!
+//! `LocalSessionManager` is the manager type rmcp's stateless HTTP service
+//! requires. It is not an application session store. Session mode is off and
+//! responses are JSON, so a client can call a tool without initializing a
+//! session.
+
+use std::sync::Arc;
+
+use rmcp::ServerHandler;
+use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
+
+/// Binds MCP to the application-owned composition root.
+pub(crate) fn runtime_service(
+    state: crate::composition::RuntimeStores,
+) -> StreamableHttpService<ToolServer, LocalSessionManager> {
+    let tools = state.tools;
+    StreamableHttpService::new(
+        move || Ok(ToolServer::new(tools.clone())),
+        Arc::new(LocalSessionManager::default()),
+        StreamableHttpServerConfig::default()
+            .with_legacy_session_mode(false)
+            .with_json_response(true),
+    )
+}
+
+/// Host for the native tool router.
+#[derive(Clone)]
+pub struct ToolServer {
+    tool_router: ToolRouter<Self>,
+}
+
+impl ToolServer {
+    /// Hosts a set of registered tools.
+    pub fn new(tool_router: ToolRouter<Self>) -> Self {
+        Self { tool_router }
+    }
+}
+
+#[rmcp::tool_handler(router = self.tool_router)]
+impl ServerHandler for ToolServer {
+    fn get_info(&self) -> rmcp::model::ServerConfig {
+        let capabilities = rmcp::model::ServerCapabilities::builder()
+            .enable_tools()
+            .build();
+        let implementation =
+            rmcp::model::Implementation::new(crate::APP_NAME, env!("CARGO_PKG_VERSION"));
+        rmcp::model::ServerConfig::new(capabilities).with_server_info(implementation)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn initialize_advertises_tools_without_resources() {
+        let server = ToolServer::new(ToolRouter::new());
+        let info = server.get_info();
+        assert_eq!(info.server_info.name, crate::APP_NAME);
+        assert_eq!(info.server_info.version, env!("CARGO_PKG_VERSION"));
+        let capabilities = info.capabilities;
+        assert!(capabilities.tools.is_some());
+        assert!(capabilities.resources.is_none());
+        assert!(capabilities.extensions.is_none());
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "channel": {
+      "maximum": 255,
+      "minimum": 0,
+      "title": "Channel",
+      "type": "integer"
+    },
+    "bins": {
+      "items": {
+        "maximum": 255,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 256,
+      "minItems": 256,
+      "title": "Bins",
+      "type": "array"
+    }
+  },
+  "required": [
+    "channel",
+    "bins"
+  ],
+  "title": "Histogram8",
+  "type": "object"
+}
