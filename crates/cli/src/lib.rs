@@ -156,7 +156,7 @@ impl ParseError {
 }
 
 #[derive(Parser, Debug)]
-#[command(name = APP_NAME)]
+#[command(name = APP_NAME, version)]
 struct CliArgs {
     /// Endpoint override (`uds:<path>` or `tcp:<socket-addr>`).
     #[arg(long, global = true)]
