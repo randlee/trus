@@ -157,8 +157,8 @@ def main():
     archive, root_name, expected = package(package_config(args.target), args.version, output)
     with tempfile.TemporaryDirectory() as tmp:
         extracted, members = unpack(archive, root_name, expected, Path(tmp))
-        (output / f'{archive.name}.members.txt').write_text('\n'.join(members) + '\n', encoding='utf-8')
-        (output / f'{archive.name}.sha256').write_text(f'{digest(archive)}  {archive.name}\n', encoding='utf-8')
+        (output / f'{archive.name}.members.txt').write_bytes(('\n'.join(members) + '\n').encode())
+        (output / f'{archive.name}.sha256').write_bytes(f'{digest(archive)}  {archive.name}\n'.encode())
         print(f'ARCHIVE {archive.name} sha256={digest(archive)}')
         smoke(extracted, args.target, args.version, Path(tmp))
 

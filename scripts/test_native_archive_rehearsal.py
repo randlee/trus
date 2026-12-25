@@ -44,6 +44,20 @@ class NativeArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'bytes differ'):
                 rehearsal.unpack(archive, 'root', {}, Path(directory) / 'out')
 
+    def test_checksum_and_inventory_use_portable_lf_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            archive = output / 'test.zip'
+            archive.write_bytes(b'archive')
+            with patch.object(rehearsal.sys, 'argv', ['rehearsal', '--target', 'target', '--version', '1.2.3', '--output', directory]), \
+                 patch.object(rehearsal, 'package_config', return_value={}), \
+                 patch.object(rehearsal, 'package', return_value=(archive, 'root', {})), \
+                 patch.object(rehearsal, 'unpack', return_value=(output, ['root/bin/trus', 'root/bin/trus-daemon'])), \
+                 patch.object(rehearsal, 'smoke'):
+                rehearsal.main()
+            self.assertEqual((output / 'test.zip.members.txt').read_bytes(), b'root/bin/trus\nroot/bin/trus-daemon\n')
+            self.assertEqual((output / 'test.zip.sha256').read_bytes(), f'{rehearsal.digest(archive)}  test.zip\n'.encode())
+
 
 if __name__ == '__main__':
     unittest.main()
