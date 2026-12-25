@@ -1208,6 +1208,8 @@ describe('Wave 4 browser state races', () => {
     await flushPromises();
     expect(w.get('nav').text()).toContain('two@team');
     expect(w.get('nav').text()).not.toContain('Sign in');
+    expect(w.text()).toContain('unlock refused: session expired');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
   });
 
   it('clears the rejected session and pending approval after a protected transition 401', async () => {
@@ -1348,5 +1350,120 @@ describe('transition list ordering', () => {
     await flushPromises();
     expect(shows).toBe(4);
     expect(w.text()).not.toContain('https://example.test/consumer');
+  });
+});
+
+describe('Wave 5 read ownership', () => {
+  const navigate = (w: ReturnType<typeof mount>, label: string) => w.get('nav').findAll('button').find(button => button.text() === label)!.trigger('click');
+  it.each(['Type', 'Evidence'] as const)('keeps an unrelated pending %s read publishable after a transition 401', async target => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const transition = deferred<Response>(), detail = deferred<Response>();
+    const b = { ...summary, pin: { ...pin, key: { name: 'Type::B', version: '1' }, digest: 'pin-b' } };
+    const bStored = { ...stored, pin: b.pin };
+    let hold = false;
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return envelope([summary, b]);
+      if (path.startsWith('/trus/type')) {
+        if (hold && new URL(path, 'http://test').searchParams.get('name') === 'Type::B') return detail.promise;
+        return envelope(new URL(path, 'http://test').searchParams.get('name') === 'Type::B' ? bStored : stored);
+      }
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') return transition.promise;
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('tbody tr').find(row => row.text().includes('Type::B'))!.get('button').trigger('click');
+    await flushPromises();
+    await navigate(w, 'Home');
+    await w.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review unlock')!.trigger('click');
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Confirm unlock')!.trigger('click');
+    hold = true;
+    if (target === 'Type') {
+      await navigate(w, 'Types');
+      await w.findAll('tbody tr').find(row => row.text().includes('Type::B'))!.get('button').trigger('click');
+    } else await navigate(w, 'Evidence');
+    await flushPromises();
+    transition.resolve(envelope(undefined, 401));
+    await flushPromises();
+    detail.resolve(envelope(bStored));
+    await flushPromises();
+    expect(w.get('h1').text()).toContain(target === 'Type' ? 'Type::B' : 'Evidence report · Type::B');
+  });
+  it.each(['opening first', 'reconciliation first'] as const)('keeps a post-unlock Evidence snapshot authoritative when the held list resolves %s', async order => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const transition = deferred<Response>(), opening = deferred<Response>(), reconcile = deferred<Response>();
+    let state = summary, details = stored, holdOpening = false, holdReconcile = false;
+    const fresh = { ...summary, state: 'proposed' as const, review_token: 'review-2' };
+    const freshDetail = { ...stored, state: 'proposed' as const, review_token: 'review-2', reports: [], sign_offs: [stored.sign_offs[0]!] };
+    const fetcher = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return holdOpening ? opening.promise : holdReconcile ? reconcile.promise : envelope([state]);
+      if (path.startsWith('/trus/type')) return envelope(details);
+      if (path === '/trus/group/review') return envelope({ group: JSON.parse(String(init?.body)), omitted: [] });
+      if (path === '/trus/group') return transition.promise;
+      return envelope([details]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('tbody button').find(button => button.text().includes('Rust::Type'))!.trigger('click');
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Unlock')!.trigger('click');
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Confirm unlock')!.trigger('click');
+    holdOpening = true;
+    await navigate(w, 'Evidence');
+    await flushPromises();
+    holdOpening = false;
+    holdReconcile = true;
+    state = fresh;
+    details = freshDetail;
+    transition.resolve(envelope([freshDetail]));
+    await flushPromises();
+    if (order === 'opening first') {
+      opening.resolve(envelope([summary]));
+      await flushPromises();
+      reconcile.resolve(envelope([fresh]));
+    } else {
+      reconcile.resolve(envelope([fresh]));
+      await flushPromises();
+      opening.resolve(envelope([summary]));
+    }
+    await flushPromises();
+    expect(w.get('h1').text()).toBe('Evidence report · Rust::Type · 0.10');
+    expect(w.text()).not.toContain('https://example.test/consumer');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+  it('clears an operation prompt on navigation and scopes a failed detail alert to its view', async () => {
+    const b = { ...summary, pin: { ...pin, key: { name: 'Type::B', version: '1' }, digest: 'pin-b' } };
+    const fetcher = (async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return envelope([b]);
+      if (path.startsWith('/trus/type')) return new Response(JSON.stringify({ ok: false, error: { code: 'NOT_FOUND', message: 'B unavailable' } }), { status: 404 });
+      return envelope([stored]);
+    }) as typeof fetch;
+    vi.stubGlobal('fetch', fetcher);
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('tbody tr').find(row => row.text().includes('Type::B'))!.get('button').trigger('click');
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toContain('B unavailable');
+    await navigate(w, 'Home');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+  it('clears a sign-in review prompt when navigating to Types', async () => {
+    vi.stubGlobal('fetch', (async () => envelope([summary])) as typeof fetch);
+    const w = mount(App);
+    await flushPromises();
+    await w.get('[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review unlock')!.trigger('click');
+    expect(w.get('[role="alert"]').text()).toBe('Sign in to review this group');
+    await navigate(w, 'Types');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
   });
 });

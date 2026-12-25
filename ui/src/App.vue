@@ -57,6 +57,9 @@ function invalidate(clearSelection = false) {
   if (clearSelection) selected.value = [];
 }
 function navigate(target: typeof page.value) {
+  viewReadStamp += 1;
+  error.value = '';
+  viewError.value = '';
   invalidate(target !== 'signin');
   page.value = target;
   if (target === 'home' || target === 'types') void refreshCatalogue().catch(() => {});
@@ -90,7 +93,8 @@ function rejectSession(auth: number) {
   sessionGeneration += 1;
   session.value = undefined;
   clearSession();
-  invalidate(true);
+  snapshot.value = undefined;
+  selected.value = [];
   return true;
 }
 function fail(cause: unknown, auth?: number, publish = true) {
@@ -107,6 +111,7 @@ async function refreshCatalogue() {
       items.value = result;
       catalogueLoaded.value = true;
       catalogueError.value = '';
+      if (error.value === 'Catalogue data is stale. Refresh before reviewing.') error.value = '';
     }
     return result;
   } catch (cause) {
@@ -127,8 +132,8 @@ function changedSelection(pin: string) {
   invalidate();
 }
 async function openType(name: string, version: string) {
+  const stamp = ++viewReadStamp;
   invalidate(true);
-  const current = generation;
   viewError.value = '';
   const key = { name, version };
   currentView.value = { key, digest: items.value.find(item => item.pin.key.name === name && item.pin.key.version === version)?.pin.digest };
@@ -138,10 +143,11 @@ async function openType(name: string, version: string) {
   page.value = 'type';
   try {
     const summaries = await refreshCatalogue();
-    if (current === generation && summaries) await publishType(key, 'type', current, currentView.value?.digest, summaries);
+    if (page.value === 'type' && stamp === viewReadStamp && summaries) await publishType(key, 'type', currentView.value?.digest, summaries, stamp);
   } catch { /* The catalogue fault is rendered by refreshCatalogue. */ }
 }
 async function openEvidence() {
+  const stamp = ++viewReadStamp;
   const selectedType = currentView.value;
   invalidate(true);
   page.value = 'evidence';
@@ -150,24 +156,22 @@ async function openEvidence() {
   const key = selectedType?.key;
   const digest = selectedType?.digest;
   if (!key) return;
-  const current = generation;
   try {
     const summaries = await refreshCatalogue();
-    if (current === generation && summaries) await publishType(key, 'evidence', current, digest, summaries);
+    if (page.value === 'evidence' && stamp === viewReadStamp && summaries) await publishType(key, 'evidence', digest, summaries, stamp);
   } catch { /* The catalogue fault is rendered by refreshCatalogue. */ }
 }
-async function publishType(key: TypeKey, target: 'type' | 'evidence', current: number, digest?: string, summaries?: TypeSummary[], stamp = ++viewReadStamp) {
+async function publishType(key: TypeKey, target: 'type' | 'evidence', digest: string | undefined, summaries: TypeSummary[], stamp: number) {
   try {
-    const latest = summaries ?? await refreshCatalogue();
-    if (!latest || current !== generation || page.value !== target || stamp !== viewReadStamp) return;
-    const summary = latest.find(item => item.pin.key.name === key.name && item.pin.key.version === key.version);
+    if (page.value !== target || stamp !== viewReadStamp) return;
+    const summary = summaries.find(item => item.pin.key.name === key.name && item.pin.key.version === key.version);
     if (!summary) throw new Error(`Type ${key.name} ${key.version} is no longer in the catalogue.`);
     if (digest && summary.pin.digest !== digest) throw new Error('The selected type pin changed; reopen its current version.');
     const [stored, prior] = await Promise.all([
       api.show(key),
       target === 'type' && summary.previous ? api.show(summary.previous.key) : Promise.resolve(null),
     ]);
-    if (current !== generation || page.value !== target || stamp !== viewReadStamp) return;
+    if (page.value !== target || stamp !== viewReadStamp) return;
     if (stored.pin.key.name !== key.name || stored.pin.key.version !== key.version || stored.pin.digest !== summary.pin.digest || stored.review_token !== summary.review_token) throw new Error('The displayed type no longer matches its current summary.');
     if (prior && (prior.pin.key.name !== summary.previous?.key.name || prior.pin.key.version !== summary.previous?.key.version)) throw new Error('The previous type response does not match its referenced version.');
     if (target === 'type') {
@@ -178,7 +182,7 @@ async function publishType(key: TypeKey, target: 'type' | 'evidence', current: n
     currentView.value = { key, digest: stored.pin.digest };
     viewError.value = '';
   } catch (cause) {
-    if (current === generation && page.value === target && stamp === viewReadStamp) {
+    if (page.value === target && stamp === viewReadStamp) {
       viewError.value = cause instanceof Error ? cause.message : String(cause);
     }
   }
@@ -200,7 +204,7 @@ async function inspect(action: Action, keys?: { name: string; version: string }[
   const current = generation;
   try {
     const latest = await refreshCatalogue();
-    if (current !== generation || !latest) return;
+    if (current !== generation || auth !== sessionGeneration || !latest) return;
     const selection: Review['group']['selection'] = [];
     const omitted: Omission[] = [];
     const rejectedPins: string[] = [];
@@ -214,9 +218,9 @@ async function inspect(action: Action, keys?: { name: string; version: string }[
     const group = { action, selection };
     const response = selection.length ? await api.review(group) : { group, omitted: [] };
     const reviewed = { ...response, omitted: [...response.omitted, ...omitted] };
-    if (current !== generation) return;
+    if (current !== generation || auth !== sessionGeneration) return;
     const details = await Promise.all(reviewed.group.selection.map(item => api.show(item.pin.key)));
-    if (current !== generation) return;
+    if (current !== generation || auth !== sessionGeneration) return;
     if (details.some((item, index) => {
       const selectedType = reviewed.group.selection[index];
       return !selectedType
@@ -229,7 +233,7 @@ async function inspect(action: Action, keys?: { name: string; version: string }[
     error.value = '';
   } catch (cause) {
     fail(cause, auth, current === generation);
-    if (current !== generation) return;
+    if (current !== generation || auth !== sessionGeneration) return;
     invalidate(true);
   }
 }
@@ -252,9 +256,10 @@ async function confirmReview() {
   if (!superseded) invalidate(true);
   const authCurrent = auth === sessionGeneration;
   if (!failure) actionOutcome.value = `${reviewed.review.group.action} succeeded.`;
-  else if (!(failure instanceof TrusError && failure.code === 'SESSION_REQUIRED' && !authCurrent)) {
-    actionOutcome.value = `${reviewed.review.group.action} refused: ${failure instanceof Error ? failure.message : String(failure)}`;
-    fail(failure, auth);
+  else {
+    const staleSession = failure instanceof TrusError && failure.code === 'SESSION_REQUIRED' && !authCurrent;
+    actionOutcome.value = `${reviewed.review.group.action} refused: ${staleSession ? 'session expired' : failure instanceof Error ? failure.message : String(failure)}`;
+    fail(failure, auth, false);
   }
   const activePage = page.value;
   const active = activePage === 'type' || activePage === 'evidence' ? currentView.value : undefined;
@@ -267,7 +272,7 @@ async function confirmReview() {
   let latest: TypeSummary[] | undefined;
   try { latest = await refreshCatalogue(); } catch { /* Keep the transition outcome separate from catalogue failure. */ }
   if (affected && active && refresh === generation && page.value === activePage && (activePage === 'type' || activePage === 'evidence')) {
-    if (latest) await publishType(active.key, activePage, refresh, active.digest, latest, viewStamp!);
+    if (latest) await publishType(active.key, activePage, active.digest, latest, viewStamp!);
   }
 }
 async function signIn(name: string, password: string) {
@@ -322,7 +327,7 @@ onMounted(() => { void refreshCatalogue().catch(() => {}); });
       </nav>
     </header>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <p v-if="viewError" role="alert" class="error">{{ viewError }}</p>
+    <p v-if="viewError && (page === 'type' || page === 'evidence')" role="alert" class="error">{{ viewError }}</p>
     <p v-if="catalogueError" role="alert" class="error">{{ catalogueError }}</p>
     <p v-if="actionOutcome" role="status">{{ actionOutcome }}</p>
     <p v-if="catalogueStale" role="status">Showing retained catalogue rows; data is stale and review is disabled.</p>
