@@ -21,14 +21,22 @@ describe('catalogue', () => {
       row('Alpha', '1', 'proposed', { field_names: ['deep.name'] }),
       row('Alpha', '2', 'locked', { field_names: ['other'] }),
       row('Blocked', '1', 'locked', { release_blocker: { code: 'EVIDENCE_REQUIRED', key: { name: 'Blocked', version: '1' }, reason: 'QA missing' } }),
+      row('Waiting', '1', 'locked', { release_blocker: { code: 'DEPENDENCY_UNRELEASED', key: { name: 'Base', version: '1' }, reason: 'Base 1 is not released' } }),
       row('Draft', '1', 'draft'), row('Done', '1', 'released'),
     ];
     const wrapper = mountPage(rows, filters({ version: '1' }));
     const tabs = wrapper.findAll('nav a').map(a => a.text());
-    expect(tabs).toEqual(['Needs you 1', 'Needs evidence 1', 'Draft 1', 'Released 1', 'All 4']);
-    expect(wrapper.text()).toContain('QA missing');
+    expect(tabs).toEqual(['Needs you 1', 'Needs evidence 1', 'Draft 1', 'Released 1', 'All 5']);
     expect(wrapper.text()).toContain('Ready to lock');
-    expect(wrapper.text()).toContain('Needs evidence');
+    expect(wrapper.text()).toContain('QA missing');
+    const waiting = wrapper.findAll('tbody tr').find(entry => entry.get('a.catalogue-type').text() === 'Waiting')!;
+    expect(waiting.get('.status-col').text()).toBe('Locked');
+    expect(waiting.get('.next-col').text()).toContain('Base 1 is not released');
+    await wrapper.setProps({ filters: filters({ version: '1', tab: 'needs-evidence' }) });
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1);
+    expect(wrapper.get('tbody').text()).toContain('Blocked');
+    expect(wrapper.get('tbody .status-col').text()).toBe('Needs evidence');
+    expect(wrapper.get('tbody').text()).not.toContain('Waiting');
     await wrapper.setProps({ filters: filters({ version: '1', query: 'DEEP.' }) });
     expect(wrapper.findAll('tbody tr')).toHaveLength(1);
     expect(wrapper.text()).toContain('Alpha');
@@ -42,6 +50,7 @@ describe('catalogue', () => {
     const item = row('Alpha', '0.2', 'released', { previous, change: 'changed', before: 'old', after: 'new', field_names: ['field'], released_order: 4, released_at: 1, last_change: { action: 'release', actor: 'reviewer', at: 2 } });
     const wrapper = mountPage([item, row('Alpha', '0.1', 'draft')]);
     expect(wrapper.text()).toContain('Definition changed since 0.1');
+    expect(wrapper.text()).toContain('No released predecessor');
     expect(wrapper.text()).toContain('Release #4');
     expect(wrapper.text()).toContain('release by reviewer');
     expect(wrapper.get('.change-col').text()).not.toContain('field');
@@ -70,9 +79,27 @@ describe('catalogue', () => {
     await wrapper.get('input[aria-label="Select this page"]').setValue(false);
     expect(wrapper.emitted('selected')?.at(-1)).toEqual([first]);
     await wrapper.setProps({ selected: both, rows: rows.slice(0, 50) });
-    expect(wrapper.emitted('filters')?.at(-1)?.[0]).toEqual(filters());
+    expect(wrapper.emitted('filters')).toBeUndefined();
+    expect(wrapper.text()).toContain('Page 1 of 1');
+    expect(button(wrapper, 'Previous').attributes('disabled')).toBeDefined();
+    expect(button(wrapper, 'Next').attributes('disabled')).toBeDefined();
     await wrapper.setProps({ filters: filters({ query: 'Type0' }) });
     expect(wrapper.emitted('selected')?.at(-1)).toEqual([[]]);
+  });
+
+  it('preserves the requested page while rows load and navigates from the rendered page', async () => {
+    const rows = Array.from({ length: 51 }, (_, i) => row(`Type${String(i).padStart(2, '0')}`, '1', 'proposed'));
+    const wrapper = mountPage([], filters({ page: 2 }));
+    expect(wrapper.emitted('filters')).toBeUndefined();
+    await wrapper.setProps({ rows });
+    expect(wrapper.get('tbody').text()).toContain('Type50');
+    expect(wrapper.text()).toContain('Page 2 of 2');
+    expect(wrapper.emitted('filters')).toBeUndefined();
+    await wrapper.setProps({ filters: filters({ page: 8 }) });
+    expect(wrapper.text()).toContain('Page 2 of 2');
+    expect(wrapper.emitted('filters')).toBeUndefined();
+    await button(wrapper, 'Previous').trigger('click');
+    expect(wrapper.emitted('filters')).toEqual([[filters()]]);
   });
 
   it('shows changed or missing selections and blocks stale review without replacing pins', async () => {

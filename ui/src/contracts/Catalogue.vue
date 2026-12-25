@@ -17,14 +17,15 @@ const tabs: { key: CatalogueTab; label: string }[] = [
 ];
 const samePin = (a: Pin, b: Pin) => a.key.name === b.key.name && a.key.version === b.key.version && a.digest === b.digest;
 const eligible = (row: TypeSummary) => row.state === 'proposed' || (row.state === 'locked' && !row.release_blocker);
+const needsEvidence = (row: TypeSummary) => row.state === 'locked' && row.release_blocker?.code === 'EVIDENCE_REQUIRED';
 const statusLabel = (row: TypeSummary) => {
   const status = displayStatus(row);
-  return status === 'ready' ? 'Ready to release' : status === 'proposed' ? 'Ready to lock' : status === 'locked' ? 'Needs evidence' : status[0]!.toUpperCase() + status.slice(1);
+  return status === 'ready' ? 'Ready to release' : status === 'proposed' ? 'Ready to lock' : needsEvidence(row) ? 'Needs evidence' : status[0]!.toUpperCase() + status.slice(1);
 };
-const changeSummary = (row: TypeSummary) => !row.previous ? 'First version' :
+const changeSummary = (row: TypeSummary) => !row.previous ? 'No released predecessor' :
   row.change === 'unchanged' ? `No definition change since ${row.previous.key.version}` : `Definition changed since ${row.previous.key.version}`;
 const inTab = (row: TypeSummary, tab: CatalogueTab) => tab === 'all' ||
-  (tab === 'needs-you' ? eligible(row) : tab === 'needs-evidence' ? row.state === 'locked' && !!row.release_blocker : row.state === tab);
+  (tab === 'needs-you' ? eligible(row) : tab === 'needs-evidence' ? needsEvidence(row) : row.state === tab);
 const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const base = computed(() => {
   const query = props.filters.query.toLowerCase();
@@ -44,7 +45,6 @@ const omissions = computed(() => props.selected.filter((_, index) => !selectedRo
 const allVisible = computed(() => visibleEligible.value.length > 0 && visibleEligible.value.every(row => props.selected.some(pin => samePin(pin, row.pin))));
 const blocked = computed(() => props.stale || omissions.value.length > 0);
 watch([() => props.filters.query, () => props.filters.version, () => props.filters.tab], () => { if (props.selected.length) emit('selected', []); });
-watch([pages, () => props.filters.page], () => { if (props.filters.page > pages.value) emit('filters', { ...props.filters, page: pages.value }); }, { immediate: true });
 function filter(patch: Partial<CatalogueFilters>) { emit('filters', { ...props.filters, ...patch, page: 1 }); }
 function selectPage(checked: boolean) {
   const rest = props.selected.filter(pin => !visibleEligible.value.some(row => samePin(pin, row.pin)));
