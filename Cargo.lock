@@ -1056,6 +1056,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hostname"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "617aaa3557aef3810a6369d0a99fac8a080891b68bd9f9812a1eeda0c0730cbd"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "windows-link 0.2.1",
+]
+
+[[package]]
 name = "http"
 version = "1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2745,6 +2756,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "sc-observability-log"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d04569ec324cf31f5788eae25faa7189f6409c79af9b305a5e93fd1922514eec"
+dependencies = [
+ "hostname",
+ "log",
+ "sc-observability",
+ "sc-observability-log-macros",
+ "sc-observability-types",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "sc-observability-log-macros"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4b749d32a07f0b3afd524228c96a8313e2c35c86dede3758f0430c6c26c1ba6"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "sc-observability-types"
 version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3695,6 +3733,7 @@ dependencies = [
  "sc-cron",
  "sc-invoke",
  "sc-observability",
+ "sc-observability-log",
  "sc-observability-types",
  "sc-runtime",
  "sc-runtime-db-sqlite",

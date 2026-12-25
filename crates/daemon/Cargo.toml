@@ -37,6 +37,7 @@ sc-runtime-db-sqlite.workspace = true
 
 sc-observability-types.workspace = true
 sc-observability.workspace = true
+sc-observability-log = { version = "=1.5.0", default-features = false }
 sc-runtime.workspace = true
 sc-transport.workspace = true
 sc-cron = { workspace = true, optional = true }

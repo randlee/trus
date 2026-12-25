@@ -231,16 +231,21 @@ pub async fn start(
         || crate::instance_root(&config, &transport_name).map_err(|error| transport_error(&error)),
         Ok,
     )?;
+    let logging_error = |error| {
+        StartupError::new(
+            "DAEMON.OBSERVABILITY",
+            error,
+            "fix logging configuration or sink paths and retry",
+        )
+    };
     let observability =
         crate::observability::Observability::init(crate::APP_NAME, &config.logging, log_root)
-            .map_err(|error| {
-                StartupError::new(
-                    "DAEMON.OBSERVABILITY",
-                    error,
-                    "fix logging configuration or sink paths and retry",
-                )
-            })?;
-    let result = run(&config, &transport_name, &observability, shutdown, on_bound).await;
+            .map_err(logging_error)?;
+    let result = async {
+        let _attachment = observability.attach_store_logs().map_err(logging_error)?;
+        run(&config, &transport_name, &observability, shutdown, on_bound).await
+    }
+    .await;
     finish_startup(result, observability.shutdown())
 }
 
