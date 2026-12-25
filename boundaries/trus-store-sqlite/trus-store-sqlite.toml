@@ -1,13 +1,13 @@
 # Initial selected application inventory; consumer-owned after generation.
 boundary_id = "BOUNDARY-trus-store-sqlite"
 owner_package = "trus-store-sqlite"
-owner_crate_path = "store_sqlite"
+owner_crate_path = "trus_store_sqlite"
 name = "trus-store-sqlite"
 [public]
-facade = "store_sqlite::Store"
+facade = "trus_store_sqlite::Store"
 [implementation]
 type = "marker"
-module = "store_sqlite"
+module = "trus_store_sqlite"
 visibility = "public"
 constructor = "none"
 [composition]

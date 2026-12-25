@@ -216,7 +216,7 @@ async fn report_only_does_not_create_daemon_artifacts() {
     let dir = tempfile::tempdir().expect("temp");
     let socket = dir.path().join("missing.sock");
     let endpoint = format!("uds:{}", socket.display());
-    let command = cli::parse(&[
+    let command = trus_cli::parse(&[
         "--json".into(),
         "--endpoint".into(),
         endpoint,
@@ -228,10 +228,10 @@ async fn report_only_does_not_create_daemon_artifacts() {
         "07d779758015b25dff5853ad988cbd62fd8538ee7d577b07fad67efd3d5868a6".into(),
     ])
     .expect("parse");
-    let cli::Command::Op(command) = command else {
+    let trus_cli::Command::Op(command) = command else {
         panic!("expected a report-only operation");
     };
-    let (code, text) = cli::execute(command).await;
+    let (code, text) = trus_cli::execute(command).await;
     assert_eq!(code, std::process::ExitCode::from(1));
     assert!(text.starts_with("DAEMON.NOT_RUNNING"), "{text}");
     assert!(!socket.exists());

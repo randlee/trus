@@ -1,10 +1,10 @@
 use std::path::Path;
 
-use api_types::contract::{
+use serde_json::{Value, json};
+use trus_api_types::contract::{
     AddRequest, CaseReport, EvidenceInput, EvidenceRequest, FirstReview, Pin, QaReview, TypeState,
     evidence_digest, sha256_hex,
 };
-use serde_json::{Value, json};
 
 fn read_report(input: &str) -> Result<CaseReport, serde_json::Error> {
     serde_json::from_str(input)

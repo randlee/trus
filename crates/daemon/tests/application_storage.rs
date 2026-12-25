@@ -122,7 +122,7 @@ async fn failed_store_open_reports_one_cause_and_recovery() {
     let error = service::Stores::open(blocker.join("trus.db"))
         .await
         .unwrap_err();
-    let mapped = daemon::map_store_open(error);
+    let mapped = trus_daemon::map_store_open(error);
     assert_eq!(mapped.code(), "STORE.CONNECTION");
     assert!(
         mapped

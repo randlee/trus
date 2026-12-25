@@ -5,7 +5,7 @@ use serde_json::Value;
 pub(super) struct Project {
     pub stores: service::Stores,
     #[cfg(feature = "cron")]
-    pub cron: daemon::cron::Scheduler,
+    pub cron: trus_daemon::cron::Scheduler,
     _instance: tempfile::TempDir,
 }
 
@@ -13,16 +13,16 @@ impl Project {
     pub async fn serve(
         &self,
     ) -> Result<sc_runtime::testing::DaemonFixture, Box<dyn std::error::Error>> {
-        let stores = daemon::composition::RuntimeStores::new(
+        let stores = trus_daemon::composition::RuntimeStores::new(
             self.stores.clone(),
             #[cfg(feature = "cron")]
             Some(self.cron.clone()),
         )?;
-        let app = sc_transport::AppName::new(daemon::APP_NAME)?;
+        let app = sc_transport::AppName::new(trus_daemon::APP_NAME)?;
         let mut config = sc_runtime::DaemonConfig::default();
         config.endpoint_flag = Some("tcp:127.0.0.1:0".into());
         Ok(sc_runtime::testing::DaemonFixture::start_with(
-            daemon::composition::wire(
+            trus_daemon::composition::wire(
                 sc_runtime::Daemon::builder(&app, &config)
                     .stores(move || async move { Ok(stores) }),
             ),
@@ -58,16 +58,18 @@ impl Project {
                 }
             }
         }
-        let mut config: daemon::AppConfig = serde_json::from_value(defaults)?;
+        let mut config: trus_daemon::AppConfig = serde_json::from_value(defaults)?;
         config.daemon.transport.instance_root = Some(instance.path().to_path_buf());
-        let app = sc_transport::AppName::new(daemon::APP_NAME)?;
-        let stores = daemon::open_stores(daemon::database_path(&config, &app)?).await?;
+        let app = sc_transport::AppName::new(trus_daemon::APP_NAME)?;
+        let stores = trus_daemon::open_stores(trus_daemon::database_path(&config, &app)?).await?;
         #[cfg(feature = "cron")]
-        let cron = daemon::cron::open(
+        let cron = trus_daemon::cron::open(
             &config.cron,
             stores.sqlite_database(),
             std::sync::Arc::new(
-                sc_command::observability::NoopCanonicalLog::named_or_default(daemon::APP_NAME),
+                sc_command::observability::NoopCanonicalLog::named_or_default(
+                    trus_daemon::APP_NAME,
+                ),
             ),
         )?;
         Ok(Some(Self {

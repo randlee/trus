@@ -21,8 +21,6 @@ SERVER_ONLY = (
     "sqlx",
     "sc-runtime",
     "sc-observability",
-    "service",
-    "daemon",
     "utoipa",
     "utoipa-axum",
     "schemars",

@@ -18,4 +18,4 @@ SQLite opens and migrates the application database using SQL in `crates/store-sq
 
 ## Cargo packages
 
-Cargo package names use `<project-name>-<crate-directory>`. For example, `cargo test -p trus-api-types` selects `crates/api-types`; Rust imports use `api_types`.
+Cargo package names use `<project-name>-<crate-directory>`. For example, `cargo test -p trus-api-types` selects `crates/api-types`; its published Rust library is `trus_api_types`. Workspace manifests alias that dependency as `api-types`, so workspace consumers import it as `api_types`.

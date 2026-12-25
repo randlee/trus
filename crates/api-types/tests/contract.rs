@@ -1,6 +1,6 @@
-use api_types::contract::*;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use trus_api_types::contract::*;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).expect("wire fixture")

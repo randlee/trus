@@ -115,6 +115,7 @@ async fn shipped_daemon_drains_one_private_store_diagnostic() {
         1,
         "expected exactly one private Store diagnostic"
     );
+    assert_eq!(diagnostics[0].target.as_str(), "trus_store_sqlite.contract");
     assert!(
         diagnostics[0]
             .message

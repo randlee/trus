@@ -4,11 +4,11 @@ use api_types::contract::{
     Action, AddRequest, Clock, GroupRequest, GroupReview, Outcome, Pin, ReviewedType, StoredType,
     TypeKey, TypeState,
 };
-use cli::APP_NAME;
 use sc_runtime::{DaemonConfig, testing::DaemonFixture};
 use sc_transport::AppName;
 use serde_json::{Value, json};
 use tempfile::TempDir;
+use trus_cli::APP_NAME;
 
 #[path = "phase_a/release.rs"]
 mod release;

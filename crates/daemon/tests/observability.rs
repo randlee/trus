@@ -5,9 +5,9 @@ async fn production_http_writes_jsonl_and_releases_handles() {
     use std::sync::Arc;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-    use daemon::observability::Observability;
     use sc_observability_types::LogEvent;
     use sc_runtime::{DaemonConfig, testing::DaemonFixture};
+    use trus_daemon::observability::Observability;
     use utoipa_axum::router::OpenApiRouter;
 
     let root = tempfile::tempdir().expect("log root");
@@ -15,15 +15,16 @@ async fn production_http_writes_jsonl_and_releases_handles() {
         "enableFileSink": true, "enableConsoleSink": false,
     }))
     .expect("logging settings");
-    let observability = Observability::init(daemon::APP_NAME, &logging, root.path().to_path_buf())
-        .unwrap_or_else(|error| panic!("logger init: {error}"));
+    let observability =
+        Observability::init(trus_daemon::APP_NAME, &logging, root.path().to_path_buf())
+            .unwrap_or_else(|error| panic!("logger init: {error}"));
     let shared = observability.logger();
     let weak = Arc::downgrade(&shared);
     let mut config = DaemonConfig::default();
     config.endpoint_flag = Some("tcp:127.0.0.1:0".to_owned());
     let daemon = DaemonFixture::start_with(
         sc_runtime::Daemon::builder(
-            &sc_transport::AppName::new(daemon::APP_NAME).expect("app"),
+            &sc_transport::AppName::new(trus_daemon::APP_NAME).expect("app"),
             &config,
         )
         .logger(Arc::clone(&shared))
@@ -85,7 +86,7 @@ async fn production_http_writes_jsonl_and_releases_handles() {
     let log = root
         .path()
         .join("logs")
-        .join(format!("{}.log.jsonl", daemon::APP_NAME));
+        .join(format!("{}.log.jsonl", trus_daemon::APP_NAME));
     let events: Vec<LogEvent> = std::fs::read_to_string(log)
         .expect("production JSONL")
         .lines()
@@ -95,7 +96,7 @@ async fn production_http_writes_jsonl_and_releases_handles() {
     assert!(
         events
             .iter()
-            .all(|event| event.service.as_str() == daemon::APP_NAME)
+            .all(|event| event.service.as_str() == trus_daemon::APP_NAME)
     );
     let start = events
         .iter()

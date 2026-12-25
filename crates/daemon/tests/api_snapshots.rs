@@ -133,7 +133,7 @@ fn no_empty_descriptions() {
         };
         described_schema(name, schema);
     }
-    if daemon::MCP_ENABLED {
+    if trus_daemon::MCP_ENABLED {
         let (_, tools) = snapshots::snapshots().expect("describe MCP tools");
         let tools: Vec<Value> =
             serde_json::from_str(&tools.expect("enabled tools")).expect("MCP tools");

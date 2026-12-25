@@ -3,11 +3,11 @@
 
 use std::process::Command;
 
-use cli::APP_NAME;
 use sc_command::Envelope;
 use sc_transport::{AppName, Client, Endpoint, TransportError};
 use serde::Serialize;
 use serde_json::Value;
+use trus_cli::APP_NAME;
 
 #[test]
 fn invalid_name_vector() {
@@ -200,7 +200,7 @@ async fn not_a_socket_vector() {
 }
 
 fn assert_mapped(error: &TransportError) {
-    let operation = cli::map_transport(error);
+    let operation = trus_cli::map_transport(error);
     let envelope: Envelope<Value> = Envelope::failure(operation);
     let value = serde_json::to_value(&envelope).expect("envelope");
     assert_eq!(value["ok"], false);

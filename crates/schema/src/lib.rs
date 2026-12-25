@@ -106,7 +106,7 @@ impl StoreCode {
 /// # Examples
 ///
 /// ```
-/// use schema::{StoreCode, StoreError};
+/// use trus_schema::{StoreCode, StoreError};
 ///
 /// let err = StoreError::new(StoreCode::Unavailable, "sqlite pool acquire timed out");
 /// assert!(err.code.is_retryable());

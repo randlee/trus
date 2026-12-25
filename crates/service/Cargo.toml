@@ -10,7 +10,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [lib]
-name = "service"
+name = "trus_service"
 
 [dependencies]
 url = "2.5"

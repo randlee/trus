@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use schema::{EngineMembership, Membership, MembershipError, StoreCode, StoreError};
+use trus_schema::{
+    self as schema, EngineMembership, Membership, MembershipError, StoreCode, StoreError,
+};
 
 mod common;
 
@@ -157,7 +159,7 @@ fn redact_url_credentials_masks_password() {
         "connect postgres://contract_user:super-secret-password@127.0.0.1:5432/contract_types failed",
         "connect mysql://contract_user:super-secret-password@127.0.0.1:3306/contract_types failed",
     ] {
-        let output = schema::redact_url_credentials(input);
+        let output = trus_schema::redact_url_credentials(input);
         assert!(!output.contains("super-secret-password"));
         assert!(output.contains("contract_user:***@127.0.0.1"));
     }

@@ -571,7 +571,7 @@ fn store_writer_target_scenario() {
         .expect("attach store policy");
     let control = attachment.control();
     let writer = sc_observability_log::BridgeEvent {
-        target: TargetCategory::new("store_sqlite").unwrap(),
+        target: TargetCategory::new("trus_store_sqlite").unwrap(),
         level: Level::Warn,
         message: Some("controlled sqlite writer failure".into()),
         action: None,
@@ -584,17 +584,23 @@ fn store_writer_target_scenario() {
     control
         .try_log(writer.clone())
         .expect("admit Store writer warning");
-    let mut unrelated = writer;
-    unrelated.target = TargetCategory::new("other.component").unwrap();
-    unrelated.message = Some("unrelated facade event".into());
-    assert!(control.try_log(unrelated).is_err());
+    for target in [
+        "other.component",
+        "store_sqlite",
+        "store_sqlite.contract",
+        "trus_store_sqlite.other",
+    ] {
+        let mut unrelated = writer.clone();
+        unrelated.target = TargetCategory::new(target).unwrap();
+        assert!(control.try_log(unrelated).is_err());
+    }
     drop(control);
     attachment.detach(WAIT).expect("detach once");
     drop(observability);
     logger.flush().expect("flush recorded events");
     let events = sink.0.lock().expect("recording lock");
     assert_eq!(events.len(), 1);
-    assert_eq!(events[0].target.as_str(), "store_sqlite");
+    assert_eq!(events[0].target.as_str(), "trus_store_sqlite");
     assert_eq!(events[0].level, Level::Warn);
     assert_eq!(
         events[0].message.as_deref(),

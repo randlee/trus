@@ -1,13 +1,13 @@
 # Initial selected application inventory; consumer-owned after generation.
 boundary_id = "BOUNDARY-trus-schema"
 owner_package = "trus-schema"
-owner_crate_path = "schema"
+owner_crate_path = "trus_schema"
 name = "trus-schema"
 [public]
-facade = "schema::contract::ContractStore"
+facade = "trus_schema::contract::ContractStore"
 [implementation]
 type = "marker"
-module = "schema::contract"
+module = "trus_schema::contract"
 visibility = "public"
 constructor = "none"
 [composition]

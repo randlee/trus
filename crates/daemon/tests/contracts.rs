@@ -12,12 +12,12 @@ use axum::{
     http::{HeaderMap, Method, Request, StatusCode, header},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use daemon::{
+use serde_json::{Value, json};
+use tower::ServiceExt;
+use trus_daemon::{
     auth::{ApproverConfig, WebSessions},
     routes::{contract_openapi, contract_routes},
 };
-use serde_json::{Value, json};
-use tower::ServiceExt;
 
 const HOST: &str = "127.0.0.1:4177";
 const ORIGIN: &str = "http://127.0.0.1:4177";
