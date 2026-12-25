@@ -92,6 +92,70 @@ describe('bounded definition diff', () => {
     expect(text).not.toMatch(/\d+ changed and \d+ unchanged/);
   });
 
+  it.each([400, 1])('shows the longer neutral replacement tail with %i old lines', oldLength => {
+    const context = Array.from({ length: 400 }, (_, index) => `stable ${index}`);
+    const oldLines = Array.from({ length: oldLength }, (_, index) => `old ${index}`);
+    const newLines = Array.from({ length: oldLength === 1 ? 300 : 500 }, (_, index) => `new ${index}`);
+    const wrap = (lines: string[]) => [...context.slice(0, 200), ...lines, ...context.slice(200)].join('\n');
+    const lines = page(wrap(oldLines), wrap(newLines)).get('#changes pre').text().split('\n');
+    expect(lines).toContain(`? Before: old ${oldLength - 1}`);
+    expect(lines).toContain(`? After: new ${newLines.length - 1}`);
+    expect(lines.every(line => line.startsWith('?') || line.startsWith('…'))).toBe(true);
+    expect(lines.filter(line => line.includes('incomplete'))).toHaveLength(1);
+    expect(lines.length).toBeLessThanOrEqual(80);
+  });
+
+  it('keeps every line of a 60-line first definition', () => {
+    const after = Array.from({ length: 60 }, (_, index) => `new ${index}`);
+    const added = page('', after.join('\n')).get('#changes pre').text().split('\n');
+    expect(added).toEqual(after.map(line => `+ ${line}`));
+  });
+
+  it('keeps a contiguous 60 changed rows and their context markers', () => {
+    const before = Array.from({ length: 100 }, (_, index) => `line ${index}`);
+    const after = before.map((line, index) => index >= 35 && index < 65 ? `new ${index}` : line);
+    const lines = page(before.join('\n'), after.join('\n')).get('#changes pre').text().split('\n');
+    expect(lines.filter(line => /^[+−]/.test(line))).toEqual(
+      before.slice(35, 65).flatMap((line, index) => [`− ${line}`, `+ new ${index + 35}`]),
+    );
+    expect(lines.filter(line => line.startsWith('…'))).toEqual(Array(2).fill('… unchanged lines omitted'));
+    expect(lines.length).toBeLessThanOrEqual(80);
+  });
+
+  it('marks each omitted context span once around an isolated replacement', () => {
+    const before = Array.from({ length: 200 }, (_, index) => `line ${index}`);
+    const after = before.map((line, index) => index === 100 ? 'new middle' : line);
+    const lines = page(before.join('\n'), after.join('\n')).get('#changes pre').text().split('\n');
+    expect(lines.filter(line => line.startsWith('…'))).toEqual(Array(2).fill('… unchanged lines omitted'));
+  });
+
+  it('bounds widely separated edits and describes each omitted span', () => {
+    const before = Array.from({ length: 300 }, (_, index) => `line ${index}`);
+    const after = before.map((line, index) => index % 5 === 2 ? `new ${index}` : line);
+    const expected = before.flatMap((line, index) =>
+      line === after[index] ? [`= ${line}`] : [`− ${line}`, `+ ${after[index]}`],
+    );
+    const lines = page(before.join('\n'), after.join('\n')).get('#changes pre').text().split('\n');
+    expect(lines.length).toBeLessThanOrEqual(80);
+    let cursor = 0;
+    for (const [index, line] of lines.entries()) {
+      if (!line.startsWith('…')) {
+        expect(line).toBe(expected[cursor++]);
+        continue;
+      }
+      const next = lines[index + 1];
+      const end = next === undefined ? expected.length : expected.indexOf(next, cursor);
+      expect(end).toBeGreaterThan(cursor);
+      const gap = expected.slice(cursor, end);
+      const kinds = [gap.some(row => /^[+−]/.test(row)) ? 'changed' : '', gap.some(row => row.startsWith('=')) ? 'unchanged' : ''].filter(Boolean);
+      expect(line).toBe(`… ${kinds.join(' and ')} lines omitted`);
+      cursor = end;
+    }
+    expect(cursor).toBe(expected.length);
+    expect(lines).toContain('… changed and unchanged lines omitted');
+    expect(lines).toContain('… unchanged lines omitted');
+  });
+
   it('uses the same diff presentation for model, schema and rendering inputs', () => {
     const w = page('model old', 'model new', 'schema old', 'schema new', 'render old', 'render new');
     const diffs = w.get('#changes').findAll('pre').map(node => node.text());

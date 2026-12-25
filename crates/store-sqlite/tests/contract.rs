@@ -1041,3 +1041,87 @@ async fn typed_fault_messages_and_invalid_persisted_numbers_are_not_hidden() {
         ErrorCode::Unavailable
     );
 }
+
+#[tokio::test]
+async fn catalogue_field_names_follow_reachable_schemas_per_exact_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let schemas = [
+        (
+            "1",
+            r##"{
+            "properties": {
+                "same": {}, "with.dot": {},
+                "nested": {"properties": {"same": {}, "deep/name": {}}},
+                "array": {"items": {"$ref": "#/$defs/inside~1ref"}}
+            },
+            "$defs": {
+                "inside/ref": {"properties": {"ref-name": {}, "loop": {"$ref": "#/$defs/inside~1ref"}}},
+                "unused": {"properties": {"not-reachable": {}}}
+            }
+        }"##,
+        ),
+        ("2", r#"{"properties":{"other":{}}}"#),
+        ("bad", "not json"),
+    ];
+    for (version, schema) in schemas {
+        let mut request = sample("Record", version);
+        request.definition.schema = schema.into();
+        store.put_draft(request).await.unwrap();
+    }
+    let first = store.list(Some("1")).await.unwrap();
+    assert_eq!(first.len(), 1);
+    assert_eq!(
+        first[0].field_names,
+        [
+            "array",
+            "deep/name",
+            "loop",
+            "nested",
+            "ref-name",
+            "same",
+            "with.dot"
+        ]
+    );
+    assert_eq!(
+        store.list(Some("2")).await.unwrap()[0].field_names,
+        ["other"]
+    );
+    assert!(
+        store.list(Some("bad")).await.unwrap()[0]
+            .field_names
+            .is_empty()
+    );
+    let mut old = serde_json::to_value(&first[0]).unwrap();
+    old.as_object_mut().unwrap().remove("field_names");
+    assert!(
+        serde_json::from_value::<TypeSummary>(old)
+            .unwrap()
+            .field_names
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn catalogue_field_names_bounds_wide_property_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let properties: serde_json::Map<String, serde_json::Value> = (0..5000)
+        .map(|i| (format!("field-{i:04}"), serde_json::json!({})))
+        .collect();
+    let mut request = sample("Wide", "1");
+    request.definition.schema = serde_json::json!({"properties": properties}).to_string();
+    store.put_draft(request).await.unwrap();
+    let rows = store.list(None).await.unwrap();
+    assert_eq!(rows[0].field_names.len(), 4095);
+    assert_eq!(rows[0].field_names.first().unwrap(), "field-0000");
+    assert_eq!(rows[0].field_names.last().unwrap(), "field-4094");
+}

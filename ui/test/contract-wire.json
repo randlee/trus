@@ -170,6 +170,7 @@
           "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
         },
         "kind": "struct",
+        "field_names": [],
         "state": "proposed",
         "previous": null,
         "before": null,

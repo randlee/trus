@@ -547,3 +547,59 @@ fn real_try_log_unwind_becomes_fixed_error_without_payload() {
     drop(adapter);
     logger.shutdown().expect("owner shutdown");
 }
+
+#[test]
+fn store_writer_target_reaches_the_attached_sink_once() {
+    bounded_fixture(
+        "observability::adapter_tests::store_writer_target_reaches_the_attached_sink_once",
+        store_writer_target_scenario,
+    );
+}
+
+fn store_writer_target_scenario() {
+    let root = tempfile::tempdir().expect("temp root");
+    let sink = Arc::new(RecordingSink(Mutex::new(Vec::new())));
+    let logger = logger(root.path(), sink.clone(), 8);
+    let observability = super::Observability {
+        logger: Arc::clone(&logger),
+        shared: Arc::new(LoggerAdapter {
+            logger: Arc::clone(&logger),
+        }),
+    };
+    let mut attachment = observability
+        .attach_store_logs()
+        .expect("attach store policy");
+    let control = attachment.control();
+    let writer = sc_observability_log::BridgeEvent {
+        target: TargetCategory::new("store_sqlite").unwrap(),
+        level: Level::Warn,
+        message: Some("controlled sqlite writer failure".into()),
+        action: None,
+        outcome: None,
+        fields: Default::default(),
+        request_id: None,
+        correlation_id: None,
+        trace: None,
+    };
+    control
+        .try_log(writer.clone())
+        .expect("admit Store writer warning");
+    let mut unrelated = writer;
+    unrelated.target = TargetCategory::new("other.component").unwrap();
+    unrelated.message = Some("unrelated facade event".into());
+    assert!(control.try_log(unrelated).is_err());
+    drop(control);
+    attachment.detach(WAIT).expect("detach once");
+    drop(observability);
+    logger.flush().expect("flush recorded events");
+    let events = sink.0.lock().expect("recording lock");
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].target.as_str(), "store_sqlite");
+    assert_eq!(events[0].level, Level::Warn);
+    assert_eq!(
+        events[0].message.as_deref(),
+        Some("controlled sqlite writer failure")
+    );
+    drop(events);
+    logger.shutdown().expect("shutdown once");
+}
