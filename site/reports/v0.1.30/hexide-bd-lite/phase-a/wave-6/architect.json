@@ -1,0 +1,156 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui/src/App.vue",
+    "ui/src/contracts",
+    "ui/test",
+    "crates/store-sqlite"
+  ],
+  "frozen_head": "4965fcd445a38023c49ea187be13efe6fe25dc26",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 949,
+      "limit": 949
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.233",
+      "severity": "minor",
+      "location": "ui/src/App.vue:299-303",
+      "summary": "'Loading type…' stays beside the error when the re-read after a transition fails and the page's first read was pending (incomplete .221).",
+      "net_line_delta": 1,
+      "outcome": "fixed 26d5efeb61e98fadb083ed7d3bed5ad1f2780a9f"
+    },
+    {
+      "id": "trs-phase-a.234",
+      "severity": "minor",
+      "location": "ui/src/App.vue:85-93",
+      "summary": "Catalogue tab, filter or search changes leave the malformed-address alert (incomplete .225).",
+      "net_line_delta": 1,
+      "outcome": "fixed 26d5efeb61e98fadb083ed7d3bed5ad1f2780a9f"
+    },
+    {
+      "id": "trs-phase-a.235",
+      "severity": "important",
+      "location": "ui/src/contracts/Approval.vue:84",
+      "summary": "A card with any field-table change hides model, schema and rendering changes made outside those fields (residual of the .199 area).",
+      "net_line_delta": 0,
+      "outcome": "fixed 44c8cedba4c8000d1e4213db70efd77a092cee7c"
+    },
+    {
+      "id": "trs-phase-a.236",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:44",
+      "summary": "Status label written twice and disagreeing with Catalogue.vue:21-24 (incomplete .231).",
+      "net_line_delta": -2,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.237",
+      "severity": "minor",
+      "location": "ui/test/contracts.spec.ts:525",
+      "summary": "Assertion for a removed message cannot fail (incomplete .228).",
+      "net_line_delta": -1,
+      "outcome": "fixed 26d5efeb61e98fadb083ed7d3bed5ad1f2780a9f"
+    },
+    {
+      "id": "trs-phase-a.238",
+      "severity": "important",
+      "location": "ui/src/contracts/Approval.vue:21",
+      "summary": "A layout or enum-text change is invisible on the approval card, which says no projected fields changed",
+      "net_line_delta": 2,
+      "outcome": "fixed 44c8cedba4c8000d1e4213db70efd77a092cee7c"
+    },
+    {
+      "id": "trs-phase-a.239",
+      "severity": "minor",
+      "location": "ui/src/App.vue:348",
+      "summary": "Catalogue load-failure alert and Retry sit outside the page column with no error styling",
+      "net_line_delta": 1,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": 2,
+  "triage": [
+    {
+      "finding": "trs-phase-a.233",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback",
+      "reason": "App.vue:301 reports the owned refresh failure but leaves loading set after a superseded exact read."
+    },
+    {
+      "finding": "trs-phase-a.234",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback",
+      "reason": "App.vue:90 and :257 navigate to valid addresses without clearing an alert owned by the malformed address."
+    },
+    {
+      "finding": "trs-phase-a.235",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit",
+      "reason": "Approval.vue:84 suppresses exact source when a projected field changed, hiding a concurrent validator or rendering change."
+    },
+    {
+      "finding": "trs-phase-a.236",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "Type.vue:44 and Catalogue.vue:23 use different state presentation. Both retain the actual state and the typed blocker; align wording in future UI work."
+    },
+    {
+      "finding": "trs-phase-a.237",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback",
+      "reason": "contracts.spec.ts:525 checks a string the shipped view never emits; replace it with an assertion on the actual owned success or error state."
+    },
+    {
+      "finding": "trs-phase-a.238",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit",
+      "reason": "Approval.vue:21 excludes stored layout and enum_text from source comparison and disclosure, so approval can hide an ABI change."
+    },
+    {
+      "finding": "trs-phase-a.239",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "App.vue:348-353 shows the readable load-failure alert and effective Retry outside the centered page column. Alignment is presentation polish."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "trus-store-sqlite",
+      "from": 943,
+      "to": 949,
+      "reason": "Wave 6 .1, bounded pattern-map search"
+    }
+  ],
+  "summary": "Wave 6: seven findings, five fix calls in two Wave 7 repair beads (two approval audit, three App terminal feedback), and two deferrals. The phase lead authorized a narrow successor under the standing conservative final-fix direction. Rand did not give a separate Wave 7 approval.\nPhase audit: 181 triaged findings, 133 fix calls, 38 distinct linked repair beads. Findings per repair: trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback=3, trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit=2, trs-phase-a.final_correction-wave_4.wave-fix_daemon_log=1, trs-phase-a.final_correction-wave_4.wave-fix_diff=3, trs-phase-a.final_correction-wave_4.wave-fix_web_state=6, trs-phase-a.final_fix-wave_2.wave-fix_cli_cleanup=4, trs-phase-a.final_fix-wave_2.wave-fix_cli_proof=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_auth=3, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cleanup=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cron=4, trs-phase-a.final_fix-wave_2.wave-fix_fixtures_docs=2, trs-phase-a.final_fix-wave_2.wave-fix_repo_gates=4, trs-phase-a.final_fix-wave_2.wave-fix_schema_cleanup=3, trs-phase-a.final_fix-wave_2.wave-fix_schema_input=1, trs-phase-a.final_fix-wave_2.wave-fix_service_cleanup=2, trs-phase-a.final_fix-wave_2.wave-fix_service_input=1, trs-phase-a.final_fix-wave_2.wave-fix_store_faults=7, trs-phase-a.final_fix-wave_2.wave-fix_store_integrity=5, trs-phase-a.final_fix-wave_2.wave-fix_web_actions=10, trs-phase-a.final_fix-wave_2.wave-fix_web_catalogue=6, trs-phase-a.final_fix-wave_2.wave-fix_web_cleanup=6, trs-phase-a.final_fix-wave_2.wave-fix_web_detail=6, trs-phase-a.final_fix-wave_2.wave-fix_web_proof=4, trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate=1, trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic=1, trs-phase-a.final_repair-wave_3.wave-fix_web_diff=1, trs-phase-a.final_repair-wave_3.wave-fix_web_fault=3, trs-phase-a.final_repair-wave_3.wave-fix_web_review=5, trs-phase-a.final_verify-wave_6.wave-fix_app_recovery=6, trs-phase-a.final_verify-wave_6.wave-fix_approval_source=1, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation=2, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search=1, trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance=1, trs-phase-a.final_verify-wave_6.wave-fix_page_navigation=4, trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth=5, trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership=5, trs-phase-a.page_build-wave_5.wave-fix_definition_diff=3, trs-phase-a.page_build-wave_5.wave-fix_store_writer_log=1.\nWave 6 net counted production delta +26 versus +62 summed original task ceilings: Web +20 physical excluding tests and generated types; Store +6 sc-lint. Store ceiling 943 to 949 per Wave 6 decision .1. No other crate limit changed. No developer design question bead identified in Wave 6; the Store ceiling request was a budget ruling.\nQA passed its frozen scope including Chromium smoke and phase_a, and mvp-done was declared. This does not close residual exact-definition approval defects. Keep landing held until the Wave 7 report and its conservative gates.\nfinding | call | fix bead | reason | decider\ntrs-phase-a.233 | fix | trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback | App.vue:301 reports the owned refresh failure but leaves loading set after a superseded exact read. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\ntrs-phase-a.234 | fix | trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback | App.vue:90 and :257 navigate to valid addresses without clearing an alert owned by the malformed address. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\ntrs-phase-a.235 | fix | trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit | Approval.vue:84 suppresses exact source when a projected field changed, hiding a concurrent validator or rendering change. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\ntrs-phase-a.236 | decision | - | Type.vue:44 and Catalogue.vue:23 use different state presentation. Both retain the actual state and the typed blocker; align wording in future UI work. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\ntrs-phase-a.237 | fix | trs-phase-a.final_audit-wave_7.wave-fix_app_terminal_feedback | contracts.spec.ts:525 checks a string the shipped view never emits; replace it with an assertion on the actual owned success or error state. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\ntrs-phase-a.238 | fix | trs-phase-a.final_audit-wave_7.wave-fix_approval_definition_audit | Approval.vue:21 excludes stored layout and enum_text from source comparison and disclosure, so approval can hide an ABI change. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\ntrs-phase-a.239 | decision | - | App.vue:348-353 shows the readable load-failure alert and effective Retry outside the centered page column. Alignment is presentation polish. | trs-phase-a.final_verify-wave_6.wave_end-hexide_wave_triage\nPhase-wide removal accounting. Source estimates can include test lines. Landed values need measured production reductions.\ncrate | estimated | landed | kept | obsolete | pending\ntrus-cli | 56 | 0 | 6 | 9 | 41\ntrus-daemon | 498 | 0 | 389 | 13 | 96\ntrus-model | 6 | 0 | 0 | 6 | 0\ntrus-scaffold | 25 | 0 | 0 | 25 | 0\ntrus-schema | 235 | 0 | 207 | 0 | 28\ntrus-service | 34 | 0 | 3 | 18 | 13\ntrus-store-sqlite | 71 | 0 | 37 | 6 | 28\nui | 15 | 0 | 0 | 0 | 15\nweb | 111 | 0 | 47 | 1 | 63\nDiscrepancies: no 1:1 fix pattern in Wave 6. Historical closed findings missing triage_reason: trs-phase-a.19, trs-phase-a.20, trs-phase-a.21, trs-phase-a.22, trs-phase-a.23, trs-phase-a.24, trs-phase-a.25, trs-phase-a.26, trs-phase-a.27, trs-phase-a.28, trs-phase-a.29, trs-phase-a.30, trs-phase-a.31, trs-phase-a.32, trs-phase-a.33, trs-phase-a.34, trs-phase-a.35, trs-phase-a.36, trs-phase-a.37, trs-phase-a.38, trs-phase-a.39, trs-phase-a.40, trs-phase-a.41."
+}

@@ -1,0 +1,182 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive app",
+  "mode": "aggressive",
+  "scope": [
+    "crates/service",
+    "crates/cli",
+    "crates/daemon"
+  ],
+  "frozen_head": "cf0319a687d92fd21b0f2a73a74bcf2042aa50d3",
+  "crates": [
+    {
+      "crate": "trus-service",
+      "lines": 305,
+      "limit": 320
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 728,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1533,
+      "limit": 1570
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.116",
+      "severity": "important",
+      "location": "crates/cli/src/lib.rs:758",
+      "summary": "Client::new applies a 2 s whole-request deadline, while the daemon lets a handler run for sc_transport::HANDLER_TIMEOUT (30 s). A slow add, evidence or drop can therefore commit after the CLI has printed TRANSPORT.TIMED_OUT and exited 1, so the caller sees a failure for a write that succeeded and a retry can hit STATE_CONFLICT. sc-transport documents with_request_timeout for exactly this case. trs-phase-a.90 covers only the test's exposure to this deadline, not the shipped behaviour.",
+      "net_line_delta": 0,
+      "outcome": "fixed c78f5ef"
+    },
+    {
+      "id": "trs-phase-a.117",
+      "severity": "important",
+      "location": "crates/service/src/contracts.rs:198",
+      "summary": "The list version filter only checks for blank text. GET /trus/types?version=a%26b, a non-ASCII label or one over 64 characters returns 200 with an empty list, where the record requires 400 INPUT_INVALID. Every other path runs the shared key validator, so this is a second, weaker definition of a version label.",
+      "net_line_delta": 3,
+      "outcome": "fixed 7ecbf20"
+    },
+    {
+      "id": "trs-phase-a.118",
+      "severity": "important",
+      "location": "crates/cli/src/lib.rs:542",
+      "summary": "Exact export has no newline and compact JSON contains none, so the last bytes stay in std's line buffer (1,024 bytes) until process exit, where write errors are ignored. `trus export ... > file` on a full disk can leave an empty or truncated definition and exit 0. When a write fails earlier, or on the println! path with a closed pipe, the macro panics and exits 101, which is neither documented exit code. An export consumer relies on exit 0 meaning complete bytes.",
+      "net_line_delta": 0,
+      "outcome": "fixed c78f5ef"
+    },
+    {
+      "id": "trs-phase-a.119",
+      "severity": "important",
+      "location": "crates/cli/tests/transport_json.rs:112",
+      "summary": "This test uses Client::new, so the real 2 s connect and request deadline is live. Under load the call returns TRANSPORT.TIMED_OUT and the RESPONSE_DECODE assertion fails. timed_out_vector (lines 119-137) gets its result only by waiting out the same real 2 s timer. contract_binary_sends_drop_as_post_and_export_as_get in cli/tests/contracts.rs runs the real CLI under the same deadline. trs-phase-a.90 names only phase_a.rs.",
+      "net_line_delta": 0,
+      "outcome": "fixed c78f5ef"
+    },
+    {
+      "id": "trs-phase-a.120",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:786",
+      "summary": "The CLI makes one request per process, so the counter never advances and every CLI call sends x-request-id: cli-1. The daemon accepts and logs that value, so all CLI requests share one request_id and cannot be told apart. When the header is absent, sc-runtime assigns a distinct req-N per daemon run.",
+      "net_line_delta": -6,
+      "outcome": "fixed 4ab5da0"
+    },
+    {
+      "id": "trs-phase-a.121",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:652",
+      "summary": "All four constructors set code and recovery to the same two constants, so the fields carry no data. prepare_daemon_path's is_file check repeats what exec reports itself, and io() already renders that error with the path. The unix branch also has a cfg(unix) nested in cfg(unix) (lines 629-631).",
+      "net_line_delta": -25,
+      "outcome": "fixed 4ab5da0"
+    },
+    {
+      "id": "trs-phase-a.122",
+      "severity": "minor",
+      "location": "crates/service/src/layouts/store_map.rs:33",
+      "summary": "detail is 'Code: message' and cause is the same message. map_store_open passes both to stores_failed, and runtime_error joins them, so a failed open prints 'STORE.CONNECTION <message>: Connection: <message> — <recovery>'. In the same types, StoreOpenError's Display and Error impls and the redact_url_credentials re-export (line 6) have no user anywhere in the workspace.",
+      "net_line_delta": -11,
+      "outcome": "fixed 9f2f28c"
+    },
+    {
+      "id": "trs-phase-a.123",
+      "severity": "minor",
+      "location": "crates/daemon/src/composition.rs:284",
+      "summary": "endpoint() has no caller in the workspace. endpoint_in (321-335) is called only by it and by one unit test (line 855). From<StartupError> for OpError (77-87) is used only by the unit test at line 581, whose message says it is for a desktop app; trus has no desktop app and no record asks for one. start() and run() resolve the endpoint through the runtime builder.",
+      "net_line_delta": -33,
+      "outcome": "fixed 1c81d91"
+    },
+    {
+      "id": "trs-phase-a.124",
+      "severity": "minor",
+      "location": "crates/daemon/src/composition.rs:298",
+      "summary": "Lines 298-305 and 312-317 look up TRUS_APPROVER_NAME and TRUS_APPROVER_PASSWORD_HASH by hand and merge them over the loaded configuration. EnvSource::alias maps an exactly named variable to a key and applies it after prefixed variables. The hand-written copy also uses to_string_lossy, which silently alters a non-Unicode credential where the library returns ConfigError::NonUnicode.",
+      "net_line_delta": -10,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.125",
+      "severity": "minor",
+      "location": "crates/daemon/src/open/sqlite/sqlite.rs:23",
+      "summary": "The struct wraps one PathBuf, and store_targets only wraps database_path's result in it. There is one engine and one database. The only callers are composition.rs:113 and tests/support/project.rs:64.",
+      "net_line_delta": -9,
+      "outcome": "fixed 1c81d91"
+    },
+    {
+      "id": "trs-phase-a.126",
+      "severity": "minor",
+      "location": "crates/daemon/src/observability.rs:41",
+      "summary": "ObservabilityStart and ObservabilityShutdown (line 31) are both a String with a pass-through Display. Each has one production consumer, which immediately turns it into a StartupError with its own code. Two types carry no extra meaning.",
+      "net_line_delta": -10,
+      "outcome": "fixed 1c81d91"
+    },
+    {
+      "id": "trs-phase-a.127",
+      "severity": "minor",
+      "location": "crates/daemon/src/auth.rs:62",
+      "summary": "WebSessions::new validates the hash but not the name. With approver_name set to an empty or blank string the daemon starts and sign-in with that name succeeds, but every lock or release then fails SESSION_REQUIRED at service/contracts.rs:154. The operator is told to sign in again when the fault is configuration.",
+      "net_line_delta": 0,
+      "outcome": "fixed 480de8d"
+    },
+    {
+      "id": "trs-phase-a.128",
+      "severity": "minor",
+      "location": "crates/daemon/src/auth.rs:95",
+      "summary": "The branch handles a collision between two 32-byte values from the operating system's random source. It is unreachable in practice and cannot be tested through the public surface.",
+      "net_line_delta": -3,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.129",
+      "severity": "minor",
+      "location": "crates/daemon/src/auth.rs:110",
+      "summary": "sign_out ignores a poisoned lock, and the route then answers {signed_out:true} with a cleared cookie although nothing was revoked. The route's preceding actor() call normally reports the same poison first, so the window is narrow, but the signature cannot express the failure at all.",
+      "net_line_delta": 0,
+      "outcome": "fixed 480de8d"
+    },
+    {
+      "id": "trs-phase-a.130",
+      "severity": "minor",
+      "location": "crates/service/src/contracts.rs:123",
+      "summary": "This is the same lowercase-hex byte test as hash() at lines 25-29, written twice in one file.",
+      "net_line_delta": -2,
+      "outcome": "fixed 9f2f28c"
+    },
+    {
+      "id": "trs-phase-a.131",
+      "severity": "minor",
+      "location": "crates/daemon/src/observability_adapter_tests.rs:303",
+      "summary": "The four fixture_* tests from here to about line 368 test the file's own child-process kill and reap helper, not the daemon. The product behaviour is a small logging adapter that must not block or propagate a panic. These lines are test code, so they save no budget.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.132",
+      "severity": "minor",
+      "location": "crates/daemon/src/main.rs:4",
+      "summary": "The product has no widget database. The same leftover wording is in daemon/src/lib.rs:1-4, the mcp.rs type WidgetServer and the default database file name widgets.db. main.rs:7-9 justifies recursion_limit = 256 by a MySQL store that does not exist.",
+      "net_line_delta": 0,
+      "outcome": "fixed 1c81d91"
+    },
+    {
+      "id": "trs-phase-a.133",
+      "severity": "important",
+      "location": "crates/daemon/src/lib.rs:23",
+      "summary": "Cron is off by default, is not part of the type-release MVP and does not compile at this revision (trs-phase-a.75). It still costs about 360 of the daemon's 1,533 counted production lines (cron.rs, the cfg blocks in composition.rs and the registration in ops.rs) and about 55 in the CLI, plus five optional dependencies. It is the largest removal available in this scope. A record currently preserves it, so this is an owner decision and not a deletion proposal.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.134",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:279",
+      "summary": "The daemon serves no TLS, and ordinary HTTP/1.1 requests carry no scheme in the URI, so scheme is always http for a browser. The https and Secure-cookie branch is reachable only with an absolute-form request line. Behind a TLS proxy the browser's Origin is https://..., the prefix check fails, and sign-in always returns 401. The record's HTTPS case is therefore not usable as built.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -106
+}

@@ -1,0 +1,34 @@
+{
+  "reviewer": "hexide-bd-reviewer (crates/store-sqlite)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/store-sqlite"
+  ],
+  "frozen_head": "3309b384f3e782e8c111933e9ab05617678feccf",
+  "crates": [
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 943,
+      "limit": 943
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.207",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:705",
+      "summary": "field_names never walks patternProperties, so field search misses every name under a pattern-keyed map.",
+      "net_line_delta": 5,
+      "outcome": "fixed 28e512078f6b98e517600ffd6e3f617f42877de7"
+    },
+    {
+      "id": "trs-phase-a.208",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/lib.rs:32",
+      "summary": "A forwarding open/connect pair and a test-only path field and journal_mode method sit on the production Store.",
+      "net_line_delta": -15,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -10
+}

@@ -1,0 +1,90 @@
+{
+  "reviewer": "hexide-bd-reviewer (crates/daemon)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/daemon"
+  ],
+  "frozen_head": "3309b384f3e782e8c111933e9ab05617678feccf",
+  "crates": [
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.209",
+      "severity": "minor",
+      "location": "crates/daemon/tests/support/project.rs:38",
+      "summary": "The test fixture still resolves Postgres and MySQL URLs for engines that do not exist, giving callers an unreachable skip path.",
+      "net_line_delta": -28,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.210",
+      "severity": "minor",
+      "location": "crates/daemon/tests/support/sqlite.rs:1",
+      "summary": "This support file is included by nothing.",
+      "net_line_delta": -14,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.211",
+      "severity": "minor",
+      "location": "crates/daemon/tests/parity.rs:119",
+      "summary": "Departure by record (wave-1.md Proof item 3): the parity gate compares an empty case list.",
+      "net_line_delta": -187,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.212",
+      "severity": "minor",
+      "location": "crates/daemon/Cargo.toml:17",
+      "summary": "Departure by record (wave-1.md Proof item 3): default-on MCP mounts /mcp with no tools.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.213",
+      "severity": "minor",
+      "location": "crates/daemon/src/main.rs:73",
+      "summary": "A test asserts on a test-local copy of the startup line and calls no daemon code.",
+      "net_line_delta": -57,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.214",
+      "severity": "minor",
+      "location": "crates/daemon/tests/application_storage.rs:40",
+      "summary": "A daemon test exercises the SQLite dependency through the retired widgets table.",
+      "net_line_delta": -113,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.215",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:333",
+      "summary": "set_cookie keeps an unreachable HeaderValue error branch.",
+      "net_line_delta": -8,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.216",
+      "severity": "minor",
+      "location": "crates/daemon/Cargo.toml:72",
+      "summary": "The jsonschema dev-dependency has no user.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.217",
+      "severity": "minor",
+      "location": "crates/daemon/src/cron.rs:25",
+      "summary": "Cron defaults are stated in both cron.rs and config/default.json.",
+      "net_line_delta": -7,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -415
+}

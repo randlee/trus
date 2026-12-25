@@ -1,0 +1,81 @@
+{
+  "key": {
+    "name": "ByteArray",
+    "version": "1.0"
+  },
+  "definition": {
+    "kind": "array",
+    "model": "\"\"\"A plain JSON sequence of byte integers.\"\"\"\n\nfrom typing import Annotated\n\nfrom pydantic import Field, RootModel\n\nByte = Annotated[int, Field(strict=True, ge=0, le=255)]\n\n\nclass ByteArray(RootModel[list[Byte]]):\n    pass\n",
+    "schema": "{\n  \"items\": {\n    \"maximum\": 255,\n    \"minimum\": 0,\n    \"type\": \"integer\"\n  },\n  \"title\": \"ByteArray\",\n  \"type\": \"array\"\n}\n",
+    "renderings": {
+      "rust": "use serde::{Deserialize, Serialize};\n\n#[derive(Debug, Deserialize, Serialize)]\n#[serde(transparent)]\npub struct ByteArray(pub Vec<u8>);\n"
+    },
+    "samples": [
+      {
+        "id": "ordered-bytes",
+        "valid": true,
+        "input": "[0,42,255]",
+        "expected": "[0,42,255]",
+        "source": "synthetic phase-a byte_array example"
+      },
+      {
+        "id": "empty-array",
+        "valid": true,
+        "input": "[]",
+        "expected": "[]",
+        "source": "synthetic phase-a byte_array example"
+      },
+      {
+        "id": "negative",
+        "valid": false,
+        "input": "[0,-1]",
+        "expected": null,
+        "source": "synthetic phase-a byte_array example"
+      },
+      {
+        "id": "overflow",
+        "valid": false,
+        "input": "[256]",
+        "expected": null,
+        "source": "synthetic phase-a byte_array example"
+      },
+      {
+        "id": "quoted-integer",
+        "valid": false,
+        "input": "[\"42\"]",
+        "expected": null,
+        "source": "synthetic phase-a byte_array example"
+      },
+      {
+        "id": "fraction",
+        "valid": false,
+        "input": "[1.5]",
+        "expected": null,
+        "source": "synthetic phase-a byte_array example"
+      }
+    ],
+    "layout": null,
+    "enum_text": null,
+    "references": [],
+    "required_cases": [
+      {
+        "repo": "synthetic-array-consumer",
+        "language": "python",
+        "suite": "phase-a-array",
+        "case_id": "byte_array"
+      },
+      {
+        "repo": "synthetic-array-consumer",
+        "language": "rust",
+        "suite": "phase-a-array",
+        "case_id": "byte_array"
+      }
+    ]
+  },
+  "schema_match": {
+    "model_hash": "93fcc3e43b905a45284212abfeb016fe4276dcff679a708306bfb0733f7de900",
+    "schema_hash": "d47e3eb575b0bae8d5448aaa7f83123997d0cd2edf36987c6688fa2fe6d77314",
+    "outcome": "pass",
+    "command": "uv run --with pydantic --with jsonschema python fixtures/phase-a/verify_arrays.py"
+  }
+}

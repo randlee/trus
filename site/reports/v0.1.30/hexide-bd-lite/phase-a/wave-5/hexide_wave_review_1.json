@@ -1,0 +1,132 @@
+{
+  "reviewer": "hexide-bd-reviewer (ui/src)",
+  "mode": "aggressive",
+  "scope": [
+    "ui/src"
+  ],
+  "frozen_head": "3309b384f3e782e8c111933e9ab05617678feccf",
+  "crates": [],
+  "findings": [
+    {
+      "id": "trs-phase-a.218",
+      "severity": "important",
+      "location": "ui/src/App.vue:204",
+      "summary": "one failed catalogue read leaves review refused with no retry, although inspect() re-reads the catalogue itself.",
+      "net_line_delta": -2,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.219",
+      "severity": "important",
+      "location": "ui/src/App.vue:275",
+      "summary": "a lock, unlock or release whose response is lost is reported as 'refused', although the store may have committed it.",
+      "net_line_delta": 1,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.220",
+      "severity": "important",
+      "location": "ui/src/contracts/Catalogue.vue:47",
+      "summary": "the page clamp runs before any row has loaded, so reloading or opening a catalogue page above 1 pushes page 1 over it.",
+      "net_line_delta": -1,
+      "outcome": "fixed bddae105e23b4cdd47d7b17fccfd4dc113396a22"
+    },
+    {
+      "id": "trs-phase-a.221",
+      "severity": "minor",
+      "location": "ui/src/App.vue:282-287",
+      "summary": "when the list read after a transition fails, the affected type page stays blank or on 'Loading type…' for good.",
+      "net_line_delta": -5,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.222",
+      "severity": "minor",
+      "location": "ui/src/contracts/Catalogue.vue:22",
+      "summary": "a locked type blocked only by an unreleased dependency is labelled and counted as 'Needs evidence'.",
+      "net_line_delta": 1,
+      "outcome": "fixed bddae105e23b4cdd47d7b17fccfd4dc113396a22"
+    },
+    {
+      "id": "trs-phase-a.223",
+      "severity": "minor",
+      "location": "ui/src/contracts/Catalogue.vue:24",
+      "summary": "a version with earlier unreleased versions is called 'First version'.",
+      "net_line_delta": 0,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.224",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:169",
+      "summary": "the Details card says 'No blocker' for draft, proposed and released types, for which no blocker is computed.",
+      "net_line_delta": -2,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.225",
+      "severity": "minor",
+      "location": "ui/src/App.vue:181",
+      "summary": "the malformed-address alert stays after navigation returns to the view already shown.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.226",
+      "severity": "minor",
+      "location": "ui/src/App.vue:333",
+      "summary": "after a failed first read the page claims 'retained catalogue rows' and 'No types match these filters' although nothing was ever read.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.227",
+      "severity": "minor",
+      "location": "ui/src/App.vue:205",
+      "summary": "restoring an approval address without a session pushes sign-in, so Back returns to the approval and is pushed to sign-in again.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.228",
+      "severity": "important",
+      "location": "ui/src/contracts/Evidence.vue:4-20,42",
+      "summary": "Evidence.vue keeps a standalone page mode (status, selected, loading, failed, unselected, header) that nothing renders, and a test asserts the absence of its text.",
+      "net_line_delta": -18,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.229",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:12,155-156,210,213",
+      "summary": "Type.vue keeps an untabbed rendering mode and an evidence event that the app never uses; the diff tests run only in that mode.",
+      "net_line_delta": -7,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.230",
+      "severity": "minor",
+      "location": "ui/src/App.vue:42-47",
+      "summary": "approval readiness and exact-prior verification are each decided several times over.",
+      "net_line_delta": -14,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.231",
+      "severity": "minor",
+      "location": "ui/src/contracts/Catalogue.vue:20-23",
+      "summary": "status label, passing-case count and field facts are each written more than once and already disagree.",
+      "net_line_delta": -8,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.232",
+      "severity": "minor",
+      "location": "ui/src/contracts/wire.ts:5-30",
+      "summary": "unused aliases, fields, slot, styles and an unreachable fallback remain in ui/src.",
+      "net_line_delta": -16,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -71
+}

@@ -1,0 +1,44 @@
+{
+ "reviewer": "quality-mgr trus-qa",
+ "mode": "quality",
+ "scope": [
+  "phase a diff 693d3678270b4c79b10d91fbba9d96bfe5695820..7b802812c4680002374b3cb65ae85608a8470dd7",
+  "full gates and acceptance scenarios on integrate/phase-a",
+  "REQ-TRS-0001, 0002, 0004, 0005, 0008, 0009, 0011, 0012"
+ ],
+ "frozen_head": "7b802812c4680002374b3cb65ae85608a8470dd7",
+ "crates": [
+  {
+   "crate": "trus-api-types",
+   "lines": 176,
+   "limit": 185
+  },
+  {
+   "crate": "trus-cli",
+   "lines": 703,
+   "limit": 750
+  },
+  {
+   "crate": "trus-daemon",
+   "lines": 1482,
+   "limit": 1570
+  },
+  {
+   "crate": "trus-schema",
+   "lines": 721,
+   "limit": 748
+  },
+  {
+   "crate": "trus-service",
+   "lines": 286,
+   "limit": 320
+  },
+  {
+   "crate": "trus-store-sqlite",
+   "lines": 949,
+   "limit": 949
+  }
+ ],
+ "findings": [],
+ "net_line_delta": 0
+}

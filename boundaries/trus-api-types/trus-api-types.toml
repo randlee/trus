@@ -1,0 +1,26 @@
+# Initial selected application inventory; consumer-owned after generation.
+boundary_id = "BOUNDARY-trus-api-types"
+owner_package = "trus-api-types"
+owner_crate_path = "trus_api_types"
+name = "trus-api-types"
+[public]
+facade = "trus_api_types::contract::TrusRequest"
+[implementation]
+type = "marker"
+module = "trus_api_types::contract"
+visibility = "public"
+constructor = "none"
+[composition]
+roots = ["TrusRequest"]
+[dependencies]
+allowed_dependencies = ["trus-schema"]
+allowed_dependents = ["trus-cli", "trus-daemon", "trus-service"]
+forbidden_edges = []
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+[testing]
+allowed_test_double_paths = ["crates/api-types/src/contract_test_support.rs"]
+forbidden_test_bypasses = []
+[status]
+state = "concrete_landed"

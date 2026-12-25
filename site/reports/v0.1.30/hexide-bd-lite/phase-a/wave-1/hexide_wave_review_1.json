@@ -1,0 +1,195 @@
+{
+  "reviewer": "hexide-bd-reviewer feature slice",
+  "mode": "normal",
+  "scope": [
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "fixtures/phase-a",
+    "scripts/check_crate_line_limits.py"
+  ],
+  "frozen_head": "cf0319a687d92fd21b0f2a73a74bcf2042aa50d3",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 728,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1533,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 691,
+      "limit": 715
+    },
+    {
+      "crate": "trus-service",
+      "lines": 305,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 847,
+      "limit": 875
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.81",
+      "severity": "blocking",
+      "location": "daemon/src/ops.rs:94-97",
+      "summary": "the cron feature no longer compiles because `ops` lost its `mut`",
+      "net_line_delta": 1,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.82",
+      "severity": "important",
+      "location": "ui/src/App.vue:59-66,114-125",
+      "summary": "the web pages keep showing state loaded at mount, so review tokens and detail pages go stale until a browser reload",
+      "net_line_delta": 6,
+      "outcome": "fixed dda8f74"
+    },
+    {
+      "id": "trs-phase-a.83",
+      "severity": "important",
+      "location": "ui/src/App.vue:104-108",
+      "summary": "Confirm lock is enabled before the first sign-offs are shown, and stays enabled if loading them fails",
+      "net_line_delta": 2,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.84",
+      "severity": "important",
+      "location": "store-sqlite/src/contract.rs:84-90",
+      "summary": "every store fault message repeats its code, so the CLI prints `PIN_MISMATCH: PIN_MISMATCH: pin does not match. `",
+      "net_line_delta": 3,
+      "outcome": "fixed 4249a14"
+    },
+    {
+      "id": "trs-phase-a.85",
+      "severity": "important",
+      "location": "fixtures/phase-a/export_probe.py:29-38",
+      "summary": "the consumer probe checks the pin by parsing and re-encoding the definition, which the plan forbids",
+      "net_line_delta": -4,
+      "outcome": "fixed c78f5ef"
+    },
+    {
+      "id": "trs-phase-a.86",
+      "severity": "minor",
+      "location": "cli/src/lib.rs:473-495",
+      "summary": "the legacy INPUT.INVALID mapping never applies to the real runtime envelope, which carries `data: null`",
+      "net_line_delta": 2,
+      "outcome": "fixed 4ab5da0"
+    },
+    {
+      "id": "trs-phase-a.87",
+      "severity": "minor",
+      "location": "ui/src/contracts/Types.vue:13-20",
+      "summary": "the Released column is computed from status-filtered rows and shows no release for types that have one",
+      "net_line_delta": 2,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.88",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:15, ui/src/App.vue:136-145",
+      "summary": "the session label can disagree with the server session: a wrong password drops it, and a failed sign-out clears it",
+      "net_line_delta": 2,
+      "outcome": "fixed da33efe"
+    },
+    {
+      "id": "trs-phase-a.89",
+      "severity": "minor",
+      "location": "ui/src/contracts/Evidence.vue:19-23, ui/src/contracts/Type.vue:31",
+      "summary": "report artifacts are stored and hashed into the evidence digest but never shown to the reviewer or approver",
+      "net_line_delta": 2,
+      "outcome": "fixed f86a6bd"
+    },
+    {
+      "id": "trs-phase-a.90",
+      "severity": "minor",
+      "location": "cli/tests/phase_a.rs:78-89",
+      "summary": "the end-to-end test inherits the whole environment and runs the real CLI under its short production request timeout, so it depends on host and load",
+      "net_line_delta": 8,
+      "outcome": "fixed c78f5ef"
+    },
+    {
+      "id": "trs-phase-a.91",
+      "severity": "minor",
+      "location": "daemon/src/auth.rs:76-83",
+      "summary": "the unauthenticated sign-in route runs Argon2 verification on an async worker thread",
+      "net_line_delta": 4,
+      "outcome": "fixed 480de8d"
+    },
+    {
+      "id": "trs-phase-a.92",
+      "severity": "minor",
+      "location": "daemon/src/routes.rs:85-92,134",
+      "summary": "ContractList and the Data::Array dispatch arm duplicate ContractSuccess",
+      "net_line_delta": -8,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.93",
+      "severity": "minor",
+      "location": "cli/src/lib.rs:420-431",
+      "summary": "departure by record: the CLI repeats the service key and model/schema hash checks",
+      "net_line_delta": -9,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.94",
+      "severity": "minor",
+      "location": "daemon/src/ops.rs:90-91",
+      "summary": "registrations still takes a Stores binding that nothing reads after the widget operations were removed",
+      "net_line_delta": -5,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.95",
+      "severity": "minor",
+      "location": "store-sqlite/src/contract.rs:226-234",
+      "summary": "a hand-written match repeats the TypeState serde names that load() parses through serde",
+      "net_line_delta": -6,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.96",
+      "severity": "minor",
+      "location": "ui/src/App.vue:14,37,46",
+      "summary": "App.vue has an unused `client` prop, a second computation of the ready count and a computed that returns its input",
+      "net_line_delta": -5,
+      "outcome": "fixed da33efe"
+    },
+    {
+      "id": "trs-phase-a.97",
+      "severity": "minor",
+      "location": "ui/src/contracts/Evidence.vue:4-11, Home.vue:20-22, Type.vue:10-12, Types.vue:22-24",
+      "summary": "Evidence.vue groups reports by a key that is already unique, and three pages each define the same date formatter",
+      "net_line_delta": -12,
+      "outcome": "fixed da33efe"
+    },
+    {
+      "id": "trs-phase-a.98",
+      "severity": "minor",
+      "location": "scripts/test_crate_line_limits.py:1-45",
+      "summary": "the crate-limit checker tests are run by no recipe, profile or workflow",
+      "net_line_delta": 3,
+      "outcome": "fixed 0a2bfad"
+    }
+  ],
+  "net_line_delta": -14
+}

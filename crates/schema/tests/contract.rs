@@ -1,0 +1,248 @@
+use serde_json::Value;
+use trus_schema::contract::*;
+
+fn fixture() -> Value {
+    serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).expect("wire fixture")
+}
+
+#[test]
+fn canonical_definition_preserves_bytes_and_binds_key_and_array_order() {
+    let fixture = fixture();
+    let add: AddRequest = serde_json::from_value(fixture["add_request"].clone()).unwrap();
+    let exported = fixture["export_response"]["data"]["definition_json"]
+        .as_str()
+        .unwrap();
+    let pin: Pin = serde_json::from_value(fixture["show_response"]["data"]["pin"].clone()).unwrap();
+    assert_eq!(canonical_definition(&add.definition), exported);
+    assert_eq!(digest(&add.key, &add.definition), pin.digest);
+    assert_eq!(
+        sha256_hex(add.definition.model.as_bytes()),
+        add.schema_match.model_hash
+    );
+    assert_eq!(
+        sha256_hex(add.definition.schema.as_bytes()),
+        add.schema_match.schema_hash
+    );
+    let key_json = format!(
+        r#"{{"name":{},"version":{}}}"#,
+        serde_json::json!(add.key.name),
+        serde_json::json!(add.key.version)
+    );
+    assert_eq!(
+        sha256_hex(format!(r#"["trus-definition-v1",{key_json},{exported}]"#).as_bytes()),
+        pin.digest
+    );
+
+    let mut reordered = add.definition.clone();
+    reordered.layout =
+        Some(serde_json::from_str(r#"{"a":true,"z":[{"a":0,"β":1},"raw"]}"#).unwrap());
+    assert_eq!(canonical_definition(&reordered), exported);
+    reordered.samples.reverse();
+    assert_ne!(digest(&add.key, &reordered), pin.digest);
+
+    let mut changed = add.definition;
+    changed.model.pop();
+    assert_ne!(digest(&add.key, &changed), pin.digest);
+}
+
+#[test]
+fn key_and_signer_parts_have_separate_ascii_grammars() {
+    let fixture = fixture();
+    for row in fixture["keys"].as_array().unwrap() {
+        let key: TypeKey = serde_json::from_value(row["key"].clone()).unwrap();
+        assert_eq!(validate_key(&key).is_ok(), row["valid"] == true);
+    }
+    for value in ["a", &"x".repeat(64), ".-a_B9"] {
+        assert!(valid_signer_part(value));
+        assert!(
+            validate_key(&TypeKey {
+                name: value.into(),
+                version: value.into()
+            })
+            .is_ok()
+        );
+    }
+    for value in ["", &"x".repeat(65), "é", "a b", "a/b", "a@b", "a%2Fb"] {
+        assert!(!valid_signer_part(value));
+        assert_eq!(
+            validate_key(&TypeKey {
+                name: value.into(),
+                version: "1".into()
+            })
+            .unwrap_err()
+            .code,
+            ErrorCode::InputInvalid
+        );
+    }
+    assert!(!valid_signer_part("Rust::Type"));
+}
+
+#[test]
+fn evidence_digest_binds_source_and_sorts_reports() {
+    let request: EvidenceRequest =
+        serde_json::from_value(fixture()["report_request"].clone()).unwrap();
+    let EvidenceInput::Report(report) = request.evidence else {
+        panic!("expected report")
+    };
+    let original = evidence_digest(
+        &request.pin,
+        &request.lock_id,
+        std::slice::from_ref(&report),
+    );
+    assert_eq!(
+        original,
+        fixture()["qa_request"]["evidence"]["data"]["evidence_digest"]
+    );
+    let mut changed = report.clone();
+    changed.repo_url.push_str(".mirror");
+    assert_ne!(
+        evidence_digest(&request.pin, &request.lock_id, &[changed]),
+        original
+    );
+    let mut changed = report.clone();
+    changed.commit = "3".repeat(64);
+    assert_ne!(
+        evidence_digest(&request.pin, &request.lock_id, &[changed]),
+        original
+    );
+    let mut other = report.clone();
+    other.case.case_id.push_str("-other");
+    assert_eq!(
+        evidence_digest(
+            &request.pin,
+            &request.lock_id,
+            &[report.clone(), other.clone()]
+        ),
+        evidence_digest(&request.pin, &request.lock_id, &[other, report])
+    );
+}
+
+#[test]
+fn review_token_binds_all_current_qa_outcomes_independent_of_input_order() {
+    let request: EvidenceRequest = serde_json::from_value(fixture()["qa_request"].clone()).unwrap();
+    let EvidenceInput::Qa(qa) = request.evidence else {
+        panic!("expected QA review")
+    };
+    let token = |sign_offs: &[SignOff]| {
+        review_token(
+            &request.pin,
+            TypeState::Locked,
+            Some(&request.lock_id),
+            &qa.evidence_digest,
+            sign_offs,
+        )
+    };
+    let first = SignOff {
+        stage: SignOffStage::Qa,
+        reviewer: qa.reviewer,
+        outcome: qa.outcome,
+        notes: qa.notes,
+        at: 73,
+        evidence_digest: Some(qa.evidence_digest.clone()),
+    };
+    let second = SignOff {
+        reviewer: "another@team".into(),
+        outcome: Outcome::Skip,
+        ..first.clone()
+    };
+    assert_ne!(token(&[]), token(std::slice::from_ref(&first)));
+    assert_ne!(
+        token(std::slice::from_ref(&first)),
+        token(&[first.clone(), second.clone()])
+    );
+    assert_eq!(
+        token(&[first.clone(), second.clone()]),
+        token(&[second, first])
+    );
+}
+
+#[cfg(feature = "test-support")]
+#[tokio::test]
+async fn generic_store_caller_gets_send_futures_and_exact_preset_export() {
+    use trus_schema::contract_test_support::{RecordingStore, StoreCall, StoreResults};
+
+    fn export<'a>(
+        store: &'a impl ContractStore,
+        pin: &'a Pin,
+    ) -> impl std::future::Future<Output = Result<ExportDocument, Fault>> + Send + 'a {
+        store.export(pin)
+    }
+
+    let f = fixture();
+    let pin: Pin = serde_json::from_value(f["show_response"]["data"]["pin"].clone()).unwrap();
+    let expected: ExportDocument =
+        serde_json::from_value(f["export_response"]["data"].clone()).unwrap();
+    let store = RecordingStore::new(StoreResults {
+        export: Some(Ok(expected.clone())),
+        ..StoreResults::default()
+    });
+    assert_eq!(export(&store, &pin).await.unwrap(), expected);
+    assert_eq!(store.calls(), [StoreCall::Export(pin)]);
+}
+
+#[test]
+fn authored_definition_rejects_unknown_fields_but_stored_read_remains_compatible() {
+    let fixture = fixture();
+    for path in ["definition", "sample", "key", "schema_match", "request"] {
+        let mut value = fixture["add_request"].clone();
+        match path {
+            "definition" => value["definition"]["layuot"] = serde_json::json!({"lost":true}),
+            "sample" => value["definition"]["samples"][0]["expectd"] = serde_json::json!("lost"),
+            "key" => value["key"]["versoin"] = serde_json::json!("lost"),
+            "schema_match" => value["schema_match"]["commnad"] = serde_json::json!("lost"),
+            _ => value["unexpected"] = serde_json::json!(true),
+        }
+        assert!(
+            serde_json::from_value::<AddRequest>(value).is_err(),
+            "{path}"
+        );
+    }
+    let mut stored = fixture["show_response"]["data"].clone();
+    stored["definition"]["legacy_extension"] = serde_json::json!(true);
+    assert!(serde_json::from_value::<StoredType>(stored).is_ok());
+}
+
+#[test]
+fn shared_version_pin_and_schema_match_validators_cover_both_bindings() {
+    for good in ["a", "Rust::Type", &"x".repeat(64)] {
+        assert!(validate_version(good).is_ok());
+    }
+    for bad in ["", "bad?", &"x".repeat(65), "é"] {
+        assert_eq!(
+            validate_version(bad).unwrap_err().code,
+            ErrorCode::InputInvalid
+        );
+    }
+    let fixture = fixture();
+    let mut add: AddRequest = serde_json::from_value(fixture["add_request"].clone()).unwrap();
+    let mut pin: Pin =
+        serde_json::from_value(fixture["show_response"]["data"]["pin"].clone()).unwrap();
+    assert!(validate_pin(&pin).is_ok());
+    for invalid in ["a".repeat(63), "A".repeat(64), "g".repeat(64)] {
+        pin.digest = invalid;
+        assert_eq!(
+            validate_pin(&pin).unwrap_err().code,
+            ErrorCode::InputInvalid
+        );
+    }
+    for outcome in [Outcome::Pass, Outcome::Fail, Outcome::Skip] {
+        add.schema_match.outcome = outcome;
+        assert!(validate_schema_match(&add.definition, &add.schema_match).is_ok());
+    }
+    let mut bad = add.schema_match.clone();
+    bad.model_hash = "0".repeat(64);
+    assert_eq!(
+        validate_schema_match(&add.definition, &bad)
+            .unwrap_err()
+            .code,
+        ErrorCode::InputInvalid
+    );
+    let mut bad = add.schema_match;
+    bad.schema_hash = "0".repeat(64);
+    assert_eq!(
+        validate_schema_match(&add.definition, &bad)
+            .unwrap_err()
+            .code,
+        ErrorCode::InputInvalid
+    );
+}

@@ -1,0 +1,44 @@
+{
+  "key": {
+    "name": "Pin",
+    "version": "0.1"
+  },
+  "definition": {
+    "kind": "struct",
+    "model": "\"\"\"Model for a pin exchanged by trus consumers.\"\"\"\n\nfrom typing import Annotated\n\nfrom pydantic import BaseModel, ConfigDict, StringConstraints\n\n\nKeyPart = Annotated[str, StringConstraints(pattern=r\"^[A-Za-z0-9._:-]{1,64}$\")]\nDigest = Annotated[str, StringConstraints(pattern=r\"^[0-9a-f]{64}$\")]\n\n\nclass TypeKey(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    name: KeyPart\n    version: KeyPart\n\n\nclass Pin(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n    key: TypeKey\n    digest: Digest\n",
+    "schema": "{\n  \"$defs\": {\n    \"TypeKey\": {\n      \"additionalProperties\": false,\n      \"properties\": {\n        \"name\": {\n          \"pattern\": \"^[A-Za-z0-9._:-]{1,64}$\",\n          \"title\": \"Name\",\n          \"type\": \"string\"\n        },\n        \"version\": {\n          \"pattern\": \"^[A-Za-z0-9._:-]{1,64}$\",\n          \"title\": \"Version\",\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"name\",\n        \"version\"\n      ],\n      \"title\": \"TypeKey\",\n      \"type\": \"object\"\n    }\n  },\n  \"additionalProperties\": false,\n  \"properties\": {\n    \"key\": {\n      \"$ref\": \"#/$defs/TypeKey\"\n    },\n    \"digest\": {\n      \"pattern\": \"^[0-9a-f]{64}$\",\n      \"title\": \"Digest\",\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"key\",\n    \"digest\"\n  ],\n  \"title\": \"Pin\",\n  \"type\": \"object\"\n}\n",
+    "renderings": {},
+    "samples": [
+      {
+        "id": "fixture",
+        "valid": true,
+        "input": "{\n  \"key\": {\n    \"name\": \"Rust::Type\",\n    \"version\": \"0.10\"\n  },\n  \"digest\": \"76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04\"\n}",
+        "expected": null,
+        "source": "fixtures/phase-a/evidence/pin.json"
+      }
+    ],
+    "layout": null,
+    "enum_text": null,
+    "references": [],
+    "required_cases": [
+      {
+        "repo": "trus",
+        "language": "python",
+        "suite": "phase-a",
+        "case_id": "pin"
+      },
+      {
+        "repo": "trus",
+        "language": "rust",
+        "suite": "phase-a",
+        "case_id": "pin"
+      }
+    ]
+  },
+  "schema_match": {
+    "model_hash": "c6d7d9c7f1743209131aaa82a8121c835ac6fb9ec3c3f7805b4a5ac9097e3e82",
+    "schema_hash": "d4de8f18aea6ce0f63281db2d33c283224eafbd2066b4a932ee3e9150c34f3e1",
+    "outcome": "pass",
+    "command": "uv run --with pydantic python fixtures/phase-a/verify_schema.py"
+  }
+}

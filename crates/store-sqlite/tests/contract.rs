@@ -1,0 +1,1170 @@
+use rusqlite::{Connection, params};
+
+#[tokio::test]
+async fn migrated_released_rows_reject_direct_mutation() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("trus.db");
+    let _store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "INSERT INTO contract_types VALUES (?1,?2,'draft','pin','{}','{}','','','')",
+        params!["A", "1"],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO sign_offs VALUES ('A','1','\"first\"','reviewer','\"pass\"','', '1','')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO reports VALUES ('A','1','repo','rust','suite','case','{}')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO contract_types VALUES ('B','1','draft','other','{}','{}','','','')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO sign_offs VALUES ('B','1','\"first\"','other','\"pass\"','','1','')",
+        [],
+    )
+    .unwrap();
+    db.execute("INSERT INTO history VALUES ('A','1','0','{\"action\":\"lock\",\"actor\":\"user\",\"at\":1}')", []).unwrap();
+    db.execute(
+        "INSERT INTO sign_offs VALUES ('A','1', '\"qa\"','qa','\"pass\"','notes','2','digest')",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE contract_types SET state='released' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    for sql in [
+        "UPDATE contract_types SET pin='changed' WHERE name='A'",
+        "DELETE FROM contract_types WHERE name='A'",
+        "INSERT OR REPLACE INTO contract_types VALUES ('A','1','draft','other','{}','{}','','','')",
+        "UPDATE sign_offs SET notes='changed' WHERE name='A'",
+        "UPDATE sign_offs SET name='B' WHERE name='A'",
+        "UPDATE sign_offs SET name='A' WHERE name='B'",
+        "INSERT INTO sign_offs VALUES ('A','1','\"first\"','reviewer','\"pass\"','','1','') ON CONFLICT(name,version,stage,reviewer) DO UPDATE SET notes='changed'",
+        "DELETE FROM sign_offs WHERE name='A'",
+        "INSERT OR REPLACE INTO sign_offs VALUES ('A','1','\"first\"','reviewer','\"pass\"','changed','1','')",
+        "INSERT INTO sign_offs VALUES ('A','1','\"qa\"','new','\"pass\"','','1','')",
+        "UPDATE reports SET data='changed' WHERE name='A'",
+        "DELETE FROM reports WHERE name='A'",
+        "INSERT OR REPLACE INTO reports VALUES ('A','1','repo','rust','suite','case','changed')",
+        "INSERT INTO history VALUES ('A','1','1','{}')",
+        "UPDATE history SET data='changed' WHERE name='A'",
+        "DELETE FROM history WHERE name='A'",
+        "INSERT OR REPLACE INTO history VALUES ('A','1','0','changed')",
+    ] {
+        assert!(db.execute(sql, []).is_err(), "{sql}");
+    }
+    let pin: String = db
+        .query_row("SELECT pin FROM contract_types WHERE name='A'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(pin, "pin");
+}
+
+use schema::contract::*;
+
+fn sample(name: &str, version: &str) -> AddRequest {
+    let case = CaseKey {
+        repo: "repo".into(),
+        language: "rust".into(),
+        suite: "suite".into(),
+        case_id: "case".into(),
+    };
+    AddRequest {
+        key: TypeKey {
+            name: name.into(),
+            version: version.into(),
+        },
+        definition: Definition {
+            kind: "struct".into(),
+            model: "model".into(),
+            schema: "{\"type\":\"object\",\"properties\":{\"id\":{}}}".into(),
+            renderings: Default::default(),
+            samples: vec![],
+            layout: None,
+            enum_text: None,
+            references: vec![],
+            required_cases: vec![case],
+        },
+        schema_match: SchemaMatch {
+            model_hash: sha256_hex(b"model"),
+            schema_hash: sha256_hex(b"schema"),
+            outcome: Outcome::Pass,
+            command: "check".into(),
+        },
+    }
+}
+fn group(action: Action, row: &StoredType) -> GroupRequest {
+    GroupRequest {
+        action,
+        selection: vec![ReviewedType {
+            pin: row.pin.clone(),
+            review_token: row.review_token.clone(),
+        }],
+    }
+}
+async fn advance(
+    store: &trus_store_sqlite::Store,
+    action: Action,
+    row: &StoredType,
+) -> Result<Vec<StoredType>, Fault> {
+    store
+        .transition(TransitionRequest {
+            group: group(action, row),
+            actor: Actor {
+                name: "approver".into(),
+            },
+            at: 42,
+        })
+        .await
+}
+async fn sign(
+    store: &trus_store_sqlite::Store,
+    pin: &Pin,
+    who: &str,
+    outcome: Outcome,
+) -> Result<(), Fault> {
+    store
+        .first_review(
+            FirstReview {
+                pin: pin.clone(),
+                reviewer: who.into(),
+                outcome,
+                notes: "notes".into(),
+            },
+            10,
+        )
+        .await
+}
+fn report(row: &StoredType, outcome: Outcome) -> EvidenceRequest {
+    EvidenceRequest {
+        pin: row.pin.clone(),
+        lock_id: row.lock_id.clone().unwrap(),
+        evidence: EvidenceInput::Report(CaseReport {
+            case: row.definition.required_cases[0].clone(),
+            outcome,
+            repo_url: "https://example.org/repo".into(),
+            commit: "a".repeat(40),
+            command: "test".into(),
+            artifacts: vec![],
+        }),
+    }
+}
+fn qa(row: &StoredType, reviewer: &str, outcome: Outcome) -> EvidenceRequest {
+    EvidenceRequest {
+        pin: row.pin.clone(),
+        lock_id: row.lock_id.clone().unwrap(),
+        evidence: EvidenceInput::Qa(QaReview {
+            reviewer: reviewer.into(),
+            evidence_digest: row.evidence_digest.clone(),
+            outcome,
+            notes: "qa".into(),
+        }),
+    }
+}
+
+#[tokio::test]
+async fn state_evidence_and_atomic_release() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let req = sample("A", "1");
+    let pin = store.put_draft(req.clone()).await.unwrap();
+    let draft = store.get(&pin.key).await.unwrap();
+    assert_eq!(draft.schema_match, req.schema_match);
+    assert_eq!(
+        store.export(&pin).await.unwrap_err().code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(
+        advance(&store, Action::Lock, &draft)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    sign(&store, &pin, "one@team", Outcome::Fail).await.unwrap();
+    sign(&store, &pin, "two@team", Outcome::Skip).await.unwrap();
+    let current = store.get(&pin.key).await.unwrap();
+    assert_eq!(current.state, TypeState::Draft);
+    assert_eq!(current.sign_offs.len(), 2);
+    sign(&store, &pin, "one@team", Outcome::Pass).await.unwrap();
+    let proposed = store.get(&pin.key).await.unwrap();
+    assert_eq!(proposed.state, TypeState::Proposed);
+    assert_eq!(proposed.history.len(), 1);
+    assert_eq!(proposed.sign_offs.len(), 2);
+    sign(&store, &pin, "two@team", Outcome::Pass).await.unwrap();
+    let proposed = store.get(&pin.key).await.unwrap();
+    assert_eq!(proposed.history.len(), 1);
+    let locked = advance(&store, Action::Lock, &proposed)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        store.export(&pin).await.unwrap().definition_json,
+        canonical_definition(&req.definition)
+    );
+    assert_eq!(
+        advance(&store, Action::Release, &locked)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::EvidenceRequired
+    );
+    store
+        .record_evidence(report(&locked, Outcome::Pass), 20)
+        .await
+        .unwrap();
+    let row = store.get(&pin.key).await.unwrap();
+    store
+        .record_evidence(qa(&row, "a@team", Outcome::Pass), 21)
+        .await
+        .unwrap();
+    let row = store.get(&pin.key).await.unwrap();
+    store
+        .record_evidence(qa(&row, "b@team", Outcome::Fail), 22)
+        .await
+        .unwrap();
+    let row = store.get(&pin.key).await.unwrap();
+    assert_eq!(
+        advance(&store, Action::Release, &row)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::EvidenceRequired
+    );
+    store
+        .record_evidence(qa(&row, "b@team", Outcome::Pass), 23)
+        .await
+        .unwrap();
+    let ready = store.get(&pin.key).await.unwrap();
+    assert_eq!(
+        advance(&store, Action::Release, &row)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    let released = advance(&store, Action::Release, &ready)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(released.state, TypeState::Released);
+    assert_eq!(released.history.last().unwrap().actor, "approver");
+    assert_eq!(
+        store.put_draft(req).await.unwrap_err().code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(
+        sign(&store, &pin, "new@team", Outcome::Pass)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), released);
+}
+
+#[tokio::test]
+async fn export_refuses_byte_level_tampering_and_show_sorts_dependants() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let mut self_reference = sample("A", "1");
+    self_reference
+        .definition
+        .references
+        .push(self_reference.key.clone());
+    let p = store.put_draft(self_reference).await.unwrap();
+    for name in ["Z", "B"] {
+        let mut v = sample(name, "1");
+        v.definition.references.push(p.key.clone());
+        store.put_draft(v).await.unwrap();
+    }
+    let names: Vec<_> = store
+        .get(&p.key)
+        .await
+        .unwrap()
+        .used_by
+        .into_iter()
+        .map(|p| p.key.name)
+        .collect();
+    assert_eq!(names, vec!["B", "Z"]);
+    sign(&store, &p, "r@team", Outcome::Pass).await.unwrap();
+    let proposed = store.get(&p.key).await.unwrap();
+    let transitioned = advance(&store, Action::Lock, &proposed)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        transitioned
+            .used_by
+            .iter()
+            .map(|p| p.key.name.as_str())
+            .collect::<Vec<_>>(),
+        ["B", "Z"]
+    );
+    assert!(store.export(&p).await.is_ok());
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET definition=definition || ' ' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.export(&p).await.unwrap_err().code,
+        ErrorCode::PinMismatch
+    );
+}
+
+#[tokio::test]
+async fn replacement_unlock_and_evidence_invalidation() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let req = sample("A", "1");
+    let p = store.put_draft(req.clone()).await.unwrap();
+    sign(&store, &p, "a@team", Outcome::Pass).await.unwrap();
+    store.put_draft(req).await.unwrap();
+    let replaced = store.get(&p.key).await.unwrap();
+    assert_eq!(replaced.state, TypeState::Draft);
+    assert!(replaced.sign_offs.is_empty());
+    sign(&store, &p, "a@team", Outcome::Pass).await.unwrap();
+    let proposed = store.get(&p.key).await.unwrap();
+    let locked = advance(&store, Action::Lock, &proposed)
+        .await
+        .unwrap()
+        .remove(0);
+    store
+        .record_evidence(report(&locked, Outcome::Pass), 1)
+        .await
+        .unwrap();
+    let with_report = store.get(&p.key).await.unwrap();
+    store
+        .record_evidence(qa(&with_report, "q@team", Outcome::Pass), 2)
+        .await
+        .unwrap();
+    let signed = store.get(&p.key).await.unwrap();
+    store
+        .record_evidence(report(&signed, Outcome::Pass), 3)
+        .await
+        .unwrap();
+    let rerun = store.get(&p.key).await.unwrap();
+    assert!(!rerun.sign_offs.iter().any(|s| s.stage == SignOffStage::Qa));
+    let unlocked = advance(&store, Action::Unlock, &rerun)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(unlocked.state, TypeState::Proposed);
+    assert!(
+        unlocked
+            .sign_offs
+            .iter()
+            .any(|s| s.stage == SignOffStage::First)
+    );
+}
+
+#[tokio::test]
+async fn upgrades_legacy_widget_database() {
+    use sqlx::Connection as _;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("legacy.db");
+    let migration_dir = dir.path().join("old");
+    std::fs::create_dir(&migration_dir).unwrap();
+    std::fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/migrations/0001_widgets.sql"),
+        migration_dir.join("0001_widgets.sql"),
+    )
+    .unwrap();
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&path)
+        .create_if_missing(true);
+    let mut conn = sqlx::SqliteConnection::connect_with(&options)
+        .await
+        .unwrap();
+    sqlx::migrate::Migrator::new(migration_dir.as_path())
+        .await
+        .unwrap()
+        .run_direct(None, &mut conn, false)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO widgets (id,name) VALUES ('legacy','retained')")
+        .execute(&mut conn)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let mut conn = sqlx::SqliteConnection::connect_with(&options)
+        .await
+        .unwrap();
+    let name: String = sqlx::query_scalar("SELECT name FROM widgets WHERE id = 'legacy'")
+        .fetch_one(&mut conn)
+        .await
+        .unwrap();
+    assert_eq!(name, "retained");
+    conn.close().await.unwrap();
+    assert!(store.put_draft(sample("A", "1")).await.is_ok());
+}
+
+async fn ready(store: &trus_store_sqlite::Store, request: AddRequest) -> StoredType {
+    let p = store.put_draft(request).await.unwrap();
+    sign(store, &p, "r@team", Outcome::Pass).await.unwrap();
+    let row = store.get(&p.key).await.unwrap();
+    let row = advance(store, Action::Lock, &row).await.unwrap().remove(0);
+    store
+        .record_evidence(report(&row, Outcome::Pass), 1)
+        .await
+        .unwrap();
+    let row = store.get(&p.key).await.unwrap();
+    store
+        .record_evidence(qa(&row, "q@team", Outcome::Pass), 2)
+        .await
+        .unwrap();
+    store.get(&p.key).await.unwrap()
+}
+fn selection(rows: &[StoredType]) -> Vec<ReviewedType> {
+    rows.iter()
+        .map(|r| ReviewedType {
+            pin: r.pin.clone(),
+            review_token: r.review_token.clone(),
+        })
+        .collect()
+}
+#[tokio::test]
+async fn fixed_point_review_and_mutual_release() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let mut a = sample("A", "1");
+    a.definition.references.push(TypeKey {
+        name: "B".into(),
+        version: "1".into(),
+    });
+    let mut b = sample("B", "1");
+    b.definition.references.push(TypeKey {
+        name: "C".into(),
+        version: "1".into(),
+    });
+    let a = ready(&store, a).await;
+    let b = ready(&store, b).await;
+    let request = GroupRequest {
+        action: Action::Release,
+        selection: selection(&[a.clone(), b.clone()]),
+    };
+    let reviewed = store.review(request.clone()).await.unwrap();
+    assert!(reviewed.group.selection.is_empty());
+    assert_eq!(reviewed.omitted.len(), 2);
+    let catalogue = store.list(None).await.unwrap();
+    let summary = catalogue.iter().find(|s| s.pin.key == a.pin.key).unwrap();
+    assert_eq!(
+        summary.release_blocker.as_ref().unwrap().code,
+        ErrorCode::DependencyUnreleased
+    );
+    assert_eq!(summary.passing_languages, ["rust"]);
+    assert_eq!(summary.change, ChangeKind::Added);
+    assert!(summary.released_at.is_none());
+    assert_eq!(
+        summary.last_change.as_ref().unwrap().action,
+        HistoryAction::Lock
+    );
+    assert!(
+        reviewed
+            .omitted
+            .iter()
+            .all(|o| o.code == ErrorCode::DependencyUnreleased)
+    );
+    assert_eq!(
+        store
+            .transition(TransitionRequest {
+                group: request,
+                actor: Actor {
+                    name: "actor".into()
+                },
+                at: 20
+            })
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::DependencyUnreleased
+    );
+    assert_eq!(
+        store.get(&a.pin.key).await.unwrap().state,
+        TypeState::Locked
+    );
+    let mut c = sample("C", "1");
+    c.definition.references.push(a.pin.key.clone());
+    let c = ready(&store, c).await;
+    let request = GroupRequest {
+        action: Action::Release,
+        selection: selection(&[a, b, c]),
+    };
+    assert!(
+        store
+            .review(request.clone())
+            .await
+            .unwrap()
+            .omitted
+            .is_empty()
+    );
+    assert_eq!(
+        store
+            .transition(TransitionRequest {
+                group: request,
+                actor: Actor {
+                    name: "actor".into()
+                },
+                at: 21
+            })
+            .await
+            .unwrap()
+            .len(),
+        3
+    );
+}
+
+#[tokio::test]
+async fn release_order_uses_commit_sequence_not_labels() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    for version in ["0.10", "0.9"] {
+        let row = ready(&store, sample("A", version)).await;
+        advance(&store, Action::Release, &row).await.unwrap();
+    }
+    let listed = store.list(None).await.unwrap();
+    let newest = listed.iter().find(|v| v.pin.key.version == "0.9").unwrap();
+    assert_eq!(newest.previous.as_ref().unwrap().key.version, "0.10");
+    assert_eq!(newest.change, ChangeKind::Unchanged);
+    assert_eq!(newest.released_at, Some(42));
+    assert_eq!(
+        newest.last_change.as_ref().unwrap().action,
+        HistoryAction::Release
+    );
+    assert!(newest.release_blocker.is_none());
+    assert_eq!(newest.passing_languages, ["rust"]);
+
+    assert!(
+        listed
+            .iter()
+            .find(|v| v.pin.key.version == "0.10")
+            .unwrap()
+            .released_order
+            < newest.released_order
+    );
+}
+
+#[tokio::test]
+async fn failed_group_write_rolls_back_every_member() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let a = ready(&store, sample("A", "1")).await;
+    let b = ready(&store, sample("B", "1")).await;
+    let db = Connection::open(&path).unwrap();
+    db.execute_batch("CREATE TRIGGER induced_failure BEFORE UPDATE ON contract_types WHEN NEW.name='B' AND NEW.state='released' BEGIN SELECT RAISE(ABORT,'injected'); END;").unwrap();
+    let request = GroupRequest {
+        action: Action::Release,
+        selection: selection(&[a.clone(), b.clone()]),
+    };
+    assert!(
+        store
+            .transition(TransitionRequest {
+                group: request,
+                actor: Actor {
+                    name: "actor".into()
+                },
+                at: 20
+            })
+            .await
+            .is_err()
+    );
+    assert_eq!(store.get(&a.pin.key).await.unwrap(), a);
+    assert_eq!(store.get(&b.pin.key).await.unwrap(), b);
+}
+
+#[tokio::test]
+async fn draft_gates_and_exact_pins_are_enforced() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    for (name, bad_schema, empty_cases) in [("bad", true, false), ("empty", false, true)] {
+        let mut req = sample(name, "1");
+        if bad_schema {
+            req.schema_match.outcome = Outcome::Fail;
+        }
+        if empty_cases {
+            req.definition.required_cases.clear();
+        }
+        let p = store.put_draft(req).await.unwrap();
+        sign(&store, &p, "r@team", Outcome::Skip).await.unwrap();
+        assert_eq!(
+            sign(&store, &p, "r@team", Outcome::Pass)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::InputInvalid
+        );
+        let row = store.get(&p.key).await.unwrap();
+        assert_eq!(row.state, TypeState::Draft);
+        assert!(row.history.is_empty());
+        let mut wrong = p.clone();
+        wrong.digest = "f".repeat(64);
+        assert_eq!(
+            sign(&store, &wrong, "r@team", Outcome::Pass)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::PinMismatch
+        );
+        assert_eq!(
+            store.export(&wrong).await.unwrap_err().code,
+            ErrorCode::PinMismatch
+        );
+        let invalid_evidence = EvidenceRequest {
+            pin: p,
+            lock_id: "lock".into(),
+            evidence: EvidenceInput::Qa(QaReview {
+                reviewer: "a@team".into(),
+                evidence_digest: "f".repeat(64),
+                outcome: Outcome::Pass,
+                notes: String::new(),
+            }),
+        };
+        assert_eq!(
+            store
+                .record_evidence(invalid_evidence, 1)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::StateConflict
+        );
+    }
+}
+
+#[tokio::test]
+async fn stale_qa_and_failing_reports_block_release() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let ready = ready(&store, sample("A", "1")).await;
+    for outcome in [Outcome::Fail, Outcome::Skip] {
+        store
+            .record_evidence(report(&ready, outcome), 5)
+            .await
+            .unwrap();
+        let current = store.get(&ready.pin.key).await.unwrap();
+        assert_eq!(
+            advance(&store, Action::Release, &current)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::EvidenceRequired
+        );
+        assert_eq!(
+            store
+                .record_evidence(qa(&ready, "q@team", Outcome::Pass), 6)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::EvidenceRequired
+        );
+    }
+}
+
+#[tokio::test]
+async fn catalogue_uses_kind_specific_sorted_summaries() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    for (name, kind, schema, expected) in [
+        ("Enum", "enum", r#"{"enum":["z","a"]}"#, "enum: a, z"),
+        (
+            "Struct",
+            "struct",
+            r#"{"properties":{"z":{},"a":{}}}"#,
+            "struct: a, z",
+        ),
+        (
+            "Array",
+            "array",
+            r#"{"type":"array","items":{"type":"string"}}"#,
+            "array: string",
+        ),
+        ("Other", "custom", r#"{"properties":{"a":{}}}"#, "custom"),
+    ] {
+        let mut v = sample(name, "1");
+        v.definition.kind = kind.into();
+        v.definition.schema = schema.into();
+        store.put_draft(v).await.unwrap();
+        let rows = store.list(None).await.unwrap();
+        assert_eq!(
+            rows.iter().find(|r| r.pin.key.name == name).unwrap().after,
+            expected
+        );
+    }
+}
+
+#[tokio::test]
+async fn stored_empty_required_cases_cannot_release_even_with_passing_qa() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let row = ready(&store, sample("A", "1")).await;
+    let mut definition = row.definition.clone();
+    definition.required_cases.clear();
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET definition=?1 WHERE name='A'",
+        [canonical_definition(&definition)],
+    )
+    .unwrap();
+    let modified = store.get(&row.pin.key).await.unwrap();
+    assert_eq!(
+        advance(&store, Action::Release, &modified)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::EvidenceRequired
+    );
+}
+
+#[tokio::test]
+async fn drop_removes_unlocked_types_and_children_but_refuses_locked() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let draft = store.put_draft(sample("Draft", "1")).await.unwrap();
+    sign(&store, &draft, "a@team", Outcome::Fail).await.unwrap();
+    let proposed = store.put_draft(sample("Proposed", "1")).await.unwrap();
+    sign(&store, &proposed, "a@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let locked = store.put_draft(sample("Locked", "1")).await.unwrap();
+    sign(&store, &locked, "a@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let row = store.get(&locked.key).await.unwrap();
+    advance(&store, Action::Lock, &row).await.unwrap();
+    assert_eq!(
+        store.drop_unlocked(&locked.key).await.unwrap_err().code,
+        ErrorCode::StateConflict
+    );
+    for p in [draft, proposed] {
+        store.drop_unlocked(&p.key).await.unwrap();
+        assert_eq!(
+            store.get(&p.key).await.unwrap_err().code,
+            ErrorCode::NotFound
+        );
+        let db = Connection::open(&path).unwrap();
+        for table in ["contract_types", "sign_offs", "reports", "history"] {
+            let n: i64 = db
+                .query_row(
+                    &format!("SELECT count(*) FROM {table} WHERE name=?1 AND version=?2"),
+                    params![p.key.name, p.key.version],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(n, 0, "{table}");
+        }
+    }
+    assert_eq!(
+        store.get(&locked.key).await.unwrap().state,
+        TypeState::Locked
+    );
+}
+
+#[tokio::test]
+async fn released_rows_have_no_alternate_rowid_identity() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let ready = ready(&store, sample("A", "1")).await;
+    let released = advance(&store, Action::Release, &ready)
+        .await
+        .unwrap()
+        .remove(0);
+    let db = Connection::open(&path).unwrap();
+    for sql in [
+        "INSERT OR REPLACE INTO contract_types(rowid,name,version,state,pin,definition,schema_match,lock_id,released_order,released_at) SELECT rowid,'other',version,'draft',pin,definition,schema_match,lock_id,released_order,released_at FROM contract_types WHERE name='A'",
+        "INSERT OR REPLACE INTO sign_offs(rowid,name,version,stage,reviewer,outcome,notes,at,evidence_digest) SELECT rowid,'other',version,stage,reviewer,outcome,notes,at,evidence_digest FROM sign_offs WHERE name='A' LIMIT 1",
+        "INSERT OR REPLACE INTO reports(rowid,name,version,repo,language,suite,case_id,data) SELECT rowid,'other',version,repo,language,suite,case_id,data FROM reports WHERE name='A'",
+        "INSERT OR REPLACE INTO history(rowid,name,version,sequence,data) SELECT rowid,'other',version,sequence,data FROM history WHERE name='A' LIMIT 1",
+    ] {
+        assert!(
+            db.execute(sql, []).is_err(),
+            "alternate identity accepted: {sql}"
+        );
+    }
+    assert_eq!(store.get(&released.pin.key).await.unwrap(), released);
+}
+
+#[tokio::test]
+async fn release_refuses_tampered_locked_bytes_before_any_group_write() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("store.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let first = ready(&store, sample("A", "1")).await;
+    let second = ready(&store, sample("B", "1")).await;
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET definition=definition || ' ' WHERE name='B'",
+        [],
+    )
+    .unwrap();
+    let result = store
+        .transition(TransitionRequest {
+            group: GroupRequest {
+                action: Action::Release,
+                selection: selection(&[first.clone(), second.clone()]),
+            },
+            actor: Actor {
+                name: "actor".into(),
+            },
+            at: 42,
+        })
+        .await;
+    assert_eq!(result.unwrap_err().code, ErrorCode::PinMismatch);
+    assert_eq!(store.get(&first.pin.key).await.unwrap(), first);
+    assert_eq!(
+        store.get(&second.pin.key).await.unwrap().state,
+        TypeState::Locked
+    );
+}
+
+#[tokio::test]
+async fn upgrades_populated_contract_database_without_changing_bytes() {
+    use sqlx::Connection as _;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("legacy-contract.db");
+    let old = dir.path().join("old-migrations");
+    std::fs::create_dir(&old).unwrap();
+    for name in ["0001_widgets.sql", "0002_contracts.sql"] {
+        std::fs::copy(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("migrations")
+                .join(name),
+            old.join(name),
+        )
+        .unwrap();
+    }
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&path)
+        .create_if_missing(true);
+    let mut connection = sqlx::SqliteConnection::connect_with(&options)
+        .await
+        .unwrap();
+    sqlx::migrate::Migrator::new(old.as_path())
+        .await
+        .unwrap()
+        .run_direct(None, &mut connection, false)
+        .await
+        .unwrap();
+    connection.close().await.unwrap();
+    let db = Connection::open(&path).unwrap();
+    let input = sample("Legacy", "1");
+    let pin = digest(&input.key, &input.definition);
+    db.execute(
+        "INSERT INTO contract_types VALUES (?1,?2,'draft',?3,?4,?5,'lock','7','42')",
+        params![
+            input.key.name,
+            input.key.version,
+            pin,
+            canonical_definition(&input.definition),
+            serde_json::to_string(&input.schema_match).unwrap()
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO sign_offs VALUES ('Legacy','1',?1,'qa@team',?2,'notes','41','evidence')",
+        params![
+            serde_json::to_string(&SignOffStage::Qa).unwrap(),
+            serde_json::to_string(&Outcome::Pass).unwrap()
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO reports VALUES ('Legacy','1','repo','rust','suite','case',?1)",
+        [serde_json::to_string(&CaseReport {
+            case: input.definition.required_cases[0].clone(),
+            outcome: Outcome::Pass,
+            repo_url: "https://example.invalid/repo".into(),
+            commit: "a".repeat(40),
+            command: "test".into(),
+            artifacts: vec![],
+        })
+        .unwrap()],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO history VALUES ('Legacy','1','0',?1)",
+        ["{\"action\":\"lock\",\"actor\":\"who\",\"at\":40}"],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE contract_types SET state='released' WHERE name='Legacy'",
+        [],
+    )
+    .unwrap();
+    fn snapshot(db: &Connection) -> Vec<Vec<String>> {
+        ["SELECT name,version,state,pin,definition,schema_match,lock_id,released_order,released_at FROM contract_types", "SELECT name,version,stage,reviewer,outcome,notes,at,evidence_digest FROM sign_offs", "SELECT name,version,repo,language,suite,case_id,data FROM reports", "SELECT name,version,sequence,data FROM history"].into_iter().map(|sql| {
+            let mut statement = db.prepare(sql).unwrap(); let width = statement.column_count();
+            statement.query_row([], |r| (0..width).map(|i| r.get(i)).collect()).unwrap()
+        }).collect()
+    }
+    let before = snapshot(&db);
+    drop(db);
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let restored = store.get(&input.key).await.unwrap();
+    assert_eq!(restored.state, TypeState::Released);
+    assert_eq!(restored.reports[0].repo_url, "https://example.invalid/repo");
+    assert_eq!(restored.sign_offs[0].reviewer, "qa@team");
+    assert_eq!(restored.history[0].actor, "who");
+    assert_eq!(
+        store.export(&restored.pin).await.unwrap().definition_json,
+        canonical_definition(&input.definition)
+    );
+    let db = Connection::open(&path).unwrap();
+    assert_eq!(snapshot(&db), before);
+    for table in ["contract_types", "sign_offs", "reports", "history"] {
+        assert!(db.prepare(&format!("SELECT rowid FROM {table}")).is_err());
+        assert!(
+            db.execute(&format!("DELETE FROM {table} WHERE name='Legacy'"), [])
+                .is_err()
+        );
+    }
+}
+
+#[tokio::test]
+async fn typed_fault_messages_and_invalid_persisted_numbers_are_not_hidden() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("faults.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let missing = store
+        .get(&TypeKey {
+            name: "missing".into(),
+            version: "1".into(),
+        })
+        .await
+        .unwrap_err();
+    assert_eq!(missing.code, ErrorCode::NotFound);
+    assert_eq!(missing.message, "type not found");
+    let row = ready(&store, sample("A", "1")).await;
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "UPDATE contract_types SET released_order='bad' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.list(None).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+    assert_eq!(
+        advance(&store, Action::Release, &row)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::Unavailable
+    );
+    db.execute(
+        "UPDATE contract_types SET released_order='', released_at='bad' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.list(None).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+    db.execute(
+        "UPDATE contract_types SET released_at='' WHERE name='A'",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE history SET sequence='bad' WHERE name='A' AND sequence='0'",
+        [],
+    )
+    .unwrap();
+    assert_eq!(
+        store.get(&row.pin.key).await.unwrap_err().code,
+        ErrorCode::Unavailable
+    );
+}
+
+#[tokio::test]
+async fn catalogue_field_names_follow_reachable_schemas_per_exact_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let schemas = [
+        (
+            "1",
+            r##"{
+            "properties": {
+                "same": {}, "with.dot": {},
+                "nested": {"properties": {"same": {}, "deep/name": {}}},
+                "array": {"items": {"$ref": "#/$defs/inside~1ref"}}
+            },
+            "$defs": {
+                "inside/ref": {"properties": {"ref-name": {}, "loop": {"$ref": "#/$defs/inside~1ref"}}},
+                "unused": {"properties": {"not-reachable": {}}}
+            }
+        }"##,
+        ),
+        ("2", r#"{"properties":{"other":{}}}"#),
+        ("bad", "not json"),
+    ];
+    for (version, schema) in schemas {
+        let mut request = sample("Record", version);
+        request.definition.schema = schema.into();
+        store.put_draft(request).await.unwrap();
+    }
+    let first = store.list(Some("1")).await.unwrap();
+    assert_eq!(first.len(), 1);
+    assert_eq!(
+        first[0].field_names,
+        [
+            "array",
+            "deep/name",
+            "loop",
+            "nested",
+            "ref-name",
+            "same",
+            "with.dot"
+        ]
+    );
+    assert_eq!(
+        store.list(Some("2")).await.unwrap()[0].field_names,
+        ["other"]
+    );
+    assert!(
+        store.list(Some("bad")).await.unwrap()[0]
+            .field_names
+            .is_empty()
+    );
+    let mut old = serde_json::to_value(&first[0]).unwrap();
+    old.as_object_mut().unwrap().remove("field_names");
+    assert!(
+        serde_json::from_value::<TypeSummary>(old)
+            .unwrap()
+            .field_names
+            .is_empty()
+    );
+}
+
+#[tokio::test]
+async fn catalogue_field_names_bounds_wide_property_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let properties: serde_json::Map<String, serde_json::Value> = (0..5000)
+        .map(|i| (format!("field-{i:04}"), serde_json::json!({})))
+        .collect();
+    let mut request = sample("Wide", "1");
+    request.definition.schema = serde_json::json!({"properties": properties}).to_string();
+    store.put_draft(request).await.unwrap();
+    let rows = store.list(None).await.unwrap();
+    assert_eq!(rows[0].field_names.len(), 4095);
+    assert_eq!(rows[0].field_names.first().unwrap(), "field-0000");
+    assert_eq!(rows[0].field_names.last().unwrap(), "field-4094");
+}
+
+#[tokio::test]
+async fn catalogue_indexes_reachable_fields_in_pattern_schemas_with_a_work_bound() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("store.db"),
+    ))
+    .await
+    .unwrap();
+    let mut small = sample("Patterns", "1");
+    small.definition.schema = r#"{
+        "properties": {"by_code": {"type": "object", "patternProperties": {
+            "^x": {"properties": {"serial": {}}}
+        }}},
+        "$defs": {"unused": {"properties": {"hidden": {}}}}
+    }"#
+    .into();
+    store.put_draft(small).await.unwrap();
+    let fields = &store.list(Some("1")).await.unwrap()[0].field_names;
+    assert_eq!(fields, &["by_code", "serial"]);
+    assert!(
+        !fields
+            .iter()
+            .any(|field| field == "^x" || field == "hidden")
+    );
+
+    let patterns: serde_json::Map<String, serde_json::Value> = (0..5000)
+        .map(|i| {
+            (
+                format!("^pattern-{i:04}"),
+                serde_json::json!({"properties": {"serial": {}}}),
+            )
+        })
+        .collect();
+    let mut wide = sample("Patterns", "2");
+    wide.definition.schema = serde_json::json!({"patternProperties": patterns}).to_string();
+    store.put_draft(wide).await.unwrap();
+    assert!(
+        store.list(Some("2")).await.unwrap()[0]
+            .field_names
+            .is_empty()
+    );
+}

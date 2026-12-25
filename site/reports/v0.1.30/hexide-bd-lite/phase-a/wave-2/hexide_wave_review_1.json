@@ -1,0 +1,126 @@
+{
+  "reviewer": "hexide-bd-reviewer (3 slices)",
+  "mode": "conservative",
+  "scope": [
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "fixtures/phase-a",
+    "scripts",
+    "boundaries",
+    "sc-lint.toml",
+    ".github/workflows/ci.yml"
+  ],
+  "frozen_head": "da33efe2e7370965f284582706a13774f623f147",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1452,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 880,
+      "limit": 880
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.162",
+      "severity": "important",
+      "location": "ui/src/App.vue:114-157",
+      "summary": "The list is not re-read on navigation or group review (openType discards its fresh read), so Home and Types show old state and review sends stale tokens until a browser reload.",
+      "net_line_delta": 5,
+      "outcome": "fixed 29d7c03"
+    },
+    {
+      "id": "trs-phase-a.163",
+      "severity": "important",
+      "location": "ui/src/App.vue:137-193",
+      "summary": "After a transition started outside the type page, or a refused one, the type and Evidence pages keep the old state, including reports and QA an unlock deleted.",
+      "net_line_delta": 5,
+      "outcome": "fixed 29d7c03"
+    },
+    {
+      "id": "trs-phase-a.164",
+      "severity": "important",
+      "location": "ui/src/App.vue:83-99",
+      "summary": "Any UI event that bumps the review generation also discards the list response in flight, leaving an empty or pre-transition catalogue shown as current.",
+      "net_line_delta": 2,
+      "outcome": "fixed 29d7c03"
+    },
+    {
+      "id": "trs-phase-a.165",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:17-33",
+      "summary": "With two changes more than 39 lines apart the diff omits the later one and marks unchanged lines between them as removed and added.",
+      "net_line_delta": -15,
+      "outcome": "fixed 60c7efb"
+    },
+    {
+      "id": "trs-phase-a.166",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:16-18",
+      "summary": "An error body with no error object throws a raw TypeError, and an unrecognised code keeps the untrusted server message.",
+      "net_line_delta": 1,
+      "outcome": "fixed 64f2dff"
+    },
+    {
+      "id": "trs-phase-a.167",
+      "severity": "minor",
+      "location": "sc-lint.toml:71,75",
+      "summary": "The two new Pydantic fixture gates resolve unpinned pydantic/jsonschema at run time yet require exact schema equality, so one commit can pass or fail by day or machine.",
+      "net_line_delta": 0,
+      "outcome": "fixed 8ceb144"
+    },
+    {
+      "id": "trs-phase-a.168",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:370-376",
+      "summary": "The CLI picks its digest message by matching schema validate_pin's message text, and the digest rule is still written again in service hash() (residual of trs-phase-a.69).",
+      "net_line_delta": -6,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.169",
+      "severity": "minor",
+      "location": "ui/src/contracts/client.ts:17",
+      "summary": "The browser keeps a hand-written second list of wire error codes behind an `as ErrorCode` cast, so check:types cannot detect drift.",
+      "net_line_delta": 2,
+      "outcome": "fixed 64f2dff"
+    },
+    {
+      "id": "trs-phase-a.170",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:129-140 (api/openapi.json:646)",
+      "summary": "The daemon rejects unknown members inside key, definition and schema_match, but OpenAPI publishes those objects as open (residual of trs-phase-a.101).",
+      "net_line_delta": 5,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -1
+}

@@ -1,0 +1,31 @@
+{
+  "pin": {
+    "key": {
+      "name": "Rust::Type",
+      "version": "0.10"
+    },
+    "digest": "76d0d9e660f1be49a7babea0d9570c405e285b4da960e1dc005376a5e28fec04"
+  },
+  "lock_id": "lock-1",
+  "evidence": {
+    "kind": "report",
+    "data": {
+      "case": {
+        "repo": "consumer",
+        "language": "rust",
+        "suite": "wire",
+        "case_id": "read"
+      },
+      "outcome": "pass",
+      "repo_url": "https://example.invalid/org/consumer.git",
+      "commit": "1111111111111111111111111111111111111111",
+      "command": "cargo test",
+      "artifacts": [
+        {
+          "path": "types.json",
+          "digest": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ]
+    }
+  }
+}

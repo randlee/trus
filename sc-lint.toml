@@ -1,0 +1,87 @@
+[tool.sc-lint]
+minimum_version = "0.8.9"
+
+[[tool.sc-lint.lint]]
+name = "fmt"
+command = ["cargo", "fmt", "--all", "--check"]
+
+[[tool.sc-lint.lint]]
+name = "clippy"
+command = ["cargo", "clippy", "--workspace", "--all-targets", "--", "-D", "warnings", "-D", "clippy::await_holding_lock"]
+
+[[tool.sc-lint.test]]
+name = "workspace"
+command = ["cargo", "test", "--workspace"]
+
+[[tool.sc-lint.lint]]
+name = "sc-boundary"
+command = ["sc-lint", "lint", "sc-boundary", "--root", ".", "--config", "sc-lint.toml"]
+
+[[tool.sc-lint.lint]]
+name = "sc-portability"
+command = ["sc-lint", "lint", "sc-portability", "--root", ".", "--config", "sc-lint.toml"]
+
+[[tool.sc-lint.lint]]
+name = "sc-runtime"
+command = ["sc-lint", "lint", "sc-runtime", "--root", ".", "--config", "sc-lint.toml"]
+
+[[tool.sc-lint.lint]]
+name = "cron-build"
+command = ["cargo", "check", "--locked", "-p", "trus-daemon", "-p", "trus-cli", "--features", "trus-daemon/cron,trus-cli/cron", "--all-targets"]
+
+[[tool.sc-lint.lint]]
+name = "cron-api"
+command = ["cargo", "test", "--locked", "-p", "trus-daemon", "--features", "cron", "--test", "response_schema", "--test", "api_snapshots"]
+
+[[tool.sc-lint.lint]]
+name = "crate-line-limit-tests"
+command = ["python3", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_crate_line_limits.py"]
+
+[tool.sc-lint.lint_profiles]
+full = ["fmt", "clippy", "sc-boundary", "sc-portability", "sc-runtime", "cron-build", "cron-api", "crate-line-limit-tests", "crate-line-limits"]
+default = ["fmt", "clippy", "sc-boundary", "sc-portability", "sc-runtime", "cron-build", "cron-api", "crate-line-limit-tests", "crate-line-limits"]
+
+[[tool.sc-lint.test]]
+name = "schema-stale"
+command = ["python3", "-c", "import os, pathlib, subprocess; os.environ['SC_TBLS'] = str(pathlib.Path('tools/bin/tbls').resolve()); subprocess.run(['just', 'schema-check'], check=True)"]
+
+[[tool.sc-lint.test]]
+name = "ui-unit"
+command = ["npm", "--prefix", "ui", "test"]
+
+[[tool.sc-lint.test]]
+name = "ui-types"
+command = ["npm", "--prefix", "ui", "run", "check:types"]
+
+[[tool.sc-lint.test]]
+name = "parity"
+command = ["cargo", "test", "-p", "trus-daemon", "--test", "parity"]
+
+# Remove this consumer check once the pinned released sc-lint enforces per-crate budgets and coverage.
+[[tool.sc-lint.lint]]
+name = "crate-line-limits"
+command = ["python3", "scripts/check_crate_line_limits.py"]
+
+[[tool.sc-lint.test]]
+name = "evidence-fixtures"
+command = ["python3", "-m", "unittest", "discover", "-s", "fixtures/phase-a", "-p", "test_*.py"]
+
+[[tool.sc-lint.test]]
+name = "schema-pairs"
+command = ["uv", "run", "--with", "pydantic==2.14.4", "python", "fixtures/phase-a/verify_schema.py"]
+
+[[tool.sc-lint.test]]
+name = "array-fixtures"
+command = ["uv", "run", "--with", "pydantic==2.14.4", "--with", "jsonschema==4.26.0", "python", "fixtures/phase-a/verify_arrays.py"]
+
+[line_counts.exclusions]
+"crates/schema/src/contract_test_support.rs" = "test-only support for dependent crate tests"
+"crates/api-types/src/contract_test_support.rs" = "test-only support for dependent crate tests"
+
+[line_counts.crate_budgets]
+api-types = 185
+cli = 750
+daemon = 1570
+schema = 748
+service = 320
+store-sqlite = 949

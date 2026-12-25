@@ -1,0 +1,77 @@
+{
+  "reviewer": "hexide-bd-reviewer (2 slices)",
+  "mode": "conservative",
+  "scope": [
+    "ui",
+    "crates/daemon",
+    "crates/store-sqlite"
+  ],
+  "frozen_head": "75cc86be558a4abffb64211cd1d5d8f96cfb93db",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 719,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 883,
+      "limit": 883
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.194",
+      "severity": "important",
+      "location": "crates/daemon/src/observability.rs:120-124",
+      "summary": "StoreLogPolicy admits only store_sqlite.contract, so the sqlite storage events emitted at crates/store-sqlite/src/lib.rs:28 (target store_sqlite) are still discarded; the fix for trs-phase-a.180 is incomplete.",
+      "net_line_delta": 0,
+      "outcome": "fixed 9319c75cc398774e7f1c4b68d9731a853848e559"
+    },
+    {
+      "id": "trs-phase-a.195",
+      "severity": "important",
+      "location": "ui/src/contracts/Type.vue:42",
+      "summary": "The exact diff drops changed rows beyond 39 even when they fit the 80-row limit.",
+      "net_line_delta": 2,
+      "outcome": "fixed 920a201338954221421874b5b4157e44b022a656"
+    },
+    {
+      "id": "trs-phase-a.196",
+      "severity": "important",
+      "location": "ui/src/App.vue:156-159",
+      "summary": "A list read started during a transition takes a newer read stamp than the post-transition refresh and replaces it with a false error (incomplete fix of trs-phase-a.185).",
+      "net_line_delta": 2,
+      "outcome": "fixed 2a38836c7b5a117b4429b6791c0c1117eef3f18a"
+    },
+    {
+      "id": "trs-phase-a.197",
+      "severity": "minor",
+      "location": "ui/src/App.vue:325",
+      "summary": "A failed type read's alert stays on Home, Types and Sign in (not covered by trs-phase-a.192).",
+      "net_line_delta": 0,
+      "outcome": "fixed 2a38836c7b5a117b4429b6791c0c1117eef3f18a"
+    }
+  ],
+  "net_line_delta": 4
+}

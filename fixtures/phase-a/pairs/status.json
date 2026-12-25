@@ -1,0 +1,44 @@
+{
+  "key": {
+    "name": "TypeStatus",
+    "version": "0.1"
+  },
+  "definition": {
+    "kind": "enum",
+    "model": "\"\"\"Model for the wire status of a type version.\"\"\"\n\nfrom typing import Literal\n\nfrom pydantic import RootModel\n\n\nclass TypeStatus(RootModel[Literal[\"draft\", \"proposed\", \"locked\", \"released\"]]):\n    pass\n",
+    "schema": "{\n  \"enum\": [\n    \"draft\",\n    \"proposed\",\n    \"locked\",\n    \"released\"\n  ],\n  \"title\": \"TypeStatus\",\n  \"type\": \"string\"\n}\n",
+    "renderings": {},
+    "samples": [
+      {
+        "id": "fixture",
+        "valid": true,
+        "input": "\"proposed\"",
+        "expected": null,
+        "source": "fixtures/phase-a/evidence/status.json"
+      }
+    ],
+    "layout": null,
+    "enum_text": null,
+    "references": [],
+    "required_cases": [
+      {
+        "repo": "trus",
+        "language": "python",
+        "suite": "phase-a",
+        "case_id": "status"
+      },
+      {
+        "repo": "trus",
+        "language": "rust",
+        "suite": "phase-a",
+        "case_id": "status"
+      }
+    ]
+  },
+  "schema_match": {
+    "model_hash": "3090a08305233a9bfca6584f2b0f2d16ba24ac3f2be5097b1e231e5ffea929a1",
+    "schema_hash": "cf4f7a30d598693172cfa8674273d718b5f94ece7cb2390f4f06c3054d36073b",
+    "outcome": "pass",
+    "command": "uv run --with pydantic python fixtures/phase-a/verify_schema.py"
+  }
+}

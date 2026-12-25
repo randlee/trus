@@ -1,0 +1,549 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "Wave 5 at freeze",
+    "ui/src",
+    "crates/schema",
+    "crates/store-sqlite",
+    "crates/daemon"
+  ],
+  "frozen_head": "3309b384f3e782e8c111933e9ab05617678feccf",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 943,
+      "limit": 943
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.198",
+      "severity": "important",
+      "location": "ui/src/contracts/Evidence.vue:30",
+      "summary": "Evidence table shows the case repo beside the report commit",
+      "net_line_delta": 0,
+      "outcome": "fixed 8b5e91bc71de0e68a5e65bc21e9b245f51aad1a3"
+    },
+    {
+      "id": "trs-phase-a.199",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Approval.vue:80",
+      "summary": "Approval shows no fields or source when the projection is incomplete, and still allows confirm",
+      "net_line_delta": 10,
+      "outcome": "fixed 112658222ab464d2482533f0da004483576dbd9a"
+    },
+    {
+      "id": "trs-phase-a.200",
+      "severity": "important",
+      "location": "ui/src/App.vue:178",
+      "summary": "Back to the address without a fragment reports a malformed address and stays on the type page",
+      "net_line_delta": 0,
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
+    },
+    {
+      "id": "trs-phase-a.201",
+      "severity": "minor",
+      "location": "ui/src/App.vue:295",
+      "summary": "Cancelling an Unlock review shows a false 'Selection no longer matches' alert",
+      "net_line_delta": 0,
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
+    },
+    {
+      "id": "trs-phase-a.202",
+      "severity": "minor",
+      "location": "ui/src/App.vue:316",
+      "summary": "After a confirmed transition the approval page is left empty",
+      "net_line_delta": 1,
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
+    },
+    {
+      "id": "trs-phase-a.203",
+      "severity": "minor",
+      "location": "ui/src/App.vue:74",
+      "summary": "Header search from a type page replaces the type's history entry, so Back does not return to it",
+      "net_line_delta": 0,
+      "outcome": "fixed 36d04a844ead29b62a362b9b6c49f0270029a362"
+    },
+    {
+      "id": "trs-phase-a.204",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:21-26",
+      "summary": "StoreTarget has one variant, so store-sqlite carries an error branch that cannot occur.",
+      "net_line_delta": -13,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.205",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:44-53",
+      "summary": "StoreCode::NotFound has no producer, and non_exhaustive forces a wildcard that would rename a new code to STORE.QUERY.",
+      "net_line_delta": -12,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.206",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:402-403",
+      "summary": "Departure by record: serde(default) makes the always-sent TypeSummary.field_names optional in OpenAPI and the web types.",
+      "net_line_delta": -9,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.207",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:705",
+      "summary": "field_names never walks patternProperties, so field search misses every name under a pattern-keyed map.",
+      "net_line_delta": 5,
+      "outcome": "fixed 28e512078f6b98e517600ffd6e3f617f42877de7"
+    },
+    {
+      "id": "trs-phase-a.208",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/lib.rs:32",
+      "summary": "A forwarding open/connect pair and a test-only path field and journal_mode method sit on the production Store.",
+      "net_line_delta": -15,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.209",
+      "severity": "minor",
+      "location": "crates/daemon/tests/support/project.rs:38",
+      "summary": "The test fixture still resolves Postgres and MySQL URLs for engines that do not exist, giving callers an unreachable skip path.",
+      "net_line_delta": -28,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.210",
+      "severity": "minor",
+      "location": "crates/daemon/tests/support/sqlite.rs:1",
+      "summary": "This support file is included by nothing.",
+      "net_line_delta": -14,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.211",
+      "severity": "minor",
+      "location": "crates/daemon/tests/parity.rs:119",
+      "summary": "Departure by record (wave-1.md Proof item 3): the parity gate compares an empty case list.",
+      "net_line_delta": -187,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.212",
+      "severity": "minor",
+      "location": "crates/daemon/Cargo.toml:17",
+      "summary": "Departure by record (wave-1.md Proof item 3): default-on MCP mounts /mcp with no tools.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.213",
+      "severity": "minor",
+      "location": "crates/daemon/src/main.rs:73",
+      "summary": "A test asserts on a test-local copy of the startup line and calls no daemon code.",
+      "net_line_delta": -57,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.214",
+      "severity": "minor",
+      "location": "crates/daemon/tests/application_storage.rs:40",
+      "summary": "A daemon test exercises the SQLite dependency through the retired widgets table.",
+      "net_line_delta": -113,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.215",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:333",
+      "summary": "set_cookie keeps an unreachable HeaderValue error branch.",
+      "net_line_delta": -8,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.216",
+      "severity": "minor",
+      "location": "crates/daemon/Cargo.toml:72",
+      "summary": "The jsonschema dev-dependency has no user.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.217",
+      "severity": "minor",
+      "location": "crates/daemon/src/cron.rs:25",
+      "summary": "Cron defaults are stated in both cron.rs and config/default.json.",
+      "net_line_delta": -7,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-a.218",
+      "severity": "important",
+      "location": "ui/src/App.vue:204",
+      "summary": "one failed catalogue read leaves review refused with no retry, although inspect() re-reads the catalogue itself.",
+      "net_line_delta": -2,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.219",
+      "severity": "important",
+      "location": "ui/src/App.vue:275",
+      "summary": "a lock, unlock or release whose response is lost is reported as 'refused', although the store may have committed it.",
+      "net_line_delta": 1,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.220",
+      "severity": "important",
+      "location": "ui/src/contracts/Catalogue.vue:47",
+      "summary": "the page clamp runs before any row has loaded, so reloading or opening a catalogue page above 1 pushes page 1 over it.",
+      "net_line_delta": -1,
+      "outcome": "fixed bddae105e23b4cdd47d7b17fccfd4dc113396a22"
+    },
+    {
+      "id": "trs-phase-a.221",
+      "severity": "minor",
+      "location": "ui/src/App.vue:282-287",
+      "summary": "when the list read after a transition fails, the affected type page stays blank or on 'Loading type…' for good.",
+      "net_line_delta": -5,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.222",
+      "severity": "minor",
+      "location": "ui/src/contracts/Catalogue.vue:22",
+      "summary": "a locked type blocked only by an unreleased dependency is labelled and counted as 'Needs evidence'.",
+      "net_line_delta": 1,
+      "outcome": "fixed bddae105e23b4cdd47d7b17fccfd4dc113396a22"
+    },
+    {
+      "id": "trs-phase-a.223",
+      "severity": "minor",
+      "location": "ui/src/contracts/Catalogue.vue:24",
+      "summary": "a version with earlier unreleased versions is called 'First version'.",
+      "net_line_delta": 0,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.224",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:169",
+      "summary": "the Details card says 'No blocker' for draft, proposed and released types, for which no blocker is computed.",
+      "net_line_delta": -2,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.225",
+      "severity": "minor",
+      "location": "ui/src/App.vue:181",
+      "summary": "the malformed-address alert stays after navigation returns to the view already shown.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.226",
+      "severity": "minor",
+      "location": "ui/src/App.vue:333",
+      "summary": "after a failed first read the page claims 'retained catalogue rows' and 'No types match these filters' although nothing was ever read.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.227",
+      "severity": "minor",
+      "location": "ui/src/App.vue:205",
+      "summary": "restoring an approval address without a session pushes sign-in, so Back returns to the approval and is pushed to sign-in again.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4965fcd445a38023c49ea187be13efe6fe25dc26"
+    },
+    {
+      "id": "trs-phase-a.228",
+      "severity": "important",
+      "location": "ui/src/contracts/Evidence.vue:4-20,42",
+      "summary": "Evidence.vue keeps a standalone page mode (status, selected, loading, failed, unselected, header) that nothing renders, and a test asserts the absence of its text.",
+      "net_line_delta": -18,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.229",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:12,155-156,210,213",
+      "summary": "Type.vue keeps an untabbed rendering mode and an evidence event that the app never uses; the diff tests run only in that mode.",
+      "net_line_delta": -7,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.230",
+      "severity": "minor",
+      "location": "ui/src/App.vue:42-47",
+      "summary": "approval readiness and exact-prior verification are each decided several times over.",
+      "net_line_delta": -14,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-a.231",
+      "severity": "minor",
+      "location": "ui/src/contracts/Catalogue.vue:20-23",
+      "summary": "status label, passing-case count and field facts are each written more than once and already disagree.",
+      "net_line_delta": -8,
+      "outcome": "fixed d6c21169bf2947b1f99cc30eb81143e413479d2e"
+    },
+    {
+      "id": "trs-phase-a.232",
+      "severity": "minor",
+      "location": "ui/src/contracts/wire.ts:5-30",
+      "summary": "unused aliases, fields, slot, styles and an unreachable fallback remain in ui/src.",
+      "net_line_delta": -16,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -519,
+  "triage": [
+    {
+      "finding": "trs-phase-a.198",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance",
+      "reason": "Evidence.vue:30 attributes the visible commit to the unrelated case repository. Show the submitted source link beside its commit and retain exact detail."
+    },
+    {
+      "finding": "trs-phase-a.199",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_approval_source",
+      "reason": "Approval.vue:64 and :71 can leave a readable review without any exact source; show the stored sources when the projection cannot describe a change."
+    },
+    {
+      "finding": "trs-phase-a.200",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_page_navigation",
+      "reason": "App.vue:178 rejects an empty fragment on Back although initial mount accepts it as catalogue."
+    },
+    {
+      "finding": "trs-phase-a.201",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_page_navigation",
+      "reason": "App.vue:259 restores a standalone blocked Unlock pin into the catalogue, which reports a false omission despite no digest change."
+    },
+    {
+      "finding": "trs-phase-a.202",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_page_navigation",
+      "reason": "App.vue:278 clears the snapshot but leaves a completed approval on its empty approval route."
+    },
+    {
+      "finding": "trs-phase-a.203",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_page_navigation",
+      "reason": "App.vue:91 replaces the type entry on the first header search and breaks Back."
+    },
+    {
+      "finding": "trs-phase-a.204",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "schema/src/lib.rs:21 StoreTarget is an existing public configuration shape; removing it changes callers outside the Wave 5 catalogue contract."
+    },
+    {
+      "finding": "trs-phase-a.205",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "schema/src/lib.rs:44 StoreCode is an existing public vocabulary; removing NotFound or making it exhaustive is a separate compatibility decision."
+    },
+    {
+      "finding": "trs-phase-a.206",
+      "call": "declined",
+      "fix_bead": "",
+      "reason": "schema/src/contract.rs:402 serde default implements the approved additive response contract and older-response deserialization fixture; omitting it narrows compatibility."
+    },
+    {
+      "finding": "trs-phase-a.207",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search",
+      "reason": "store-sqlite/src/contract.rs:705 skips patternProperties values, even though the contract indexes reachable named fields within maps."
+    },
+    {
+      "finding": "trs-phase-a.208",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "store-sqlite/src/lib.rs:32 and :89 forwarding/test-path cleanup predates this wave and does not block the field search fix. Retain the WAL assertion if later simplified."
+    },
+    {
+      "finding": "trs-phase-a.209",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/tests/support/project.rs:38 fixture simplification predates this wave and deserves its own test-path review to preserve response-schema execution."
+    },
+    {
+      "finding": "trs-phase-a.210",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/tests/support/sqlite.rs:1 is unreferenced test support from the scaffold. Its deletion does not fix a Wave 5 behavior or a landing gate."
+    },
+    {
+      "finding": "trs-phase-a.211",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/tests/parity.rs:119 matches the recorded empty default parity contract in wave-1.md Proof item 3. Replacing it requires a record decision."
+    },
+    {
+      "finding": "trs-phase-a.212",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/Cargo.toml:17 default empty-tool MCP initialization is required by wave-1.md Proof item 3. Default-feature removal changes the recorded interface."
+    },
+    {
+      "finding": "trs-phase-a.213",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/src/main.rs:211 duplicates a startup assertion from the scaffold. Removing test coverage requires a direct check of all mapped startup faults and is independent of Wave 5."
+    },
+    {
+      "finding": "trs-phase-a.214",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/tests/application_storage.rs:8 exercises preserved scaffold storage paths. The cited migration test alone does not establish the same daemon rollback behavior."
+    },
+    {
+      "finding": "trs-phase-a.215",
+      "call": "declined",
+      "fix_bead": "",
+      "reason": "daemon/src/routes.rs:328 validates the cookie into a typed application response. The proposed Axum conversion would trade that for an implicit 500 without preserving the fault envelope."
+    },
+    {
+      "finding": "trs-phase-a.216",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/Cargo.toml:72 unused dev dependency is pre-existing scaffold cleanup with no effect on Wave 5 correctness."
+    },
+    {
+      "finding": "trs-phase-a.217",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "daemon/src/cron.rs:25 defaults and config/default.json belong to preserved scaffold behavior. Changing their precedence and starter config is independent of the page release."
+    },
+    {
+      "finding": "trs-phase-a.218",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_app_recovery",
+      "reason": "App.vue:204 rejects review after a transient list failure and leaves no reliable same-route retry. Refresh the catalogue explicitly before reviewing stale rows."
+    },
+    {
+      "finding": "trs-phase-a.219",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_app_recovery",
+      "reason": "App.vue:275 reports a missing transport response as a refused action even when a mutation might have committed. Report uncertainty and reconcile without retrying the mutation."
+    },
+    {
+      "finding": "trs-phase-a.220",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation",
+      "reason": "Catalogue.vue:47 clamps an exact page route against zero rows before loading completes. The display may clamp after facts arrive, but the initial URL must survive."
+    },
+    {
+      "finding": "trs-phase-a.221",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_app_recovery",
+      "reason": "App.vue:282 clears the selected Type then discards the failed refresh, leaving no current view status. Let the owning read publish a terminal failure."
+    },
+    {
+      "finding": "trs-phase-a.222",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation",
+      "reason": "Catalogue.vue:22 uses a generic blocker to claim missing evidence. Show the typed dependency blocker accurately and reserve Needs evidence for EVIDENCE_REQUIRED."
+    },
+    {
+      "finding": "trs-phase-a.223",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth",
+      "reason": "Catalogue.vue:24 and the Type and Approval views conflate no released predecessor with a first version. Describe the actual predecessor relationship."
+    },
+    {
+      "finding": "trs-phase-a.224",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth",
+      "reason": "Type.vue:169 says No blocker for states that have no release assessment. Show release status only for states with a meaningful assessment."
+    },
+    {
+      "finding": "trs-phase-a.225",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_app_recovery",
+      "reason": "App.vue:181 exits on the current route before clearing the stale malformed-address alert. A valid address clears its own fault even with no new read."
+    },
+    {
+      "finding": "trs-phase-a.226",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_app_recovery",
+      "reason": "App.vue:333 conflates a failed initial GET with retained catalogue rows. Distinguish unavailable, previously loaded stale, and actually empty states."
+    },
+    {
+      "finding": "trs-phase-a.227",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_app_recovery",
+      "reason": "App.vue:205 pushes Sign in when restoring approval and makes Back repeat the redirect. Replace only the unusable restored entry."
+    },
+    {
+      "finding": "trs-phase-a.228",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth",
+      "reason": "Evidence.vue:4-20 retains an unused standalone branch after Wave 5 integration. Type.vue:214 is the sole consumer and already owns loading and navigation."
+    },
+    {
+      "finding": "trs-phase-a.229",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth",
+      "reason": "Type.vue:12 retains unused untabbed behavior and an Evidence event. App.vue:338 always supplies an exact tab, so migrate tests to that shipped entry."
+    },
+    {
+      "finding": "trs-phase-a.230",
+      "call": "declined",
+      "fix_bead": "",
+      "reason": "App.vue:42-47 gates the current authorization and corresponding exact rows at confirmation time. Removing that guard is not justified by load-time checks; defer duplication cleanup."
+    },
+    {
+      "finding": "trs-phase-a.231",
+      "call": "fix",
+      "fix_bead": "trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth",
+      "reason": "Type.vue:139 and Approval.vue:56 use different denominators for case badges. Use required-case facts consistently and retain supplemental reports. Scope label changes to the linked catalogue repair."
+    },
+    {
+      "finding": "trs-phase-a.232",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "wire.ts:5-30 unused aliases and PageHeader.vue:10 slot cleanup span multiple unrelated seams. The Type fix only removes the unreachable summary.before fallback while proving real source inputs."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "trus-store-sqlite",
+      "from": 883,
+      "to": 943,
+      "reason": "Approved Wave 5 catalogue bounded search projection, decision trs-phase-a.page_build-wave_5.2"
+    }
+  ],
+  "summary": "Wave 5 triage: 35 findings, 20 fix calls across 7 Wave 6 repair beads, 12 carry decisions and 3 declined. Findings per Wave 6 fix: wave-fix_app_recovery=6, wave-fix_approval_source=1, wave-fix_catalogue_navigation=2, wave-fix_catalogue_pattern_search=1, wave-fix_evidence_provenance=1, wave-fix_page_navigation=4, wave-fix_type_report_truth=5.\nPhase audit: 174 findings with a triage call, 128 fix calls, 36 distinct linked fix beads. Findings per linked fix bead: trs-phase-a.final_correction-wave_4.wave-fix_daemon_log=1, trs-phase-a.final_correction-wave_4.wave-fix_diff=3, trs-phase-a.final_correction-wave_4.wave-fix_web_state=6, trs-phase-a.final_fix-wave_2.wave-fix_cli_cleanup=4, trs-phase-a.final_fix-wave_2.wave-fix_cli_proof=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_auth=3, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cleanup=5, trs-phase-a.final_fix-wave_2.wave-fix_daemon_cron=4, trs-phase-a.final_fix-wave_2.wave-fix_fixtures_docs=2, trs-phase-a.final_fix-wave_2.wave-fix_repo_gates=4, trs-phase-a.final_fix-wave_2.wave-fix_schema_cleanup=3, trs-phase-a.final_fix-wave_2.wave-fix_schema_input=1, trs-phase-a.final_fix-wave_2.wave-fix_service_cleanup=2, trs-phase-a.final_fix-wave_2.wave-fix_service_input=1, trs-phase-a.final_fix-wave_2.wave-fix_store_faults=7, trs-phase-a.final_fix-wave_2.wave-fix_store_integrity=5, trs-phase-a.final_fix-wave_2.wave-fix_web_actions=10, trs-phase-a.final_fix-wave_2.wave-fix_web_catalogue=6, trs-phase-a.final_fix-wave_2.wave-fix_web_cleanup=6, trs-phase-a.final_fix-wave_2.wave-fix_web_detail=6, trs-phase-a.final_fix-wave_2.wave-fix_web_proof=4, trs-phase-a.final_repair-wave_3.wave-fix_fixture_gate=1, trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic=1, trs-phase-a.final_repair-wave_3.wave-fix_web_diff=1, trs-phase-a.final_repair-wave_3.wave-fix_web_fault=3, trs-phase-a.final_repair-wave_3.wave-fix_web_review=5, trs-phase-a.final_verify-wave_6.wave-fix_app_recovery=6, trs-phase-a.final_verify-wave_6.wave-fix_approval_source=1, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation=2, trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search=1, trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance=1, trs-phase-a.final_verify-wave_6.wave-fix_page_navigation=4, trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth=5, trs-phase-a.page_build-wave_5.wave-fix_app_read_ownership=5, trs-phase-a.page_build-wave_5.wave-fix_definition_diff=3, trs-phase-a.page_build-wave_5.wave-fix_store_writer_log=1.\nWave 5 production delta +421 versus original +685 summed bead ceilings. Web +359 physical lines excluding tests and generated API bindings. Rust sc-lint delta +62 (Schema +2, Store +60). DAEMON Rust net zero. Store ceiling 883 to 943 per Wave 5 .2. The separate approved Wave 6 +6 for pattern maps is outside this Wave 5 measurement.\nThree cross-component design questions were resolved during delivery (Type prior-read contract, catalogue exact selection and Approval readiness). Budget requests and the restored browser smoke are tracked separately.\nThe successful UI build and CI did not replace record-based QA. The blocking Approval failure demonstrates why a partial JSON Schema projection must still expose exact model/schema/renderings. The catalogue and transition fixes are bounded to truthful status, recovery and exact history. Scaffold compatibility changes and unrelated test/dependency cleanup are carried separately. Wave 6 remains subject to conservative QA and Hexide review.\nfinding | call | fix bead | reason | decider\ntrs-phase-a.198 | fix | trs-phase-a.final_verify-wave_6.wave-fix_evidence_provenance | Evidence.vue:30 attributes the visible commit to the unrelated case repository. Show the submitted source link beside its commit and retain exact detail. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.199 | fix | trs-phase-a.final_verify-wave_6.wave-fix_approval_source | Approval.vue:64 and :71 can leave a readable review without any exact source; show the stored sources when the projection cannot describe a change. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.200 | fix | trs-phase-a.final_verify-wave_6.wave-fix_page_navigation | App.vue:178 rejects an empty fragment on Back although initial mount accepts it as catalogue. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.201 | fix | trs-phase-a.final_verify-wave_6.wave-fix_page_navigation | App.vue:259 restores a standalone blocked Unlock pin into the catalogue, which reports a false omission despite no digest change. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.202 | fix | trs-phase-a.final_verify-wave_6.wave-fix_page_navigation | App.vue:278 clears the snapshot but leaves a completed approval on its empty approval route. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.203 | fix | trs-phase-a.final_verify-wave_6.wave-fix_page_navigation | App.vue:91 replaces the type entry on the first header search and breaks Back. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.204 | decision | - | schema/src/lib.rs:21 StoreTarget is an existing public configuration shape; removing it changes callers outside the Wave 5 catalogue contract. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.205 | decision | - | schema/src/lib.rs:44 StoreCode is an existing public vocabulary; removing NotFound or making it exhaustive is a separate compatibility decision. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.206 | declined | - | schema/src/contract.rs:402 serde default implements the approved additive response contract and older-response deserialization fixture; omitting it narrows compatibility. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.207 | fix | trs-phase-a.final_verify-wave_6.wave-fix_catalogue_pattern_search | store-sqlite/src/contract.rs:705 skips patternProperties values, even though the contract indexes reachable named fields within maps. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.208 | decision | - | store-sqlite/src/lib.rs:32 and :89 forwarding/test-path cleanup predates this wave and does not block the field search fix. Retain the WAL assertion if later simplified. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.209 | decision | - | daemon/tests/support/project.rs:38 fixture simplification predates this wave and deserves its own test-path review to preserve response-schema execution. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.210 | decision | - | daemon/tests/support/sqlite.rs:1 is unreferenced test support from the scaffold. Its deletion does not fix a Wave 5 behavior or a landing gate. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.211 | decision | - | daemon/tests/parity.rs:119 matches the recorded empty default parity contract in wave-1.md Proof item 3. Replacing it requires a record decision. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.212 | decision | - | daemon/Cargo.toml:17 default empty-tool MCP initialization is required by wave-1.md Proof item 3. Default-feature removal changes the recorded interface. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.213 | decision | - | daemon/src/main.rs:211 duplicates a startup assertion from the scaffold. Removing test coverage requires a direct check of all mapped startup faults and is independent of Wave 5. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.214 | decision | - | daemon/tests/application_storage.rs:8 exercises preserved scaffold storage paths. The cited migration test alone does not establish the same daemon rollback behavior. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.215 | declined | - | daemon/src/routes.rs:328 validates the cookie into a typed application response. The proposed Axum conversion would trade that for an implicit 500 without preserving the fault envelope. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.216 | decision | - | daemon/Cargo.toml:72 unused dev dependency is pre-existing scaffold cleanup with no effect on Wave 5 correctness. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.217 | decision | - | daemon/src/cron.rs:25 defaults and config/default.json belong to preserved scaffold behavior. Changing their precedence and starter config is independent of the page release. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.218 | fix | trs-phase-a.final_verify-wave_6.wave-fix_app_recovery | App.vue:204 rejects review after a transient list failure and leaves no reliable same-route retry. Refresh the catalogue explicitly before reviewing stale rows. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.219 | fix | trs-phase-a.final_verify-wave_6.wave-fix_app_recovery | App.vue:275 reports a missing transport response as a refused action even when a mutation might have committed. Report uncertainty and reconcile without retrying the mutation. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.220 | fix | trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation | Catalogue.vue:47 clamps an exact page route against zero rows before loading completes. The display may clamp after facts arrive, but the initial URL must survive. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.221 | fix | trs-phase-a.final_verify-wave_6.wave-fix_app_recovery | App.vue:282 clears the selected Type then discards the failed refresh, leaving no current view status. Let the owning read publish a terminal failure. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.222 | fix | trs-phase-a.final_verify-wave_6.wave-fix_catalogue_navigation | Catalogue.vue:22 uses a generic blocker to claim missing evidence. Show the typed dependency blocker accurately and reserve Needs evidence for EVIDENCE_REQUIRED. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.223 | fix | trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth | Catalogue.vue:24 and the Type and Approval views conflate no released predecessor with a first version. Describe the actual predecessor relationship. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.224 | fix | trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth | Type.vue:169 says No blocker for states that have no release assessment. Show release status only for states with a meaningful assessment. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.225 | fix | trs-phase-a.final_verify-wave_6.wave-fix_app_recovery | App.vue:181 exits on the current route before clearing the stale malformed-address alert. A valid address clears its own fault even with no new read. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.226 | fix | trs-phase-a.final_verify-wave_6.wave-fix_app_recovery | App.vue:333 conflates a failed initial GET with retained catalogue rows. Distinguish unavailable, previously loaded stale, and actually empty states. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.227 | fix | trs-phase-a.final_verify-wave_6.wave-fix_app_recovery | App.vue:205 pushes Sign in when restoring approval and makes Back repeat the redirect. Replace only the unusable restored entry. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.228 | fix | trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth | Evidence.vue:4-20 retains an unused standalone branch after Wave 5 integration. Type.vue:214 is the sole consumer and already owns loading and navigation. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.229 | fix | trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth | Type.vue:12 retains unused untabbed behavior and an Evidence event. App.vue:338 always supplies an exact tab, so migrate tests to that shipped entry. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.230 | declined | - | App.vue:42-47 gates the current authorization and corresponding exact rows at confirmation time. Removing that guard is not justified by load-time checks; defer duplication cleanup. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.231 | fix | trs-phase-a.final_verify-wave_6.wave-fix_type_report_truth | Type.vue:139 and Approval.vue:56 use different denominators for case badges. Use required-case facts consistently and retain supplemental reports. Scope label changes to the linked catalogue repair. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\ntrs-phase-a.232 | decision | - | wire.ts:5-30 unused aliases and PageHeader.vue:10 slot cleanup span multiple unrelated seams. The Type fix only removes the unreachable summary.before fallback while proving real source inputs. | trs-phase-a.page_build-wave_5.wave_end-hexide_wave_triage\nPhase-wide removal accounting. Estimate columns include reviewer test/config estimates where labelled; landed counts are measured production deltas only.\ncrate | estimated | landed | kept | obsolete | pending\ntrus-cli | 56 | 0 | 6 | 9 | 41\ntrus-daemon | 498 | 0 | 389 | 13 | 96\ntrus-model | 6 | 0 | 0 | 6 | 0\ntrus-scaffold | 25 | 0 | 0 | 25 | 0\ntrus-schema | 235 | 0 | 207 | 0 | 28\ntrus-service | 34 | 0 | 3 | 18 | 13\ntrus-store-sqlite | 71 | 0 | 37 | 6 | 28\nui | 15 | 0 | 0 | 0 | 15\nweb | 107 | 0 | 45 | 1 | 61\nDiscrepancies: Wave 5 has 3 single-finding repairs (Evidence provenance, Approval exact-source fallback, and Store bounded pattern traversal). They span separate owned files and failure boundaries. Phase-wide single-finding repair count 10.\nHistorical closed findings without triage_reason: trs-phase-a.19, trs-phase-a.20, trs-phase-a.21, trs-phase-a.22, trs-phase-a.23, trs-phase-a.24, trs-phase-a.25, trs-phase-a.26, trs-phase-a.27, trs-phase-a.28, trs-phase-a.29, trs-phase-a.30, trs-phase-a.31, trs-phase-a.32, trs-phase-a.33, trs-phase-a.34, trs-phase-a.35, trs-phase-a.36, trs-phase-a.37, trs-phase-a.38, trs-phase-a.39, trs-phase-a.40, trs-phase-a.41."
+}

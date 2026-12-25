@@ -1,0 +1,35 @@
+// Stable type-release wire names backed by the generated OpenAPI shapes.
+import type { components } from '../api/types';
+
+type Schema = components['schemas'];
+export type Digest = string;
+export type TypeKey = Schema['TypeKey'];
+export type Pin = Schema['Pin'];
+export type TypeState = Schema['TypeState'];
+export type Outcome = Schema['Outcome'];
+export type Action = Schema['Action'];
+export type CaseKey = Schema['CaseKey'];
+export type Sample = Schema['Sample'];
+export type Definition = Schema['Definition'];
+export type SchemaMatch = Schema['SchemaMatch'];
+export type AddRequest = Schema['AddRequest'];
+export type FirstReview = Schema['FirstReview'];
+export type SignOff = Schema['SignOff'];
+export type Artifact = Schema['Artifact'];
+export type CaseReport = Schema['CaseReport'];
+export type QaReview = Schema['QaReview'];
+export type EvidenceInput = Schema['EvidenceInput'];
+export type EvidenceRequest = Schema['EvidenceRequest'];
+export type ReviewedType = Schema['ReviewedType'];
+export type GroupRequest = Schema['GroupRequest'];
+export type ErrorCode = Schema['ErrorCode'];
+export type Fault = Schema['Fault'];
+export type Omission = Schema['Omission'];
+export type GroupReview = Schema['GroupReview'];
+export type HistoryEntry = Schema['HistoryEntry'];
+export type ExportDocument = Schema['ExportDocument'];
+export type StoredType = Schema['StoredType'];
+export type TypeSummary = Schema['TypeSummary'];
+export type SignInRequest = Schema['SignInRequest'];
+export type SessionInfo = Schema['SessionInfo'];
+export type TrusResponse<T> = { ok: true; data: T } | { ok: false; error: Fault };

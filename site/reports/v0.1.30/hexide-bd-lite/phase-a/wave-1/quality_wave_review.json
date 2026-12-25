@@ -1,0 +1,95 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "wave 1 diff 693d3678270b4c79b10d91fbba9d96bfe5695820..cf0319a687d92fd21b0f2a73a74bcf2042aa50d3",
+    "crates/",
+    "ui/",
+    "fixtures/phase-a/",
+    "docs/user/"
+  ],
+  "frozen_head": "cf0319a687d92fd21b0f2a73a74bcf2042aa50d3",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 728,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1533,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 691,
+      "limit": 715
+    },
+    {
+      "crate": "trus-service",
+      "lines": 305,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 847,
+      "limit": 875
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-a.75",
+      "severity": "blocking",
+      "location": "crates/daemon/src/ops.rs:94",
+      "summary": "The optional cron feature does not compile (E0596: ops is not mutable)",
+      "net_line_delta": 4,
+      "outcome": "fixed b5b4c0b"
+    },
+    {
+      "id": "trs-phase-a.76",
+      "severity": "blocking",
+      "location": "ui/src/contracts/GroupReview.vue:8",
+      "summary": "Release confirmation shows no accepted evidence or QA sign-offs (REQ-TRS-0009)",
+      "net_line_delta": 8,
+      "outcome": "fixed dda8f74"
+    },
+    {
+      "id": "trs-phase-a.77",
+      "severity": "important",
+      "location": "ui/src/App.vue:104",
+      "summary": "Lock can be confirmed before first sign-offs are shown or after their read fails",
+      "net_line_delta": 0,
+      "outcome": "fixed dda8f74"
+    },
+    {
+      "id": "trs-phase-a.78",
+      "severity": "blocking",
+      "location": "ui/src/contracts/Types.vue:40",
+      "summary": "Types page drops the baseline Kind column and derives Released from filtered rows",
+      "net_line_delta": 6,
+      "outcome": "fixed ee3ab02"
+    },
+    {
+      "id": "trs-phase-a.79",
+      "severity": "minor",
+      "location": "ui/src/App.vue:121",
+      "summary": "Type and evidence pages stay stale after a group transition",
+      "net_line_delta": 4,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-a.80",
+      "severity": "minor",
+      "location": "fixtures/phase-a/export_probe.py:32",
+      "summary": "Export proof re-encodes the definition and Rust never recomputes the pin",
+      "net_line_delta": -3,
+      "outcome": "duplicate"
+    }
+  ],
+  "net_line_delta": 19
+}

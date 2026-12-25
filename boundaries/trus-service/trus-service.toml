@@ -1,0 +1,26 @@
+# Initial selected application inventory; consumer-owned after generation.
+boundary_id = "BOUNDARY-trus-service"
+owner_package = "trus-service"
+owner_crate_path = "trus_service"
+name = "trus-service"
+[public]
+facade = "trus_service::Stores"
+[implementation]
+type = "marker"
+module = "trus_service"
+visibility = "public"
+constructor = "none"
+[composition]
+roots = ["Stores"]
+[dependencies]
+allowed_dependencies = ["trus-api-types", "trus-schema", "trus-store-sqlite"]
+allowed_dependents = ["trus-cli", "trus-daemon"]
+forbidden_edges = []
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+[status]
+state = "concrete_landed"

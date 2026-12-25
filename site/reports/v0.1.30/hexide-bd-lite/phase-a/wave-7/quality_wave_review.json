@@ -1,0 +1,45 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "wave 7 diff 4965fcd445a38023c49ea187be13efe6fe25dc26..9b7b2778b0b5d2826afa803636425d07317c5a51",
+    "ui/",
+    "crates/schema/",
+    "crates/service/"
+  ],
+  "frozen_head": "9b7b2778b0b5d2826afa803636425d07317c5a51",
+  "crates": [
+    {
+      "crate": "trus-api-types",
+      "lines": 176,
+      "limit": 185
+    },
+    {
+      "crate": "trus-cli",
+      "lines": 703,
+      "limit": 750
+    },
+    {
+      "crate": "trus-daemon",
+      "lines": 1482,
+      "limit": 1570
+    },
+    {
+      "crate": "trus-schema",
+      "lines": 721,
+      "limit": 748
+    },
+    {
+      "crate": "trus-service",
+      "lines": 286,
+      "limit": 320
+    },
+    {
+      "crate": "trus-store-sqlite",
+      "lines": 949,
+      "limit": 949
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0
+}

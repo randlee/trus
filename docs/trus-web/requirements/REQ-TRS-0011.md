@@ -1,0 +1,31 @@
+# Requirement: HTTP contract and evidence views
+
+**Status:** Proposed
+**Version:** 1.0.0
+**Created:** 2026-12-24
+**Last Updated:** 2026-12-24
+**Owner:** Project owner
+
+---
+
+## REQ-TRS-0011: HTTP contract and evidence views
+
+**Status:** Proposed
+
+### Requirement Statement
+
+**MUST statements:**
+
+- Expose the version before/after, types with status and a Draft count and filter, and a single type view with changes, schema, renderings, samples, history, evidence and every current sign-off with its submitted agent@team, stage, outcome, notes and time.
+- Render reports from stored evidence for each repo, language and case, showing outcome, evidence, Git URL and exact commit.
+- Use the presentation baseline for web pages and offer group review and actions in the signed-in interface.
+
+### Rationale
+
+Phase A implements ANC-012.
+
+### Success Criteria
+
+**Acceptance Criteria:**
+
+- [ ] Compare pages with the baseline and navigate from a type diff to the underlying case evidence and history.
