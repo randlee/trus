@@ -119,7 +119,7 @@ struct StoreLogPolicy;
 impl BridgeEventPolicy for StoreLogPolicy {
     fn decide(&self, event: &LogEvent) -> BridgeEventDecision {
         match event.target.as_str() {
-            "store_sqlite.contract" => BridgeEventDecision::Admit,
+            "store_sqlite" | "store_sqlite.contract" => BridgeEventDecision::Admit,
             _ => BridgeEventDecision::Reject(PolicyRejection::Denied),
         }
     }
