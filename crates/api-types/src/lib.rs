@@ -20,12 +20,8 @@ pub const CRON_DISABLE: sc_command::OpName = sc_command::OpName::new("cron.disab
 pub const CRON_TRIGGER: sc_command::OpName = sc_command::OpName::new("cron.trigger").unwrap();
 
 /// Encodes a request validation failure with the common input error code.
-pub fn input_error(cause: &str) -> sc_command::OpError {
-    sc_command::OpError::from_code(
-        sc_command::ErrorKind::InvalidInput,
-        sc_command::CODE_INPUT_INVALID,
-        cause,
-    )
+pub fn input_error(cause: &str) -> sc_error::Error {
+    sc_command::codes::input_invalid(cause)
 }
 
 /// Formats a stable code, cause, and recovery for an agent-facing error.

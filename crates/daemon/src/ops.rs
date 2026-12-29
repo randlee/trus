@@ -1,8 +1,9 @@
 //! The generated application's operation registration.
 
-use sc_command::{Built, OpError, Ops};
 #[cfg(feature = "cron")]
-use sc_command::{ErrorKind, Surfaces};
+use sc_command::Surfaces;
+use sc_command::{Built, Ops};
+use sc_error::Error;
 use serde_json::{Value, json};
 
 #[cfg(feature = "cron")]
@@ -21,7 +22,7 @@ const fn surfaces() -> Surfaces {
 /// Returns an operation error if the registration names conflict.
 pub fn build(
     #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
-) -> Result<Built<crate::Server>, OpError> {
+) -> Result<Built<crate::Server>, Error> {
     registrations(
         #[cfg(feature = "cron")]
         cron.map(Binding::Live),
@@ -32,7 +33,7 @@ pub fn build(
 ///
 /// # Errors
 /// Returns an operation error if the registration names conflict.
-pub fn describe() -> Result<(utoipa::openapi::OpenApi, Vec<Value>), OpError> {
+pub fn describe() -> Result<(utoipa::openapi::OpenApi, Vec<Value>), Error> {
     let built = registrations(
         #[cfg(feature = "cron")]
         Some(Binding::Describe),
@@ -71,9 +72,7 @@ macro_rules! bind {
                 let binding = binding.clone();
                 async move {
                     let Binding::Live(state) = binding else {
-                        return Err(OpError::from_code(
-                            ErrorKind::Internal,
-                            "OPS.BINDING_MISSING",
+                        return Err(Error::internal(
                             "the operation was built for API description only",
                         ));
                     };
@@ -86,7 +85,7 @@ macro_rules! bind {
 
 fn registrations(
     #[cfg(feature = "cron")] cron: Option<Binding<crate::cron::Scheduler>>,
-) -> Result<Built<crate::Server>, OpError> {
+) -> Result<Built<crate::Server>, Error> {
     let ops = Ops::new();
     #[cfg(feature = "cron")]
     let ops = {

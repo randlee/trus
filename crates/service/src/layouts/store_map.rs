@@ -16,12 +16,12 @@ fn store_code_name(code: schema::StoreCode) -> &'static str {
     }
 }
 
-fn store_kind(code: schema::StoreCode) -> ErrorKind {
+fn store_kind(code: schema::StoreCode) -> sc_error::Class {
     match code {
-        schema::StoreCode::NotFound => ErrorKind::NotFound,
-        schema::StoreCode::Conflict => ErrorKind::Conflict,
-        schema::StoreCode::Unavailable | schema::StoreCode::Connection => ErrorKind::Unavailable,
-        _ => ErrorKind::Internal,
+        schema::StoreCode::NotFound => sc_command::codes::NOT_FOUND,
+        schema::StoreCode::Conflict => sc_command::codes::CONFLICT,
+        schema::StoreCode::Unavailable | schema::StoreCode::Connection => sc_command::codes::UNAVAILABLE,
+        _ => sc_command::codes::INTERNAL,
     }
 }
 
@@ -35,15 +35,32 @@ fn open_error(err: schema::StoreError) -> StoreOpenError {
     }
 }
 
-fn store_query(err: schema::StoreError) -> OpError {
+fn store_query(err: schema::StoreError) -> sc_error::Error {
     let code = store_code_name(err.code);
     let kind = store_kind(err.code);
     let retryable = err.code.is_retryable();
     let recovery = err.code.remediation();
-    OpError::from_code(kind, code, err.message)
-        .with_suggestion(recovery)
-        .with_details(serde_json::json!({
-            "code": code,
-            "retryable": retryable,
-        }))
+    sc_error::Error::internal(&err.message)
+        .with_class(kind)
+        .with_hint(recovery)
+        .with_field("code", code)
+        .with_field("retryable", retryable)
+}
+
+#[cfg(test)]
+mod mapping_tests {
+    use super::*;
+
+    #[test]
+    fn readiness_errors_preserve_class_and_store_context() {
+        let error = store_query(schema::StoreError::new(
+            schema::StoreCode::Unavailable,
+            "database offline",
+        ));
+        assert_eq!(error.class(), sc_command::codes::UNAVAILABLE);
+        assert!(error.to_string().contains("database offline"));
+        let fields = error.fields();
+        assert!(fields.details.iter().any(|(key, _)| *key == "code"));
+        assert!(fields.details.iter().any(|(key, _)| *key == "retryable"));
+    }
 }

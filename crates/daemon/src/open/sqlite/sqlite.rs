@@ -23,7 +23,7 @@ pub struct AppConfig {
 /// # Errors
 ///
 /// Returns the transport error when the instance root cannot be resolved.
-pub fn database_path(config: &AppConfig, app: &AppName) -> Result<PathBuf, TransportError> {
+pub fn database_path(config: &AppConfig, app: &AppName) -> Result<PathBuf, Error> {
     if config.database.is_absolute() {
         return Ok(config.database.clone());
     }
@@ -35,6 +35,6 @@ pub fn database_path(config: &AppConfig, app: &AppName) -> Result<PathBuf, Trans
 /// # Errors
 ///
 /// Returns the daemon stores error when the file cannot be opened.
-pub async fn open_stores(path: PathBuf) -> Result<service::Stores, sc_runtime::RuntimeError> {
+pub async fn open_stores(path: PathBuf) -> Result<service::Stores, Error> {
     service::Stores::open(path).await.map_err(map_store_open)
 }

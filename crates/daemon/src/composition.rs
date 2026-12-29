@@ -7,7 +7,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-use sc_runtime::{DaemonBuilder, NeedRoutes, Ready, RuntimeError};
+use sc_error::Error;
+use sc_runtime::{DaemonBuilder, NeedRoutes, Ready};
+use std::error::Error as _;
 use tokio_util::sync::CancellationToken;
 use utoipa_axum::router::OpenApiRouter;
 
@@ -74,16 +76,29 @@ impl std::fmt::Display for StartupError {
 
 impl std::error::Error for StartupError {}
 
-fn runtime_error(error: &RuntimeError) -> StartupError {
-    let cause = match error.cause() {
-        Some(cause) => format!("{}: {cause}", error.message()),
-        None => error.message().to_owned(),
-    };
-    StartupError::new(error.code(), cause, error.remediation())
-}
-
-fn transport_error(error: &sc_transport::TransportError) -> StartupError {
-    StartupError::new(error.code(), error.fact_text(), error.recovery())
+fn runtime_error(error: &Error) -> StartupError {
+    let mut cause = error.message().into_owned();
+    let mut recovery = error.fields().hints.join(" ");
+    let mut source = error.source();
+    while let Some(current) = source {
+        if let Some(store) = current.downcast_ref::<service::StoreOpenError>() {
+            cause.push_str(&format!(": {}: {}", store.code, store.cause));
+            recovery = store.recovery.into();
+        } else if let Some(shared) = current.downcast_ref::<Error>() {
+            cause.push_str(&format!(": {}: {}", shared.code().wire(), shared.message()));
+            let hints = shared.fields().hints;
+            if !hints.is_empty() {
+                recovery = hints.join(" ");
+            }
+        } else {
+            let detail = current.to_string();
+            if !cause.ends_with(&detail) {
+                cause.push_str(&format!(": {detail}"));
+            }
+        }
+        source = current.source();
+    }
+    StartupError::new(error.code().wire(), cause, &recovery)
 }
 
 /// Runs the application until its runtime shuts down.
@@ -98,7 +113,7 @@ pub async fn run(
     on_bound: impl FnOnce(sc_transport::Endpoint) + Send + 'static,
 ) -> Result<(), StartupError> {
     let path =
-        crate::database_path(config, transport_name).map_err(|error| transport_error(&error))?;
+        crate::database_path(config, transport_name).map_err(|error| runtime_error(&error))?;
     let approver_config = config
         .approver_name
         .clone()
@@ -173,7 +188,7 @@ pub async fn run(
 #[cfg(feature = "cron")]
 async fn join_cron_after_cancel(
     cancel: CancellationToken,
-    worker: tokio::task::JoinHandle<Result<(), sc_cron::CronError>>,
+    worker: tokio::task::JoinHandle<Result<(), sc_error::Error>>,
 ) -> Option<String> {
     cancel.cancelled().await;
     // Match sc-runtime: 30 seconds of drain plus its 1-second backstop.
@@ -226,9 +241,9 @@ pub async fn start(
     config.daemon.endpoint_flag = endpoint_flag;
     let _packaged_ui = resolve_ui_dir(&mut config, Path::new("config"))?;
     let transport_name =
-        sc_transport::AppName::new(crate::APP_NAME).map_err(|error| transport_error(&error))?;
+        sc_transport::AppName::new(crate::APP_NAME).map_err(|error| runtime_error(&error))?;
     let log_root = config.logging.log_root.clone().map_or_else(
-        || crate::instance_root(&config, &transport_name).map_err(|error| transport_error(&error)),
+        || crate::instance_root(&config, &transport_name).map_err(|error| runtime_error(&error)),
         Ok,
     )?;
     let logging_error = |error| {
@@ -274,8 +289,7 @@ fn load_config(
     config_dir: &Path,
     environment: Vec<(std::ffi::OsString, std::ffi::OsString)>,
 ) -> Result<crate::AppConfig, StartupError> {
-    let app = sc_config::AppName::new(crate::APP_NAME)
-        .map_err(|error| StartupError::new(error.code(), error.cause(), error.recovery()))?;
+    let app = sc_config::AppName::new(crate::APP_NAME).map_err(|error| runtime_error(&error))?;
     let approver_name = environment
         .iter()
         .find(|(key, _)| key == "TRUS_APPROVER_NAME")
@@ -305,7 +319,7 @@ fn load_config(
         .push(sc_config::FileSource::new(config_dir.join("local.json")).optional())
         .push(sc_config::EnvSource::new(app.env_prefix(), environment))
         .load()
-        .map_err(|error| StartupError::new(error.code(), error.cause(), error.recovery()))?;
+        .map_err(|error| runtime_error(&error))?;
     if let Some(name) = approver_name {
         config.approver_name = Some(name);
     }
@@ -410,7 +424,7 @@ pub fn wire<F, Fut>(
 ) -> DaemonBuilder<Ready, RuntimeStores, F, fn(RuntimeStores) -> OpenApiRouter>
 where
     F: FnOnce() -> Fut + Send + 'static,
-    Fut: Future<Output = Result<RuntimeStores, RuntimeError>> + Send + 'static,
+    Fut: Future<Output = Result<RuntimeStores, Error>> + Send + 'static,
 {
     let routes = RuntimeStores::routes as fn(RuntimeStores) -> OpenApiRouter;
     #[cfg(feature = "mcp")]
@@ -441,7 +455,7 @@ impl RuntimeStores {
     pub fn new(
         stores: service::Stores,
         #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
-    ) -> Result<Self, RuntimeError> {
+    ) -> Result<Self, Error> {
         Self::new_with_contracts(
             stores,
             Arc::new(RuntimeClock),
@@ -457,20 +471,14 @@ impl RuntimeStores {
         clock: Arc<dyn api_types::contract::Clock>,
         approver: Option<ApproverConfig>,
         #[cfg(feature = "cron")] cron: Option<crate::cron::Scheduler>,
-    ) -> Result<Self, RuntimeError> {
+    ) -> Result<Self, Error> {
         let built = crate::ops::build(
             #[cfg(feature = "cron")]
             cron,
-        )
-        .map_err(operations_failed)?;
+        )?;
         let application = service::Contracts::new(stores.contract_store(), clock.clone());
         let web = crate::auth::WebSessions::new(approver, clock).map_err(|error| {
-            RuntimeError::stores_failed(
-                "DAEMON.CONTRACTS",
-                error.message,
-                "check the approver password hash",
-                None,
-            )
+            Error::internal(error.message).with_hint("check the approver password hash")
         })?;
         let http = built
             .http
@@ -486,15 +494,6 @@ impl RuntimeStores {
     fn routes(self) -> OpenApiRouter {
         crate::routes::router(self.stores, self.http)
     }
-}
-
-fn operations_failed(error: sc_command::OpError) -> sc_runtime::RuntimeError {
-    sc_runtime::RuntimeError::stores_failed(
-        sc_command::DUPLICATE_NAME_CODE,
-        error.to_string(),
-        "use distinct operation names",
-        None,
-    )
 }
 
 fn readiness_line(endpoint: &sc_transport::Endpoint) -> String {
@@ -535,37 +534,29 @@ mod startup_tests {
 
     #[test]
     fn structured_runtime_and_transport_errors_keep_exact_library_recovery() {
-        let error = sc_runtime::RuntimeError::stores_failed(
-            "STORE.OPEN",
-            "opening application stores failed",
-            "repair the database path",
-            Some("permission denied".to_owned()),
-        );
-        assert_eq!(
-            super::runtime_error(&error).to_string(),
-            "STORE.OPEN opening application stores failed: permission denied — repair the database path"
-        );
-        let error = sc_runtime::RuntimeError::stores_failed(
-            "STORE.OPEN",
-            "opening stores failed",
-            "repair stores",
-            None,
-        );
-        assert_eq!(
-            super::runtime_error(&error).to_string(),
-            "STORE.OPEN opening stores failed — repair stores"
-        );
+        let source = crate::map_store_open(service::StoreOpenError {
+            code: "STORE.OPEN",
+            cause: "permission denied".into(),
+            recovery: "repair the database path",
+        });
+        let error = sc_runtime::codes::stores_failed().with_source(source);
+        let diagnostic = super::runtime_error(&error);
+        assert_eq!(diagnostic.code, "RUNTIME.STORES_FAILED");
+        assert!(diagnostic.cause.ends_with("STORE.OPEN: permission denied"));
+        assert_eq!(diagnostic.cause.matches("permission denied").count(), 1);
+        assert_eq!(diagnostic.recovery, "repair the database path");
+
         let error = "invalid-endpoint"
             .parse::<sc_transport::Endpoint>()
             .expect_err("endpoint rejected");
         assert_eq!(
-            super::transport_error(&error).to_string(),
-            "TRANSPORT.INVALID_ENDPOINT invalid-endpoint: endpoint must start with uds: or tcp: — Use uds:<path> or tcp:<socket-addr>."
+            super::runtime_error(&error).to_string(),
+            "TRANSPORT.INVALID_ENDPOINT Invalid endpoint: endpoint must start with uds: or tcp: — Use uds:<path> or tcp:<socket-addr>."
         );
     }
 
     #[test]
-    fn empty_transport_subjects_keep_the_separator_in_agent_text() {
+    fn empty_transport_subjects_keep_library_diagnostics() {
         let cases = [
             (
                 sc_transport::AppName::new("").unwrap_err(),
@@ -573,11 +564,11 @@ mod startup_tests {
             ),
             (
                 "".parse::<sc_transport::Endpoint>().unwrap_err(),
-                "TRANSPORT.INVALID_ENDPOINT : endpoint text is empty — Use uds:<path> or tcp:<socket-addr>.",
+                "TRANSPORT.INVALID_ENDPOINT Invalid endpoint: endpoint text is empty — Use uds:<path> or tcp:<socket-addr>.",
             ),
         ];
         for (error, expected) in cases {
-            assert_eq!(super::transport_error(&error).to_string(), expected);
+            assert_eq!(super::runtime_error(&error).to_string(), expected);
         }
     }
 
@@ -636,7 +627,7 @@ mod startup_tests {
             fn emit(
                 &self,
                 _: sc_runtime_db_sqlite::SqliteObservabilityEvent,
-            ) -> Result<(), sc_storage::StorageError> {
+            ) -> Result<(), sc_error::Error> {
                 Ok(())
             }
         }
@@ -704,7 +695,7 @@ mod startup_tests {
         let worker = tokio::spawn(async move {
             let _lifetime = lifetime;
             entered.send(()).expect("worker started");
-            std::future::pending::<Result<(), sc_cron::CronError>>().await
+            std::future::pending::<Result<(), sc_error::Error>>().await
         });
         started.await.expect("controlled worker start");
         let join = super::join_cron_after_cancel(cancel, worker);
@@ -848,7 +839,7 @@ mod startup_tests {
         let worker = tokio::spawn(async move {
             let _lifetime = lifetime;
             entered.send(()).expect("worker started");
-            std::future::pending::<Result<(), sc_cron::CronError>>().await
+            std::future::pending::<Result<(), sc_error::Error>>().await
         });
         started.await.expect("controlled worker start");
         cancel.cancel();

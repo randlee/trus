@@ -116,6 +116,15 @@ fn no_empty_descriptions() {
         .as_object()
         .expect("schemas")
     {
+        if name == "ScError" {
+            // The SDK supplies this document with a title and a fixed schema discriminator.
+            assert_eq!(schema["title"], "sc-error/1 error document");
+            assert_eq!(
+                schema["properties"]["schema"]["enum"],
+                serde_json::json!(["sc-error/1"])
+            );
+            continue;
+        }
         // Runtime envelopes and readiness are supplied by framework crates.
         if name.starts_with("Envelope")
             || matches!(

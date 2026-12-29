@@ -132,23 +132,26 @@ impl StoreError {
     }
 }
 
-impl From<sc_storage::StorageError> for StoreError {
-    fn from(error: sc_storage::StorageError) -> Self {
-        map_storage_error(error)
+impl From<sc_error::Error> for StoreError {
+    fn from(error: sc_error::Error) -> Self {
+        use sc_storage::codes;
+
+        let code = if error.is(codes::CONSTRAINT) {
+            StoreCode::Conflict
+        } else if [
+            codes::WRITE_CONFLICT,
+            codes::TIMEOUT,
+            codes::CLOSED,
+            codes::STORE_UNAVAILABLE,
+        ]
+        .contains(&error.code())
+        {
+            StoreCode::Unavailable
+        } else {
+            StoreCode::Query
+        };
+        Self::new(code, error.to_string())
     }
-}
-
-fn map_storage_error(error: sc_storage::StorageError) -> StoreError {
-    use sc_storage::StorageErrorKind as Kind;
-
-    let code = match error.kind() {
-        Kind::Constraint => StoreCode::Conflict,
-        Kind::Conflict if error.retryable() => StoreCode::Unavailable,
-        Kind::Conflict => StoreCode::Conflict,
-        Kind::Timeout | Kind::Closed | Kind::Unavailable => StoreCode::Unavailable,
-        _ => StoreCode::Query,
-    };
-    StoreError::new(code, error.to_string())
 }
 
 impl std::fmt::Display for StoreError {
