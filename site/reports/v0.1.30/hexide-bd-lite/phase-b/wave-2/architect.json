@@ -47,7 +47,7 @@
       "location": "crates/service/src/layouts/store_map.rs:64",
       "summary": "The cause of a /ready failure is neither returned nor logged.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 68b19d1a7b83704e547c0516a2e7d5f534fcad86"
     },
     {
       "id": "trs-phase-b.39",
@@ -71,7 +71,7 @@
       "location": "crates/cli/src/lib.rs:575",
       "summary": "Plaintext TRANSPORT.RESPONSE_DECODE errors now print the HTTP status and body preview twice and no longer match the 0.1.1 line.",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed e0b7a13bfd8e72e9fc82907f6efdfc1858172d0d"
     },
     {
       "id": "trs-phase-b.42",
@@ -79,7 +79,7 @@
       "location": "crates/cli/tests/transport_json.rs:213",
       "summary": "The transport vectors no longer check hints or details for any code except the DAEMON.NOT_RUNNING hint.",
       "net_line_delta": 5,
-      "outcome": "open"
+      "outcome": "fixed e0b7a13bfd8e72e9fc82907f6efdfc1858172d0d"
     },
     {
       "id": "trs-phase-b.43",
@@ -87,7 +87,7 @@
       "location": "crates/service/src/layouts/store_map.rs:6",
       "summary": "The fix added an error_codes! table that writes all seven STORE.* wire strings a second time beside store_code_name, with a second StoreCode match.",
       "net_line_delta": -13,
-      "outcome": "open"
+      "outcome": "fixed 6cafe9216159abb9a3556ab151a15fc75efe619e"
     }
   ],
   "net_line_delta": 2,

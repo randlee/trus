@@ -51,7 +51,7 @@
       "location": "crates/service/src/layouts/store_map.rs:64",
       "summary": "The cause of a /ready failure is neither returned nor logged.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed 68b19d1a7b83704e547c0516a2e7d5f534fcad86"
     },
     {
       "id": "trs-phase-b.39",
