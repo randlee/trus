@@ -42,7 +42,11 @@ pub async fn probe(store: &Store) -> Result<(), StoreError> {
                 .map(|_| ())
         })
         .await
-        .map_err(StoreError::from)
+        .map_err(|error| {
+            let fields = error.fields();
+            tracing::warn!(code = fields.code.wire(), error = %fields.message, recovery = ?fields.hints, adapter_code = ?fields.details.iter().find(|(key, _)| *key == "adapter_code"), cause = ?std::error::Error::source(&error), "sqlite readiness probe failure");
+            StoreError::from(error)
+        })
 }
 
 impl Store {
