@@ -19,6 +19,7 @@ name = "trus_cli"
 cron = ["daemon/cron"]
 
 [dependencies]
+sc-error.workspace = true
 api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1", features = ["cli"] }
 clap.workspace = true
 sc-command.workspace = true

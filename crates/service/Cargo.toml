@@ -14,6 +14,7 @@ description = "Service layer for Trus versioned type contracts."
 name = "trus_service"
 
 [dependencies]
+sc-error.workspace = true
 url = "2.5"
 api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1" }
 
