@@ -134,23 +134,30 @@ impl StoreError {
 
 impl From<sc_error::Error> for StoreError {
     fn from(error: sc_error::Error) -> Self {
-        use sc_storage::codes;
-
-        let code = if error.is(codes::CONSTRAINT) {
-            StoreCode::Conflict
-        } else if [
-            codes::WRITE_CONFLICT,
-            codes::TIMEOUT,
-            codes::CLOSED,
-            codes::STORE_UNAVAILABLE,
-        ]
-        .contains(&error.code())
-        {
-            StoreCode::Unavailable
-        } else {
-            StoreCode::Query
+        use sc_storage::StorageError as Kind;
+        let code = match Kind::of(&error) {
+            Some(Kind::Constraint { .. }) => StoreCode::Conflict,
+            Some(
+                Kind::WriteConflict { .. }
+                | Kind::Timeout { .. }
+                | Kind::Closed { .. }
+                | Kind::StoreUnavailable { .. },
+            ) => StoreCode::Unavailable,
+            _ => StoreCode::Query,
         };
-        Self::new(code, error.to_string())
+        let fields = error.fields();
+        let adapter = fields
+            .details
+            .iter()
+            .find_map(|(key, value)| match (key, value) {
+                (&"adapter_code", sc_error::Field::Text(value)) => Some(value.as_str()),
+                _ => None,
+            })
+            .unwrap_or(error.code().wire());
+        Self::new(
+            code,
+            format!("{adapter}: {}. {}", fields.message, fields.hints.join(" ")),
+        )
     }
 }
 
