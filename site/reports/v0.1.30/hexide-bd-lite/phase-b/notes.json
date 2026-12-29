@@ -1,0 +1,6 @@
+{
+  "H1": "delivered: locked Rust SDK and runtime-ui 0.9.0; sc-error resolved to 0.2.4.",
+  "H2": "delivered: released 0.1.1 database replay passed; contract definitions, SQL and embedded assets stayed byte-identical.",
+  "H3": "delivered: restored readiness code/status and private log, startup and cron diagnostics, and CLI error context. DAEMON.NOT_RUNNING keeps the documented actionable stderr hint.",
+  "H4": "delivered: phase QA, Phase A scenarios, browser test, project CI and the five native archive rehearsals passed on ea8585d."
+}
