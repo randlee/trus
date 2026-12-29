@@ -1,0 +1,10 @@
+# Copied from atm-bd docs/atm-bd/phase-template.toml at da9ee97.
+phase = "b"
+team = "trus"
+phase-lead = "trus-lead"
+root = "trs-phase-b"
+plan = "plans/phase-b/phase-b.jsonl"
+integration_branch = "integrate/phase-b"
+
+[plugin]
+profile = "hexide-bd-lite"

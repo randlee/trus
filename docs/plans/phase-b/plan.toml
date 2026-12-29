@@ -1,0 +1,34 @@
+phase = "b"
+phase-lead = "trus-lead"
+architect = "arch-trus"
+integration_branch = "integrate/phase-b"
+base = "develop"
+base_commit = "4ffb833d1ddcf881ffecdc590d848dcb02c4744c"
+ceiling = "aggressive"
+reduce = ["crates/schema", "crates/api-types", "crates/store-sqlite", "crates/service", "crates/cli", "crates/daemon", "ui"]
+plan_root = "trs-phase-b"
+records_source = "docs/plans/phase-a/anchors.md"
+sdk_release = "0.9.0"
+sdk_commit = "2b4ffd5b7b8b139929ae9d0c32519a4436770dec"
+
+[review_modes]
+wave1 = "aggressive"
+wave2 = "conservative"
+
+[[waves]]
+number = 1
+id = "trs-phase-b.waves-wave_1"
+kind = "development"
+sprint_count = 6
+critical_path = 4
+width = 3
+must_follow = 6
+
+[[waves]]
+number = 2
+id = "trs-phase-b.waves-wave_2"
+kind = "fix-only"
+sprint_count = 0
+critical_path = 0
+width = 0
+must_follow = 0
