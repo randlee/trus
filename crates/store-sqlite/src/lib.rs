@@ -1,11 +1,9 @@
 //! SQLite contract store backed by the application's shared database.
 
+use sc_error::Error as StorageError;
 use sc_runtime_db_sqlite::{
     SharedDb, SharedReadPoolConfig, SqliteObservability, SqliteObservabilityEvent,
 };
-use sc_storage::StorageError;
-#[cfg(test)]
-use sc_storage::StorageErrorKind;
 use schema::StoreTarget;
 use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 #[cfg(test)]
@@ -144,18 +142,20 @@ mod tests {
 
     #[test]
     fn producer_errors_keep_constraint_and_timeout_classification() {
-        for (cause_kind, retryable, expected) in [
-            (StorageErrorKind::Constraint, false, StoreCode::Conflict),
-            (StorageErrorKind::Timeout, false, StoreCode::Unavailable),
-            (StorageErrorKind::Conflict, true, StoreCode::Unavailable),
+        for (cause, expected) in [
+            (
+                sc_storage::codes::constraint("original operation failed"),
+                StoreCode::Conflict,
+            ),
+            (
+                sc_storage::codes::timeout("original operation failed"),
+                StoreCode::Unavailable,
+            ),
+            (
+                sc_storage::codes::write_conflict("original operation failed"),
+                StoreCode::Unavailable,
+            ),
         ] {
-            let cause = StorageError::new(
-                cause_kind,
-                "TEST.CAUSE",
-                "original operation failed",
-                retryable,
-                "inspect the operation",
-            );
             assert_eq!(StoreError::from(cause).code, expected);
         }
     }
@@ -168,8 +168,7 @@ mod tests {
         let path = blocker.join("trus.db");
         let cause = SharedDb::new(&path, Arc::new(LogSqlite), SharedReadPoolConfig::default())
             .expect_err("producer rejects blocked parent");
-        assert_eq!(cause.kind(), StorageErrorKind::Other);
-        assert_eq!(cause.code(), "STO.INVALID");
+        assert_eq!(cause.code(), sc_storage::codes::INVALID);
         let err = open(&OpenConfig::sqlite(path.to_string_lossy().into_owned()))
             .await
             .expect_err("open");

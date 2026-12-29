@@ -3839,6 +3839,7 @@ dependencies = [
  "sc-error",
  "sc-runtime-db-sqlite",
  "serde_json",
+ "tempfile",
  "tokio",
  "trus-api-types",
  "trus-schema",
