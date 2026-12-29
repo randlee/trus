@@ -114,9 +114,7 @@ pub fn open(
 }
 
 fn startup_failure(error: impl std::error::Error + Send + Sync + 'static) -> Error {
-    Error::internal("opening the cron scheduler failed")
-        .with_hint("check the cron configuration and SQLite database, then restart the daemon")
-        .with_source(error)
+    startup().with_source(error)
 }
 
 /// The scheduler on the application's shared SQLite database.
@@ -124,7 +122,8 @@ pub type Scheduler = Cron<SharedDb>;
 
 pub(crate) async fn add(cron: Scheduler, request: CronAdd) -> Result<CronScheduleId, Error> {
     let job = request.job;
-    let kind = JobKind::new(&job.kind).map_err(|error| api_types::input_error(&error.message()))?;
+    let kind = JobKind::new(&job.kind)
+        .map_err(|error| api_types::input_error(&error.message()).with_source(error))?;
     let id = cron
         .add(NewSchedule {
             name: request.name,
@@ -233,10 +232,21 @@ fn schedule_error(error: &Value) -> Option<CronInvokeError> {
             message: format!("{label}: {message}"),
         });
     };
-    Some(CronInvokeError {
-        kind,
-        message: message.into(),
-    })
+    let message = match (error["code"].as_str(), error["details"]["code"].as_i64()) {
+        (Some("INVOKE.EXITED"), Some(exit)) => exit_message(exit, message),
+        (Some(code), None) if message.is_empty() => code.into(),
+        _ => message.into(),
+    };
+    Some(CronInvokeError { kind, message })
+}
+
+fn exit_message(exit: i64, message: &str) -> String {
+    let reason = if message.is_empty() {
+        "no stderr"
+    } else {
+        message
+    };
+    format!("INVOKE.EXITED (exit code {exit}): {reason}")
 }
 
 sc_error::error_codes! {
@@ -249,6 +259,8 @@ sc_error::error_codes! {
         => INVALID_INPUT, Error, "{detail}", "Use a registered job kind and a valid job spec.";
     JOB_FAILED(detail) wire "CRON.JOB_FAILED"
         => INTERNAL, Error, "{detail}", "Inspect the job failure before retrying.";
+    STARTUP wire "CRON.STARTUP" => INVALID_INPUT, Error, "opening the cron scheduler failed",
+        "check the cron configuration and SQLite database, then restart the daemon";
     STORAGE(detail) wire "CRON.STORAGE"
         => INTERNAL, Error, "{detail}", "Inspect the scheduler database.";
 }
@@ -257,7 +269,17 @@ fn map_error(error: Error) -> Error {
     match error.code().wire() {
         "CRON.INVALID_CRON" | "CRON.NOT_FOUND" | "CRON.LIMIT_REACHED" => error,
         "INVOKE.INVALID_SPEC" | "INVOKE.UNKNOWN_KIND" => invalid_job(error.message()),
-        code if code.starts_with("INVOKE.") => job_failed(error.message()),
+        code if code.starts_with("INVOKE.") => {
+            if let Some(sc_invoke::InvokeError::Exited { code, stderr }) =
+                sc_invoke::InvokeError::of(&error)
+            {
+                return job_failed(exit_message(code, stderr))
+                    .with_source(invoke::exited(code, stderr));
+            }
+            let message = error.message();
+            job_failed(if message.is_empty() { code } else { &message })
+                .with_source(Error::from_code(error.code(), &message))
+        }
         _ => storage(error.message()),
     }
 }
@@ -322,6 +344,23 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn invalid_job_kind_keeps_safe_source_context() {
+        let mut request = schedule_body("fixture");
+        request.job.kind = "Bad Kind".into();
+        let error = add(open_with_config(default_cron_config()), request)
+            .await
+            .unwrap_err();
+        assert_eq!(error.code().wire(), "INPUT.INVALID");
+        assert_eq!(
+            error.message(),
+            "invalid job spec: kind must be 1..=32 lowercase letters, digits or hyphens"
+        );
+        let doc: Value = serde_json::from_str(&error.to_json()).unwrap();
+        assert_eq!(doc["cause"][0]["code"], "INVOKE.INVALID_SPEC");
+        assert_eq!(doc["cause"][0]["details"], json!({}));
+    }
+
+    #[tokio::test]
     async fn http_errors_distinguish_invalid_jobs_from_failed_runs() {
         let check = async {
             use sc_invoke::Invokers;
@@ -329,7 +368,7 @@ mod tests {
             for failure in [
                 invoke::invalid_spec("original failure detail"),
                 invoke::unknown_kind("missing"),
-                invoke::exited(7, "original failure detail"),
+                invoke::exited(7, ""),
                 invoke::killed("original failure detail"),
                 invoke::timed_out("original failure detail"),
                 invoke::cancelled("original failure detail"),
@@ -402,13 +441,30 @@ mod tests {
                 } else {
                     "CRON.JOB_FAILED"
                 };
-                let expected_message = failure.message();
+                if failure.is(invoke::EXITED) {
+                    assert_eq!(envelope["error"]["cause"][0]["code"], "INVOKE.EXITED");
+                    assert_eq!(envelope["error"]["cause"][0]["details"]["code"], 7);
+                    assert!(
+                        envelope["error"]["message"]
+                            .as_str()
+                            .unwrap()
+                            .contains("exit code 7")
+                    );
+                }
+                let expected_message = if failure.is(invoke::EXITED) {
+                    "INVOKE.EXITED (exit code 7): no stderr".into()
+                } else {
+                    failure.message().into_owned()
+                };
+                if !validation {
+                    assert_eq!(envelope["error"]["cause"][0]["code"], failure.code().wire());
+                }
                 if status != expected_status
                     || envelope["ok"] != false
                     || envelope["error"]["schema"] != "sc-error/1"
                     || envelope["error"]["class"] != expected_kind
                     || envelope["error"]["code"] != expected_code
-                    || envelope["error"]["message"] != expected_message.as_ref()
+                    || envelope["error"]["message"] != expected_message
                 {
                     failures.push(format!("{failure:?}: expected {expected_kind}/{expected_code}/{expected_message}, got {envelope}"));
                 }
@@ -653,6 +709,14 @@ mod wire_tests {
     use serde_json::json;
 
     #[test]
+    fn stored_exit_without_stderr_names_the_exit_code() {
+        let error: Value = serde_json::from_str(&invoke::exited(7, "").to_json()).unwrap();
+        let last_error = schedule_error(&error).unwrap();
+        assert_eq!(last_error.kind, "exited");
+        assert!(last_error.message.contains("exit code 7"));
+    }
+
+    #[test]
     fn legacy_schedule_keeps_its_failure_kind_and_message() {
         for (old, kind, message) in [
             (json!("InvalidSpec"), "invalid_spec", "InvalidSpec: failure"),
@@ -697,7 +761,12 @@ mod wire_tests {
             value.last_error = Some(serde_json::from_str(&error.to_json()).unwrap());
             let live = serde_json::to_value(&value).expect("live wire");
             let mut expected = live.clone();
-            expected["last_error"] = json!({"kind": expected_kind, "message": error.message()});
+            let message = if error.is(invoke::EXITED) {
+                "INVOKE.EXITED (exit code 7): failure".into()
+            } else {
+                error.message().into_owned()
+            };
+            expected["last_error"] = json!({"kind": expected_kind, "message": message});
             assert_eq!(
                 serde_json::to_value(schedule(value)).expect("mirror wire"),
                 expected
