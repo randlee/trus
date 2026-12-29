@@ -50,7 +50,7 @@
       "location": "crates/daemon/src/routes.rs:42",
       "summary": "A failed GET /ready now answers HTTP 200; in the published 0.1.1 and at base_commit it answered 500 or 503.",
       "net_line_delta": -3,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.4",
@@ -58,7 +58,7 @@
       "location": "crates/service/src/layouts/store_map.rs:43",
       "summary": "Every readiness failure now carries the code ERR_INTERNAL and tells the reader it is a bug in the tool; the stable STORE.* code is demoted to details.code.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.5",
@@ -66,7 +66,7 @@
       "location": "crates/cli/src/lib.rs:579",
       "summary": "An invalid endpoint error no longer shows the rejected value.",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.6",
@@ -74,7 +74,7 @@
       "location": "crates/schema/src/lib.rs:153",
       "summary": "The unchanged to_string() call now drops the SDK's recovery hint and SQLite adapter code, which the 0.7.1 Display included, so /ready and startup failures lose the only correct next step.",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
     },
     {
       "id": "trs-phase-b.7",
@@ -82,7 +82,7 @@
       "location": "crates/schema/src/lib.rs:139",
       "summary": "The if/else chain with an array contains() re-implements the SDK's typed decoder, sc_storage::StorageError::of(&error).",
       "net_line_delta": -3,
-      "outcome": "open"
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
     },
     {
       "id": "trs-phase-b.8",
@@ -90,7 +90,7 @@
       "location": "crates/schema/tests/storage_error.rs:4",
       "summary": "The mapping test omits two of the eight SDK codes (SCHEMA_MISMATCH, INVALID) and claims cause preservation without any case that has a source or an adapter hint.",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
     },
     {
       "id": "trs-phase-b.9",
@@ -106,7 +106,7 @@
       "location": "crates/daemon/src/cron.rs:127",
       "summary": "input_error takes only text, so cron.add drops the INVOKE.INVALID_SPEC error it converts, and its client message now has the SDK's 'invalid job spec: ' prefix.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed fad5ca3a9e074b5c0f3c593e5a80df60aa7fc708"
     },
     {
       "id": "trs-phase-b.11",
@@ -130,7 +130,7 @@
       "location": "AGENTS.md:132",
       "summary": "AGENTS.md and CLAUDE.md still tell agents the worktree uses sc-runtime v0.7.1 after the workspace moved to 0.9.0.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 415f92212ec5e2b780cee1db82e49ef29f0e7451"
     },
     {
       "id": "trs-phase-b.14",
@@ -138,7 +138,7 @@
       "location": "crates/store-sqlite/src/contract.rs:99",
       "summary": "The only log line for an unexpected transaction failure lost its storage code and recovery text in this phase, and still omits the cause.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
     },
     {
       "id": "trs-phase-b.15",
@@ -146,7 +146,7 @@
       "location": "crates/store-sqlite/src/lib.rs:45",
       "summary": "The same Display change alters the message GET /ready returns for a store failure, and raw SQLite text still reaches the client.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.16",
@@ -178,7 +178,7 @@
       "location": "crates/service/src/layouts/store_map.rs:63",
       "summary": "The test named for preserving Store context checks only that the detail keys exist, so it passes with any code, a wrong retryable value or a missing recovery.",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.20",
@@ -202,7 +202,7 @@
       "location": "crates/cli/src/lib.rs:579",
       "summary": "The CLI's error line now prints only the message and one hint, so the underlying cause of a transport or config-read failure is lost.",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.23",
@@ -210,7 +210,7 @@
       "location": "crates/cli/src/lib.rs:617",
       "summary": "Transport failures on stderr changed from `CODE: fact; recovery` to `CODE fact \u2014 recovery`, and the existing test was edited to accept it.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.24",
@@ -218,7 +218,7 @@
       "location": "crates/cli/tests/transport_json.rs:231",
       "summary": "The transport vectors were weakened: for every code except daemon-not-running, class, message and cause are no longer checked in a way that can fail.",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.25",
@@ -226,7 +226,7 @@
       "location": "crates/cli/src/lib.rs:46",
       "summary": "The daemon-start failure's code, message and recovery are each written twice, in the new error_codes! row and in the old constants.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.26",
@@ -234,7 +234,7 @@
       "location": "crates/cli/src/lib.rs:569",
       "summary": "config_error is now only a call to sdk_error_line.",
       "net_line_delta": -4,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.27",
@@ -258,7 +258,7 @@
       "location": "crates/daemon/src/composition.rs:80",
       "summary": "Startup errors no longer name the directory or the rejected endpoint value.",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed fad5ca3a9e074b5c0f3c593e5a80df60aa7fc708"
     },
     {
       "id": "trs-phase-b.30",
@@ -266,7 +266,7 @@
       "location": "crates/daemon/src/composition.rs:481",
       "summary": "A bad approver hash or cron configuration is now reported as a bug in the tool, and the codes DAEMON.CONTRACTS and CRON.STARTUP are gone.",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed fad5ca3a9e074b5c0f3c593e5a80df60aa7fc708"
     },
     {
       "id": "trs-phase-b.31",
@@ -274,7 +274,7 @@
       "location": "crates/daemon/src/cron.rs:260",
       "summary": "A failed cron job no longer reports its exit code or failure kind, and can return an empty message.",
       "net_line_delta": 8,
-      "outcome": "open"
+      "outcome": "fixed fad5ca3a9e074b5c0f3c593e5a80df60aa7fc708"
     },
     {
       "id": "trs-phase-b.32",
@@ -282,7 +282,7 @@
       "location": "crates/daemon/src/composition.rs:95",
       "summary": "A configuration type error is printed twice in the startup line.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fad5ca3a9e074b5c0f3c593e5a80df60aa7fc708"
     },
     {
       "id": "trs-phase-b.33",
@@ -290,7 +290,7 @@
       "location": "crates/daemon/tests/parity.rs:130",
       "summary": "The new HTTP and MCP parity cases never run in the configured gates.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 415f92212ec5e2b780cee1db82e49ef29f0e7451"
     },
     {
       "id": "trs-phase-b.34",
@@ -322,7 +322,7 @@
       "location": "ui/test/contracts.spec.ts:37",
       "summary": "Almost no App mounted in contracts.spec.ts is unmounted, so Apps from earlier tests keep their window listeners and react to later tests' popstate events.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 415f92212ec5e2b780cee1db82e49ef29f0e7451"
     }
   ],
   "net_line_delta": -6,

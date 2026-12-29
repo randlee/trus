@@ -19,7 +19,7 @@
       "location": "crates/cli/src/lib.rs:579",
       "summary": "The CLI's error line now prints only the message and one hint, so the underlying cause of a transport or config-read failure is lost.",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.23",
@@ -27,7 +27,7 @@
       "location": "crates/cli/src/lib.rs:617",
       "summary": "Transport failures on stderr changed from `CODE: fact; recovery` to `CODE fact \u2014 recovery`, and the existing test was edited to accept it.",
       "net_line_delta": 2,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.5",
@@ -35,7 +35,7 @@
       "location": "crates/cli/src/lib.rs:579",
       "summary": "An invalid endpoint error no longer shows the rejected value.",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.24",
@@ -43,7 +43,7 @@
       "location": "crates/cli/tests/transport_json.rs:231",
       "summary": "The transport vectors were weakened: for every code except daemon-not-running, class, message and cause are no longer checked in a way that can fail.",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.25",
@@ -51,7 +51,7 @@
       "location": "crates/cli/src/lib.rs:46",
       "summary": "The daemon-start failure's code, message and recovery are each written twice, in the new error_codes! row and in the old constants.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.26",
@@ -59,7 +59,7 @@
       "location": "crates/cli/src/lib.rs:569",
       "summary": "config_error is now only a call to sdk_error_line.",
       "net_line_delta": -4,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     },
     {
       "id": "trs-phase-b.27",

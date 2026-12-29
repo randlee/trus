@@ -19,7 +19,7 @@
       "location": "crates/daemon/src/routes.rs:42",
       "summary": "A failed GET /ready now answers HTTP 200; in the published 0.1.1 and at base_commit it answered 500 or 503.",
       "net_line_delta": -3,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.4",
@@ -27,7 +27,7 @@
       "location": "crates/service/src/layouts/store_map.rs:43",
       "summary": "Every readiness failure now carries the code ERR_INTERNAL and tells the reader it is a bug in the tool; the stable STORE.* code is demoted to details.code.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.6",
@@ -35,7 +35,7 @@
       "location": "crates/schema/src/lib.rs:153",
       "summary": "The SDK's storage code and recovery no longer reach /ready or the startup diagnostic, because the new Error prints only its message.",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
     },
     {
       "id": "trs-phase-b.18",
@@ -51,7 +51,7 @@
       "location": "crates/service/src/layouts/store_map.rs:63",
       "summary": "The test named for preserving Store context checks only that the detail keys exist, so it passes with any code, a wrong retryable value or a missing recovery.",
       "net_line_delta": 6,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.20",

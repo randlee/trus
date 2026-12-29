@@ -51,7 +51,7 @@
       "location": "crates/daemon/src/routes.rs:40",
       "summary": "GET /ready returns 200 for a broken store; 0.1.1 returned 500. The plan's 'existing HTTP 200' premise is false.",
       "net_line_delta": -7,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.4",
@@ -59,7 +59,7 @@
       "location": "crates/service/src/layouts/store_map.rs:38",
       "summary": "GET /ready error.code STORE.QUERY became ERR_INTERNAL.",
       "net_line_delta": 14,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.5",
@@ -67,7 +67,7 @@
       "location": "crates/cli/src/lib.rs:573",
       "summary": "CLI stderr no longer names the rejected endpoint or the transport cause.",
       "net_line_delta": 5,
-      "outcome": "open"
+      "outcome": "fixed f6ff45d6f7210fbf6472f8895e397997bd46f4a3"
     }
   ],
   "net_line_delta": 12
