@@ -71,7 +71,7 @@ mod tests {
     fn assert_library_line(err: &Error) {
         let code = err.code().wire();
         let recovery = err.fields().hints.join(" ");
-        let line = api_types::agent_line(code, &err.message(), &recovery);
+        let line = api_types::agent_line(code, err.message(), &recovery);
         assert!(line.starts_with(&format!("{code} ")), "{line}");
         let (head, tail) = line
             .split_once(" — ")

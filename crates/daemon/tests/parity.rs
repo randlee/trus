@@ -68,6 +68,11 @@ async fn http_and_mcp_operation_envelopes_match() {
         .current_dir(&ui)
         .arg("test/parity.mjs")
         .arg(format!("http://{address}"))
+        .arg(if cfg!(feature = "cron") {
+            "cron"
+        } else {
+            "default"
+        })
         .env_clear()
         .env("PATH", node.parent().expect("node directory"))
         .env(
@@ -121,28 +126,62 @@ async fn http_and_mcp_operation_envelopes_match() {
     );
     let result: serde_json::Value = serde_json::from_slice(&stdout).expect("parity JSON");
     let http = result["http"].as_array().expect("HTTP results");
-    let cases: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../../../ui/parity.json")).expect("parity cases");
-    assert_eq!(http.len(), cases.len());
-    for (response, case) in http.iter().zip(&cases) {
+    let mcp = result["mcp"].as_array().expect("MCP results");
+    if !cfg!(feature = "cron") {
+        assert!(http.is_empty() && mcp.is_empty());
+        assert_eq!(result["operations"], serde_json::json!([]));
         assert_eq!(
-            response["ok"], case["expect_ok"],
-            "case={case} response={response}"
+            result["ready"],
+            serde_json::json!({
+                "status": 200,
+                "body": {"version":"1","ok":true,"data":{"status":"ready"},"error":null},
+            })
         );
-    }
-    if trus_daemon::MCP_ENABLED {
-        let mcp = result["mcp"].as_array().expect("MCP results");
-        assert_eq!(http.len(), mcp.len());
-        for (http, mcp) in http.iter().zip(mcp) {
-            assert_eq!(http["ok"], mcp["ok"], "http={http} mcp={mcp}");
-            assert_eq!(
-                http["error"]["kind"], mcp["error"]["kind"],
-                "http={http} mcp={mcp}"
-            );
-            assert_eq!(
-                http["error"]["code"], mcp["error"]["code"],
-                "http={http} mcp={mcp}"
-            );
+    } else {
+        let cases: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../../../ui/parity.json")).expect("parity cases");
+        let cases: Vec<_> = cases
+            .iter()
+            .filter(|case| case["feature"] == "cron")
+            .collect();
+        assert_eq!(cases.len(), 2);
+        assert_eq!(http.len(), cases.len());
+        assert_eq!(
+            mcp.len(),
+            if trus_daemon::MCP_ENABLED {
+                cases.len()
+            } else {
+                0
+            }
+        );
+        for (index, (observed, case)) in http.iter().zip(cases).enumerate() {
+            let body = &observed["raw"]["body"];
+            assert_eq!(observed["raw"]["status"], case["status"], "{observed}");
+            assert_eq!(body["ok"], case["ok"], "{observed}");
+            assert_eq!(observed["normalized"], *body);
+            if case["ok"] == true {
+                assert_eq!(body["data"], serde_json::json!([]));
+                assert!(body["error"].is_null());
+            } else {
+                assert!(body["data"].is_null());
+                for field in ["code", "class", "schema"] {
+                    assert_eq!(body["error"][field], case[field], "{observed}");
+                }
+            }
+            if trus_daemon::MCP_ENABLED {
+                let observed = &mcp[index];
+                let raw = &observed["raw"];
+                if case["ok"] == true {
+                    assert!(
+                        raw["isError"].is_null() || raw["isError"] == false,
+                        "{observed}"
+                    );
+                } else {
+                    assert_eq!(raw["isError"], true, "{observed}");
+                }
+                assert_eq!(raw["structuredContent"], *body);
+                assert_eq!(observed["normalized"], raw["structuredContent"]);
+            }
         }
     }
     daemon.shutdown().await.expect("fixture shutdown");
