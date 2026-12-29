@@ -52,21 +52,10 @@ async fn contract_routes_are_described_and_invalid_json_is_input_error() {
     fixture.shutdown().await.expect("fixture shutdown");
 }
 
-#[tokio::test]
-async fn readiness_failure_preserves_http_200_with_a_shared_error() {
-    let project = project::Project::open()
-        .await
-        .unwrap()
-        .expect("configured SQLite");
-    let fixture = project.serve().await.expect("runtime fixture");
-    project
-        .stores
-        .sqlite_database()
-        .apply_schema("ALTER TABLE contract_types RENAME TO contract_types_unavailable")
-        .expect("controlled readiness probe failure");
+async fn readiness_response(endpoint: &sc_transport::Endpoint) -> String {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    let response = tokio::time::timeout(hang_guard::HANG_GUARD, async {
-        let sc_transport::Endpoint::Tcp(address) = fixture.endpoint() else {
+    tokio::time::timeout(hang_guard::HANG_GUARD, async {
+        let sc_transport::Endpoint::Tcp(address) = endpoint else {
             panic!("readiness fixture must use TCP");
         };
         let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
@@ -79,18 +68,38 @@ async fn readiness_failure_preserves_http_200_with_a_shared_error() {
         response
     })
     .await
-    .expect("readiness watchdog");
-    let (headers, body) = response.split_once("\r\n\r\n").unwrap();
+    .expect("readiness watchdog")
+}
+
+#[tokio::test]
+async fn readiness_failure_returns_http_500_with_a_shared_error() {
+    let project = project::Project::open()
+        .await
+        .unwrap()
+        .expect("configured SQLite");
+    let fixture = project.serve().await.expect("runtime fixture");
+    let healthy = readiness_response(fixture.endpoint()).await;
+    let (headers, body) = healthy.split_once("\r\n\r\n").unwrap();
     assert!(headers.starts_with("HTTP/1.0 200 "), "{headers}");
+    let healthy: Value = serde_json::from_str(body).unwrap();
+    assert_eq!(healthy["ok"], true);
+    assert_eq!(healthy["data"]["status"], "ready");
+    project
+        .stores
+        .sqlite_database()
+        .apply_schema("ALTER TABLE contract_types RENAME TO contract_types_unavailable")
+        .expect("controlled readiness probe failure");
+    let response = readiness_response(fixture.endpoint()).await;
+    let (headers, body) = response.split_once("\r\n\r\n").unwrap();
+    assert!(headers.starts_with("HTTP/1.0 500 "), "{headers}");
     let ready: Value = serde_json::from_str(body).unwrap();
     assert_eq!(ready["version"], "1");
     assert_eq!(ready["ok"], false);
     assert!(ready["data"].is_null());
     assert_eq!(ready["error"]["schema"], "sc-error/1");
-    assert_eq!(
-        ready["error"]["code"],
-        sc_error::standard::ERR_INTERNAL.wire()
-    );
+    assert_eq!(ready["error"]["code"], "STORE.QUERY");
     assert_eq!(ready["error"]["class"], "INTERNAL");
+    assert!(!body.contains("contract_types"));
+    assert!(!body.contains("bug in the tool"));
     fixture.shutdown().await.expect("fixture shutdown");
 }
