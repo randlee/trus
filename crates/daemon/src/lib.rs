@@ -27,8 +27,9 @@ pub mod routes;
 
 use std::path::PathBuf;
 
+use sc_error::Error;
 use sc_runtime::DaemonConfig;
-use sc_transport::{AppName, TransportError};
+use sc_transport::AppName;
 use serde::Deserialize;
 
 /// Generated application name. cargo-generate fills this from `--name`.
@@ -41,20 +42,20 @@ pub const APP_NAME: &str = "trus";
 /// # Errors
 ///
 /// Returns the transport error when the instance root cannot be resolved.
-pub fn instance_root(config: &AppConfig, app: &AppName) -> Result<PathBuf, TransportError> {
+pub fn instance_root(config: &AppConfig, app: &AppName) -> Result<PathBuf, Error> {
     if let Some(root) = &config.daemon.transport.instance_root {
         return Ok(root.clone());
     }
     sc_transport::instance_root(app)
 }
 
-/// Maps a service store-open error into [`sc_runtime::RuntimeErrorKind::StoresFailed`].
+/// Keeps the service error as the source of the stores closure failure.
 ///
 /// `service` does not depend on `sc-runtime`. The daemon stores closure is the
 /// one place that performs this mapping.
 #[must_use]
-pub fn map_store_open(err: service::StoreOpenError) -> sc_runtime::RuntimeError {
-    sc_runtime::RuntimeError::stores_failed(err.code, err.cause, err.recovery, None)
+pub fn map_store_open(err: service::StoreOpenError) -> Error {
+    Error::internal("opening application stores failed").with_source(err)
 }
 
 include!("open/sqlite/sqlite.rs");

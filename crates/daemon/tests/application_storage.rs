@@ -1,9 +1,8 @@
 //! The application uses one real SQLite database.
 
+use sc_error::Error;
 use sc_runtime_db_sqlite::SharedDb;
-use sc_storage::{
-    Reader, StorageError, StorageErrorKind, StorageRow, StorageValue, Transactional, Tx, Writer,
-};
+use sc_storage::{Reader, StorageRow, StorageValue, Transactional, Tx, Writer};
 
 #[derive(Debug, PartialEq)]
 struct ProofRow {
@@ -14,25 +13,19 @@ impl StorageRow for ProofRow {
     const TABLE: &'static str = "widgets";
     const COLUMNS: &'static [&'static str] = &["id", "name"];
     const KEY_COLUMNS: &'static [&'static str] = &["id"];
-    fn encode(&self) -> Result<Vec<StorageValue>, StorageError> {
+    fn encode(&self) -> Result<Vec<StorageValue>, Error> {
         Ok(vec![
             StorageValue::Text(self.id.clone()),
             StorageValue::Text(self.name.clone()),
         ])
     }
-    fn decode(values: Vec<StorageValue>) -> Result<Self, StorageError> {
+    fn decode(values: Vec<StorageValue>) -> Result<Self, Error> {
         match values.as_slice() {
             [StorageValue::Text(id), StorageValue::Text(name)] => Ok(Self {
                 id: id.clone(),
                 name: name.clone(),
             }),
-            _ => Err(StorageError::new(
-                StorageErrorKind::Other,
-                "TEST.ROW",
-                "bad proof row",
-                false,
-                "inspect proof row",
-            )),
+            _ => Err(sc_storage::codes::other("bad proof row")),
         }
     }
 }
@@ -70,19 +63,13 @@ async fn application_database_preserves_rows_and_rolls_back_failed_transactions(
                     name: "rollback".into(),
                 })
                 .await?;
-                Err::<(), _>(StorageError::new(
-                    StorageErrorKind::Other,
-                    "TEST.ROLLBACK",
-                    "producer refused",
-                    false,
-                    "retry",
-                ))
+                Err::<(), _>(sc_storage::codes::other("producer refused"))
             })
         })
         .await
         .expect_err("producer failure");
-    assert_eq!(error.kind(), StorageErrorKind::Other);
-    assert_eq!(error.code(), "TEST.ROLLBACK");
+    assert_eq!(error.code(), sc_storage::codes::OTHER);
+    assert_eq!(error.message(), "producer refused");
     assert!(
         <SharedDb as Reader<ProofRow>>::get(&db, &[StorageValue::Text("doomed".into())])
             .await
@@ -119,25 +106,41 @@ async fn failed_store_open_reports_one_cause_and_recovery() {
     let dir = tempfile::tempdir().unwrap();
     let blocker = dir.path().join("not-a-directory");
     std::fs::write(&blocker, b"x").unwrap();
-    let error = service::Stores::open(blocker.join("trus.db"))
+    use std::error::Error as _;
+
+    let mut config = sc_runtime::DaemonConfig::default();
+    config.endpoint_flag = Some("tcp:127.0.0.1:0".into());
+    config.transport.instance_root = Some(dir.path().join("instance"));
+    let app = sc_transport::AppName::new(trus_daemon::APP_NAME).unwrap();
+    let error = sc_runtime::Daemon::builder(&app, &config)
+        .stores(move || trus_daemon::open_stores(blocker.join("trus.db")))
+        .routes(|_| utoipa_axum::router::OpenApiRouter::new())
+        .run()
         .await
         .unwrap_err();
-    let mapped = trus_daemon::map_store_open(error);
-    assert_eq!(mapped.code(), "STORE.CONNECTION");
+    assert_eq!(error.code(), sc_runtime::codes::STORES_FAILED);
+    let mapped = error
+        .source()
+        .unwrap()
+        .downcast_ref::<sc_error::Error>()
+        .unwrap();
+    assert_eq!(mapped.code(), sc_error::standard::ERR_INTERNAL);
+    let original = mapped
+        .source()
+        .unwrap()
+        .downcast_ref::<service::StoreOpenError>()
+        .unwrap();
+    assert_eq!(original.code, "STORE.CONNECTION");
     assert!(
-        mapped
-            .message()
+        original
+            .cause
             .contains("failed to create sqlite parent directory")
     );
-    assert!(mapped.cause().is_none());
-    assert!(!mapped.remediation().is_empty());
-    let line = mapped.to_string();
     assert_eq!(
-        line.matches("failed to create sqlite parent directory")
-            .count(),
-        1
+        original.recovery,
+        "check the database path or URL, credentials, permissions, and free disk"
     );
-    assert!(line.contains(mapped.remediation()));
+    assert!(original.source().is_none());
 }
 
 #[tokio::test]
