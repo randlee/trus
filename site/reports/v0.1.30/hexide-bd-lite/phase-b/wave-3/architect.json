@@ -1,0 +1,65 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon/tests"
+  ],
+  "frozen_head": "e0b7a13bfd8e72e9fc82907f6efdfc1858172d0d",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 299,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 750,
+      "limit": 750
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.44",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:627",
+      "summary": "The plaintext DAEMON.NOT_RUNNING line still ends with `run trus daemon start`, where 0.1.1 printed the SDK recovery sentence on stderr (left by this diff, not introduced by it).",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -1,
+  "triage": [
+    {
+      "finding": "trs-phase-b.44",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "Keep the actionable run trus daemon start wording at CLI lib.rs:627. Released 0.1.1 emits the SDK listener advice and already carries the start command in JSON. The code, endpoint, cause and exit 1 match the release; record this deliberate stderr wording difference."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "trs-phase-b.waves-wave_3.wave_end-hexide_wave_triage: Wave 3 triaged one minor finding and recorded one architect decision. Zero fix calls and zero additional waves. Phase wave reviews: 42 findings, 26 fix calls in eight beads. QA and conservative review on e0b7a13 verify .38, .41, .42 and .43. On the actual binary, broken-store GET /ready returns 500 STORE.QUERY and writes the private cause to the admitted target without putting it in the public response. The dedicated test exercises detailed RESPONSE_DECODE formatting; the normal shipped CLI surface uses its generic unavailable response for the undecodable Trus route. Independent QA passed the old DB replay and wave gates.\n\nWave 3 net Rust delta -4 versus +7 total task allowances (Store +4, Service -10, CLI +2). One budget ruling: CLI recut dropped +9 to +2, remaining at 750/750. Daemon is at 1607/1607 under the Wave 2 decision. No crate ceiling changed in Wave 3. Service mapping removal landed at -10 measured versus -13 estimated. Earlier removal estimates without separable production-count evidence remain pending for accounting; no savings inferred.\n\nProject CI https://github.com/randlee/trus/actions/runs/52486140004 and native rehearsal https://github.com/randlee/trus/actions/runs/52486139970 were still in progress when checked on the frozen head. Landing requires successful final-head checks, completed Wave 3 report and the existing phase gates.\n\nCrate | Estimated | Landed | Kept | Obsolete | Pending\napi-types | 6 | 0 | 6 | 0 | 0\ncli | 20 | 0 | 11 | 0 | 9\ndaemon | 3 | 0 | 0 | 0 | 3\nschema | 3 | 0 | 0 | 0 | 3\nservice | 42 | 10 | 29 | 0 | 0\nstore-sqlite | 12 | 0 | 12 | 0 | 0\nworkspace | 1 | 0 | 1 | 0 | 0\n\nFinding | Call | Fix bead | Reason\ntrs-phase-b.44 | decision | - | Keep the actionable run trus daemon start wording at CLI lib.rs:627. Released 0.1.1 emits the SDK listener advice and already carries the start command in JSON. The code, endpoint, cause and exit 1 match the release; record this deliberate stderr wording difference."
+}
