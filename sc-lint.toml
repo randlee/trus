@@ -57,6 +57,10 @@ command = ["npm", "--prefix", "ui", "run", "check:types"]
 name = "parity"
 command = ["cargo", "test", "-p", "trus-daemon", "--test", "parity"]
 
+[[tool.sc-lint.test]]
+name = "cron-parity"
+command = ["cargo", "test", "--locked", "-p", "trus-daemon", "--features", "cron", "--test", "parity"]
+
 # Remove this consumer check once the pinned released sc-lint enforces per-crate budgets and coverage.
 [[tool.sc-lint.lint]]
 name = "crate-line-limits"

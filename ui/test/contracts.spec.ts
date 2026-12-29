@@ -1,4 +1,4 @@
-import { flushPromises, mount } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.vue';
 import TypePage from '../src/contracts/Type.vue';
@@ -27,6 +27,8 @@ function deferred<T>() {
   return { promise, resolve };
 }
 function typeResponse(row = stored) { return envelope(row); }
+
+enableAutoUnmount(afterEach);
 
 beforeEach(() => {
   vi.useFakeTimers();
