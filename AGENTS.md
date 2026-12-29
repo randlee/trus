@@ -129,7 +129,7 @@ bd prime                # Refresh Beads context
 
 ## sc-runtime scaffold
 
-The integration worktree uses the sc-runtime v0.7.1 SQLite, MCP and web template.
+The workspace manifest specifies the sc-runtime SDK version used by the SQLite, MCP and web template.
 The example CLI's report commands run without starting the daemon. The
 `trus daemon start` command explicitly starts the daemon binary. See the
 README for operation registration, API snapshots and schema checks.

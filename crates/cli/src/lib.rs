@@ -15,9 +15,19 @@ use api_types::contract::{
     validate_schema_match,
 };
 use clap::{CommandFactory, Parser, Subcommand};
-use sc_command::{Envelope, ErrorKind, OpError};
+use sc_command::{Envelope, ErrorDocument};
 use sc_transport::{Client, Endpoint, TransportConfig, TransportError};
 use serde_json::{Value, json};
+
+sc_error::error_codes! {
+    classes {
+        UNAVAILABLE = "A required local executable could not be started.",
+    }
+    enum CliError;
+    DAEMON_EXEC_FAILED wire "DAEMON.EXEC_FAILED"
+        => UNAVAILABLE, Error, "the daemon binary could not be started",
+           "build the sibling daemon binary and run daemon start again";
+}
 
 /// Generated application name. cargo-generate fills this from `--name`.
 pub const APP_NAME: &str = "trus";
@@ -26,16 +36,11 @@ pub const APP_NAME: &str = "trus";
 pub const CODE_USAGE: &str = "CLI.USAGE";
 
 const CONTRACT_INPUT_INVALID: &str = "INPUT_INVALID";
+const CODE_INPUT_INVALID: &str = sc_command::codes::INPUT_INVALID.wire();
 const EXPORT_PATH: &str = "/trus/export";
 
 /// Stable code when `daemon start` cannot exec the sibling daemon binary.
-pub const CODE_DAEMON_EXEC: &str = "DAEMON.EXEC_FAILED";
-
-/// Recovery line for [`CODE_DAEMON_EXEC`].
-const DAEMON_EXEC_RECOVERY: &str = "build the sibling daemon binary and run daemon start again";
-
-/// Envelope message for [`CODE_DAEMON_EXEC`].
-const DAEMON_EXEC_MESSAGE: &str = "the daemon binary could not be started";
+pub const CODE_DAEMON_EXEC: &str = DAEMON_EXEC_FAILED.wire();
 
 /// Parsed argv, excluding the program name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,8 +92,8 @@ impl ParseError {
     /// The request validation envelope for `--json`. Usage and help remain text.
     #[must_use]
     pub fn input_envelope(&self) -> Option<Envelope<Value>> {
-        (self.code == sc_command::CODE_INPUT_INVALID)
-            .then(|| Envelope::failure(api_types::input_error(&self.cause)))
+        (self.code == CODE_INPUT_INVALID)
+            .then(|| Envelope::failure(ErrorDocument::from(&api_types::input_error(&self.cause))))
     }
 
     /// Render a type-release input fault, if this is one.
@@ -141,7 +146,7 @@ impl ParseError {
                 .map(ToString::to_string)
                 .unwrap_or_else(|| err.to_string());
             return Self {
-                code: sc_command::CODE_INPUT_INVALID,
+                code: CODE_INPUT_INVALID,
                 ..Self::usage(cause)
             };
         }
@@ -501,21 +506,15 @@ fn contract_reply(path: &str, mut body: Value, json: bool) -> (ExitCode, String)
     (ExitCode::from(code), fault_text(fault, json))
 }
 
-/// Maps one transport failure into the CLI envelope error.
-///
-/// `DAEMON.NOT_RUNNING` uses `run <app> daemon start` from this application's
-/// name. Transport does not carry that string. This mapping has no operation
-/// context.
+/// Adds the CLI's daemon-start recovery command to a shared transport error.
 #[must_use]
-pub fn map_transport(error: &TransportError) -> OpError {
-    let code = error.code();
-    let (endpoint, cause) = (error.subject(), error.detail());
-    let action = if code == sc_transport::CODE_DAEMON_NOT_RUNNING {
-        Some(format!("run {APP_NAME} daemon start"))
-    } else {
-        None
-    };
-    OpError::from_transport_strings(code, &endpoint, &cause, action.as_deref())
+pub fn map_transport(error: &sc_error::Error) -> sc_error::Error {
+    match TransportError::of(error) {
+        Some(TransportError::DaemonNotRunning { .. }) => error
+            .clone()
+            .with_hint(format!("run {APP_NAME} daemon start")),
+        _ => error.clone(),
+    }
 }
 
 /// Runs a report-only operation.
@@ -527,7 +526,7 @@ pub fn map_transport(error: &TransportError) -> OpError {
 pub async fn execute(operation: Operation) -> (ExitCode, String) {
     execute_inner(operation, post_request)
         .await
-        .unwrap_or_else(|error| (ExitCode::from(1), config_error(&error)))
+        .unwrap_or_else(|error| (ExitCode::from(1), error_line(&error, false)))
 }
 
 fn write_response(mut output: impl std::io::Write, text: &str, exact: bool) -> std::io::Result<()> {
@@ -554,14 +553,45 @@ pub async fn run(operation: Operation) -> ExitCode {
             code
         }
         Err(error) => {
-            eprintln!("{}", config_error(&error));
+            eprintln!("{}", error_line(&error, false));
             ExitCode::from(1)
         }
     }
 }
 
-fn config_error(error: &sc_config::ConfigError) -> String {
-    api_types::agent_line(error.code(), error.cause(), error.recovery())
+fn error_line(error: &sc_error::Error, transport: bool) -> String {
+    let fields = error.fields();
+    let message = error.message();
+    let endpoint = fields
+        .details
+        .iter()
+        .find_map(|(key, value)| match (*key, value) {
+            ("endpoint" | "source", sc_error::Field::Text(text)) => Some(text.as_str()),
+            _ => None,
+        });
+    let fact = if transport {
+        let source = sc_transport::cause_text(error);
+        endpoint.map_or_else(String::new, |endpoint| format!("{endpoint}: ")) + &source
+    } else {
+        let source = std::error::Error::source(error).map(ToString::to_string);
+        match source.filter(|source| !message.contains(source)) {
+            Some(source) => format!("{message}: {source}"),
+            None => message.into_owned(),
+        }
+    };
+    let recovery = fields
+        .hints
+        .first()
+        .map_or("see the error details", String::as_str);
+    if !transport {
+        return api_types::agent_line(error.code().wire(), fact, recovery);
+    }
+    let line = format!("{}: {fact}", error.code().wire());
+    if line.contains(recovery) {
+        line
+    } else {
+        format!("{line}; {recovery}")
+    }
 }
 
 async fn execute_inner(
@@ -571,8 +601,8 @@ async fn execute_inner(
         endpoint,
         json,
     }: Operation,
-    post: impl AsyncFnOnce(Option<&str>, &str, &Value, bool) -> Result<Reply, sc_config::ConfigError>,
-) -> Result<(ExitCode, String), sc_config::ConfigError> {
+    post: impl AsyncFnOnce(Option<&str>, &str, &Value, bool) -> Result<Reply, sc_error::Error>,
+) -> Result<(ExitCode, String), sc_error::Error> {
     match post(endpoint.as_deref(), &path, &body, json).await? {
         Reply::Value(value) if path.starts_with("/trus/") => Ok(contract_reply(&path, value, json)),
         Reply::Value(value) => {
@@ -593,12 +623,13 @@ async fn execute_inner(
     }
 }
 
-fn transport_report(error: &TransportError, json: bool) -> (ExitCode, String) {
+fn transport_report(error: &sc_error::Error, json: bool) -> (ExitCode, String) {
+    let error = map_transport(error);
     let text = if json {
-        let envelope: Envelope<Value> = Envelope::failure(map_transport(error));
+        let envelope: Envelope<Value> = Envelope::from(Err(error));
         serde_json::to_string(&envelope).unwrap_or_else(|_| "{}".to_owned())
     } else {
-        error.to_string()
+        error_line(&error, true)
     };
     (ExitCode::from(1), text)
 }
@@ -664,7 +695,7 @@ impl fmt::Display for DaemonExecError {
         formatter.write_str(&api_types::agent_line(
             CODE_DAEMON_EXEC,
             &self.cause,
-            DAEMON_EXEC_RECOVERY,
+            DAEMON_EXEC_FAILED.hint(),
         ))
     }
 }
@@ -708,19 +739,18 @@ impl DaemonExecError {
 
     fn envelope_json(&self) -> String {
         let operation = exec_operation(self);
-        let envelope: Envelope<Value> = Envelope::failure(operation);
+        let envelope: Envelope<Value> = Envelope::from(Err(operation));
         serde_json::to_string(&envelope).unwrap_or_else(|_| "{}".to_owned())
     }
 }
 
-fn exec_operation(error: &DaemonExecError) -> OpError {
-    OpError::from_code(
-        ErrorKind::Unavailable,
-        CODE_DAEMON_EXEC,
-        DAEMON_EXEC_MESSAGE,
-    )
-    .with_details(serde_json::json!({"path": error.path, "cause": error.cause}))
-    .with_suggestion(DAEMON_EXEC_RECOVERY)
+fn exec_operation(error: &DaemonExecError) -> sc_error::Error {
+    let path = error.path.as_ref().map_or(sc_error::Field::Null, |path| {
+        sc_error::Field::Text(path.clone())
+    });
+    daemon_exec_failed()
+        .with_field("path", path)
+        .with_field("cause", error.cause.clone())
 }
 
 enum Reply {
@@ -733,70 +763,69 @@ async fn post_request(
     path: &str,
     body: &Value,
     json: bool,
-) -> Result<Reply, sc_config::ConfigError> {
+) -> Result<Reply, sc_error::Error> {
     let result = async {
         let endpoint = resolve(endpoint_flag)?;
         let client = Client::new(endpoint)?.with_request_timeout(sc_transport::HANDLER_TIMEOUT);
-        let reply = if path.starts_with(EXPORT_PATH) {
+        if path.starts_with(EXPORT_PATH) {
             client.get(path).await
         } else {
             client.post(path, body).await
-        };
-        reply.map_err(RequestError::Transport)
+        }
     }
     .await;
     match result {
         Ok(value) => Ok(Reply::Value(value)),
-        Err(RequestError::Transport(TransportError::ResponseDecode { .. }))
-            if path.starts_with("/trus/") =>
+        Err(error)
+            if path.starts_with("/trus/")
+                && matches!(
+                    TransportError::of(&error),
+                    Some(TransportError::ResponseDecode { .. })
+                ) =>
         {
             Ok(Reply::Report(
                 ExitCode::from(1),
                 fault_text(unavailable(), json),
             ))
         }
-        Err(RequestError::Transport(error)) => {
+        Err(error) if TransportError::of(&error).is_some() => {
             let (code, text) = transport_report(&error, json && !path.starts_with("/trus/"));
             Ok(Reply::Report(code, text))
         }
-        Err(RequestError::Config(error)) => Err(error),
+        Err(error) => Err(error),
     }
 }
 
-enum RequestError {
-    Transport(TransportError),
-    Config(sc_config::ConfigError),
-}
-
-impl From<TransportError> for RequestError {
-    fn from(error: TransportError) -> Self {
-        Self::Transport(error)
-    }
-}
-
-fn resolve(endpoint_flag: Option<&str>) -> Result<Endpoint, RequestError> {
+fn resolve(endpoint_flag: Option<&str>) -> Result<Endpoint, sc_error::Error> {
     let app = sc_transport::AppName::new(APP_NAME)?;
-    let transport = load_transport().map_err(RequestError::Config)?;
+    let transport = load_transport()?;
     let flag = endpoint_flag.map(OsStr::new);
-    sc_transport::resolve_endpoint_from_env(&app, flag, &transport).map_err(RequestError::Transport)
+    sc_transport::resolve_endpoint_from_env(&app, flag, &transport)
 }
 
-fn load_transport() -> Result<TransportConfig, sc_config::ConfigError> {
+fn load_transport() -> Result<TransportConfig, sc_error::Error> {
     let app = sc_config::AppName::new(APP_NAME)?;
     match sc_config::load::<CliConfig>(app.clone()) {
         Ok(config) => Ok(config.transport),
-        Err(sc_config::ConfigError::MissingDefault { .. }) => sc_config::Layers::new()
-            .push(sc_config::ValueSource::new(
-                sc_config::Source::default("packaged"),
-                json!({"endpoint": "tcp:127.0.0.1:4177"}),
-            ))
-            .push(sc_config::FileSource::new("config/local.json").optional())
-            .push(sc_config::EnvSource::new(
-                app.env_prefix(),
-                std::env::vars_os().collect(),
-            ))
-            .load::<CliConfig>()
-            .map(|config| config.transport),
+        Err(error)
+            if matches!(
+                sc_config::ConfigError::of(&error),
+                Some(sc_config::ConfigError::MissingDefault { .. })
+            ) =>
+        {
+            sc_config::Layers::new()
+                .push(sc_config::ValueSource::new(
+                    sc_config::Source::default("packaged"),
+                    json!({"endpoint": "tcp:127.0.0.1:4177"}),
+                ))
+                .push(sc_config::FileSource::new("config/local.json").optional())
+                .push(sc_config::EnvSource::new(
+                    app.env_prefix(),
+                    std::env::vars_os().collect(),
+                ))
+                .load::<CliConfig>()
+                .map(|config| config.transport)
+        }
         Err(error) => Err(error),
     }
 }
@@ -813,7 +842,7 @@ mod tests {
     fn packaged_default_endpoint_resolves_without_binding() {
         const CHILD: &str = "TRUS_FALLBACK_TEST_CHILD";
         if std::env::var_os(CHILD).is_some() {
-            let endpoint = resolve(None).ok().expect("resolve from empty cwd");
+            let endpoint = resolve(None).expect("resolve from empty cwd");
             assert_eq!(endpoint, "tcp:127.0.0.1:4177".parse().unwrap());
             return;
         }
@@ -843,6 +872,33 @@ mod tests {
     }
 
     #[test]
+    fn sdk_input_failure_uses_the_shared_error_document() {
+        let error = ParseError {
+            code: CODE_INPUT_INVALID,
+            cause: "bad value".into(),
+            recovery: "run with --help",
+            exit_code: 2,
+            help: None,
+        };
+        let envelope = error.input_envelope().expect("input error envelope");
+        let body = serde_json::to_value(envelope).expect("envelope JSON");
+        assert_eq!(body["ok"], false);
+        assert_eq!(body["error"]["schema"], "sc-error/1");
+        assert_eq!(body["error"]["code"], "INPUT.INVALID");
+        assert_eq!(body["error"]["message"], "bad value");
+    }
+
+    #[test]
+    fn config_read_text_keeps_source_once() {
+        let error = sc_config::codes::read("config/local.json")
+            .with_source(std::io::Error::other("controlled read failure"));
+        assert_eq!(
+            error_line(&error, false),
+            "CFG.READ cannot read config/local.json: controlled read failure — Make the file readable, or replace a directory at that path with a file."
+        );
+    }
+
+    #[test]
     fn contract_reply_keeps_unknown_data_fields() {
         let body = serde_json::json!({
             "ok": true,
@@ -868,18 +924,28 @@ mod tests {
         let error = DaemonExecError::io(&path, &std::io::Error::from(std::io::ErrorKind::NotFound));
         let report = error.report(true);
         assert_eq!(report.code, ExitCode::from(1));
-        assert!(report.stderr.starts_with(&format!("{CODE_DAEMON_EXEC} ")));
+        assert!(report.stderr.starts_with("DAEMON.EXEC_FAILED "));
         assert!(report.stderr.contains('—'));
-        assert!(report.stderr.contains(DAEMON_EXEC_RECOVERY));
+        assert!(
+            report
+                .stderr
+                .contains("build the sibling daemon binary and run daemon start again")
+        );
         assert!(report.stderr.contains(&path.display().to_string()));
         let body: Value = serde_json::from_str(&report.stdout).expect("envelope");
         assert_eq!(body["ok"], false);
         assert!(body["data"].is_null());
         assert_eq!(body["version"], "1");
-        assert_eq!(body["error"]["code"], CODE_DAEMON_EXEC);
-        assert_eq!(body["error"]["kind"], "unavailable");
-        assert_eq!(body["error"]["message"], DAEMON_EXEC_MESSAGE);
-        assert_eq!(body["error"]["suggested_action"], DAEMON_EXEC_RECOVERY);
+        assert_eq!(body["error"]["schema"], "sc-error/1");
+        assert_eq!(body["error"]["code"], "DAEMON.EXEC_FAILED");
+        assert_eq!(body["error"]["class"], "UNAVAILABLE");
+        assert_eq!(
+            body["error"]["message"],
+            "the daemon binary could not be started"
+        );
+        assert!(body["error"]["hints"].as_array().unwrap().contains(&json!(
+            "build the sibling daemon binary and run daemon start again"
+        )));
         assert_eq!(body["error"]["details"]["path"], path.display().to_string());
         let plain = error.report(false);
         assert!(plain.stdout.is_empty());
@@ -890,6 +956,7 @@ mod tests {
     fn unresolved_daemon_path_has_null_path() {
         let report = DaemonExecError::unresolved().report(true);
         let body: Value = serde_json::from_str(&report.stdout).expect("envelope");
+        assert_eq!(body["error"]["schema"], "sc-error/1");
         assert!(body["error"]["details"]["path"].is_null());
         assert!(report.stderr.contains("could not locate this executable"));
     }

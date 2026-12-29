@@ -7,13 +7,17 @@ use super::*;
 async fn report_only_keeps_an_injected_daemon_down_report() {
     let endpoint = "tcp:127.0.0.1:0";
     let action = format!("run {APP_NAME} daemon start");
-    let operation = OpError::from_transport_strings(
-        sc_transport::CODE_DAEMON_NOT_RUNNING,
-        endpoint,
-        "controlled refusal",
-        Some(&action),
+    let operation = sc_transport::codes::daemon_not_running(endpoint)
+        .with_field("endpoint", endpoint)
+        .with_source(std::io::Error::other("controlled refusal"));
+    let (code, text) = transport_report(&operation, false);
+    assert_eq!(code, ExitCode::from(1));
+    assert_eq!(
+        text,
+        format!("DAEMON.NOT_RUNNING: {endpoint}: controlled refusal; {action}")
     );
-    let failure: Envelope<Value> = Envelope::failure(operation);
+    let operation = map_transport(&operation);
+    let failure: Envelope<Value> = Envelope::from(Err(operation));
     let report = serde_json::to_string(&failure).expect("failure report");
     let args = [
         "--json".into(),
@@ -53,12 +57,21 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
     assert_eq!(body["ok"], false);
     assert!(body["data"].is_null());
     assert_eq!(body["version"], "1");
+    assert_eq!(body["error"]["schema"], "sc-error/1");
     assert_eq!(body["error"]["code"], "DAEMON.NOT_RUNNING");
-    assert_eq!(body["error"]["kind"], "unavailable");
-    assert_eq!(body["error"]["message"], "the daemon is not running");
-    assert_eq!(body["error"]["suggested_action"], action);
+    assert_eq!(body["error"]["class"], "UNAVAILABLE");
+    assert_eq!(
+        body["error"]["message"],
+        format!("No listener is accepting connections on {endpoint}.")
+    );
     assert_eq!(body["error"]["details"]["endpoint"], endpoint);
-    assert_eq!(body["error"]["details"]["cause"], "controlled refusal");
+    assert!(
+        body["error"]["hints"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(action))
+    );
+    assert_eq!(body["error"]["cause"][0]["message"], "controlled refusal");
     assert!(matches!(
         parse(&["daemon".into(), "start".into()]).expect("start"),
         Command::DaemonStart { json: false }
@@ -69,6 +82,23 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
             .file_name()
             .and_then(|name| name.to_str())
             .is_some_and(|name| name == format!("{APP_NAME}-daemon"))
+    );
+}
+
+#[test]
+fn transport_text_uses_one_decode_fact_and_deduplicates_recovery() {
+    let decode = sc_transport::codes::response_decode(200, "not-json")
+        .with_source(std::io::Error::other("invalid JSON"));
+    assert_eq!(
+        error_line(&decode, true),
+        "TRANSPORT.RESPONSE_DECODE: http 200: invalid JSON: not-json; Compare the HTTP status, the decode cause, and body_preview with the requested type."
+    );
+
+    let recovery = "set TransportConfig::tcp_port or pass a tcp: endpoint override; this crate has no default port";
+    let missing_port = sc_transport::codes::missing_tcp_port(recovery);
+    assert_eq!(
+        error_line(&missing_port, true),
+        format!("TRANSPORT.MISSING_TCP_PORT: {recovery}")
     );
 }
 

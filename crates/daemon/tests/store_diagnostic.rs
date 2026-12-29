@@ -5,7 +5,7 @@ use sc_observability_types::LogEvent;
 use sc_runtime_db_sqlite::SqlWriter;
 use sc_storage::Transactional;
 use std::process::Stdio;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
 #[path = "support/hang_guard.rs"]
 mod hang_guard;
@@ -35,6 +35,7 @@ async fn shipped_daemon_drains_one_private_store_diagnostic() {
         })
         .await
         .expect("seed invalid history sequence");
+    let db = store.database();
     drop(store);
 
     let config = root.path().join("config");
@@ -83,6 +84,28 @@ async fn shipped_daemon_drains_one_private_store_diagnostic() {
         })
     );
 
+    db.apply_schema("ALTER TABLE contract_types RENAME TO contract_types_unavailable")
+        .expect("break readiness schema");
+    let response = tokio::time::timeout(hang_guard::HANG_GUARD, async {
+        let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+        stream
+            .write_all(b"GET /ready HTTP/1.0\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).await.unwrap();
+        response
+    })
+    .await
+    .expect("readiness response watchdog");
+    let (headers, body) = response.split_once("\r\n\r\n").expect("HTTP response");
+    assert!(headers.starts_with("HTTP/1.0 500 "), "{headers}");
+    let body: serde_json::Value = serde_json::from_str(body).expect("JSON response");
+    assert_eq!(body["error"]["schema"], "sc-error/1");
+    assert_eq!(body["error"]["code"], "STORE.QUERY");
+    assert!(!body.to_string().contains("contract_types"));
+    drop(db);
+
     assert!(
         tokio::process::Command::new("kill")
             .args(["-TERM", &child.id().expect("daemon pid").to_string()])
@@ -114,6 +137,32 @@ async fn shipped_daemon_drains_one_private_store_diagnostic() {
         diagnostics.len(),
         1,
         "expected exactly one private Store diagnostic"
+    );
+    let readiness: Vec<LogEvent> = log
+        .lines()
+        .map(|line| serde_json::from_str::<LogEvent>(line).expect("canonical log event"))
+        .filter(|event| {
+            event
+                .message
+                .as_deref()
+                .is_some_and(|message| message.contains("sqlite readiness probe failure"))
+        })
+        .collect();
+    assert_eq!(
+        readiness.len(),
+        1,
+        "expected one private readiness diagnostic"
+    );
+    assert_eq!(readiness[0].target.as_str(), "trus_store_sqlite");
+    let message = readiness[0].message.as_deref().expect("diagnostic message");
+    assert!(message.contains("DBSQ.SQLITE"), "{message}");
+    assert!(
+        message.contains("no such table: contract_types"),
+        "{message}"
+    );
+    assert!(
+        message.contains("Compare the registered row columns"),
+        "{message}"
     );
     assert_eq!(diagnostics[0].target.as_str(), "trus_store_sqlite.contract");
     assert!(

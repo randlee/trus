@@ -1,1 +1,4 @@
-[]
+[
+  {"feature":"cron","op":"cron.list","input":{},"status":200,"ok":true},
+  {"feature":"cron","op":"cron.remove","input":{"id":517},"status":404,"ok":false,"code":"CRON.NOT_FOUND","class":"NOT_FOUND","schema":"sc-error/1"}
+]

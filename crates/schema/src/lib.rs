@@ -132,23 +132,33 @@ impl StoreError {
     }
 }
 
-impl From<sc_storage::StorageError> for StoreError {
-    fn from(error: sc_storage::StorageError) -> Self {
-        map_storage_error(error)
+impl From<sc_error::Error> for StoreError {
+    fn from(error: sc_error::Error) -> Self {
+        use sc_storage::StorageError as Kind;
+        let code = match Kind::of(&error) {
+            Some(Kind::Constraint { .. }) => StoreCode::Conflict,
+            Some(
+                Kind::WriteConflict { .. }
+                | Kind::Timeout { .. }
+                | Kind::Closed { .. }
+                | Kind::StoreUnavailable { .. },
+            ) => StoreCode::Unavailable,
+            _ => StoreCode::Query,
+        };
+        let fields = error.fields();
+        let adapter = fields
+            .details
+            .iter()
+            .find_map(|(key, value)| match (key, value) {
+                (&"adapter_code", sc_error::Field::Text(value)) => Some(value.as_str()),
+                _ => None,
+            })
+            .unwrap_or(error.code().wire());
+        Self::new(
+            code,
+            format!("{adapter}: {}. {}", fields.message, fields.hints.join(" ")),
+        )
     }
-}
-
-fn map_storage_error(error: sc_storage::StorageError) -> StoreError {
-    use sc_storage::StorageErrorKind as Kind;
-
-    let code = match error.kind() {
-        Kind::Constraint => StoreCode::Conflict,
-        Kind::Conflict if error.retryable() => StoreCode::Unavailable,
-        Kind::Conflict => StoreCode::Conflict,
-        Kind::Timeout | Kind::Closed | Kind::Unavailable => StoreCode::Unavailable,
-        _ => StoreCode::Query,
-    };
-    StoreError::new(code, error.to_string())
 }
 
 impl std::fmt::Display for StoreError {

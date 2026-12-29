@@ -63,21 +63,15 @@ fn usage(err: clap::Error) -> ExitCode {
 
 #[cfg(test)]
 mod tests {
-    use std::ffi::OsString;
-    use std::path::Path;
-
-    use sc_config::ConfigError;
+    use sc_config::codes;
+    use sc_error::Error;
 
     use super::{CancellationToken, report_bound};
 
-    fn startup_line(err: &ConfigError) -> String {
-        api_types::agent_line(err.code(), err.cause(), err.recovery())
-    }
-
-    fn assert_library_line(err: &ConfigError) {
-        let line = startup_line(err);
-        let code = err.code();
-        let recovery = err.recovery();
+    fn assert_library_line(err: &Error) {
+        let code = err.code().wire();
+        let recovery = err.fields().hints.join(" ");
+        let line = api_types::agent_line(code, err.message(), &recovery);
         assert!(line.starts_with(&format!("{code} ")), "{line}");
         let (head, tail) = line
             .split_once(" — ")
@@ -85,9 +79,9 @@ mod tests {
         assert_eq!(tail, recovery, "{line}");
         assert!(head.starts_with(code), "{line}");
         assert!(!head[code.len()..].contains(code), "{line}");
-        assert!(!head.contains(recovery), "{line}");
+        assert!(!head.contains(&recovery), "{line}");
         assert!(!line.contains("DAEMON.CONFIG"), "{line}");
-        assert!(!err.cause().is_empty(), "{line}");
+        assert!(!err.message().is_empty(), "{line}");
     }
 
     #[tokio::test]
@@ -125,12 +119,12 @@ mod tests {
         assert_eq!(error.code, "RUNTIME.ENDPOINT_FAILED");
         assert_eq!(
             error.cause,
-            "the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: invalid-endpoint: endpoint must start with uds: or tcp:"
+            "the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: Invalid endpoint: endpoint must start with uds: or tcp: invalid-endpoint"
         );
         assert_eq!(error.recovery, "Use uds:<path> or tcp:<socket-addr>.");
         assert_eq!(
             error.to_string(),
-            "RUNTIME.ENDPOINT_FAILED the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: invalid-endpoint: endpoint must start with uds: or tcp: — Use uds:<path> or tcp:<socket-addr>."
+            "RUNTIME.ENDPOINT_FAILED the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: Invalid endpoint: endpoint must start with uds: or tcp: invalid-endpoint — Use uds:<path> or tcp:<socket-addr>."
         );
         assert!(
             !root.path().join("invalid-endpoint-application.db").exists(),
@@ -211,33 +205,13 @@ mod tests {
     #[test]
     fn config_startup_uses_each_library_code_once() {
         let errors = [
-            ConfigError::MissingDefault {
-                path: Path::new("config/default.json").to_path_buf(),
-            },
-            ConfigError::Read {
-                path: Path::new("config/default.json").to_path_buf(),
-                source: std::io::Error::other("denied"),
-            },
-            ConfigError::Parse {
-                path: Path::new("config/default.json").to_path_buf(),
-                line: 2,
-                column: 4,
-                message: "unexpected ; token".to_owned(),
-            },
-            ConfigError::Override {
-                variable: "MY_APP__A__B".to_owned(),
-            },
-            ConfigError::Deserialize {
-                message: "type".to_owned(),
-                files: vec![Path::new("config/default.json").to_path_buf()],
-                variables: vec!["MY_APP__A".to_owned()],
-            },
-            ConfigError::InvalidName {
-                name: "my app".to_owned(),
-            },
-            ConfigError::NonUnicode {
-                variable: OsString::from("MY_APP__NAME"),
-            },
+            codes::missing_default("config/default.json"),
+            codes::read("config/default.json").with_source(std::io::Error::other("denied")),
+            codes::parse("config/default.json", 2, 4, "unexpected ; token"),
+            codes::r#override("MY_APP__A__B"),
+            codes::deserialize("type"),
+            codes::invalid_name("my app"),
+            codes::non_unicode("MY_APP__NAME"),
         ];
         for err in &errors {
             assert_library_line(err);

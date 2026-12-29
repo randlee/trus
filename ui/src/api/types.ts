@@ -437,7 +437,7 @@ export interface components {
         };
         EnvelopeFailure: {
             data: null;
-            error: components["schemas"]["OpError"];
+            error: components["schemas"]["ScError"];
             /** @enum {boolean} */
             ok: false;
             version: string;
@@ -458,8 +458,6 @@ export interface components {
          * @enum {string}
          */
         ErrorCode: "INPUT_INVALID" | "NOT_FOUND" | "PIN_MISMATCH" | "STATE_CONFLICT" | "EVIDENCE_REQUIRED" | "DEPENDENCY_UNRELEASED" | "SESSION_REQUIRED" | "UNAVAILABLE";
-        /** @enum {string} */
-        ErrorKind: "invalid_input" | "not_found" | "conflict" | "unavailable" | "internal";
         /** @description Case report or QA sign-off submitted for a lock. */
         EvidenceInput: {
             /** @description Result of a consumer case. */
@@ -544,13 +542,6 @@ export interface components {
             /** @description Human-readable reason for omission. */
             reason: string;
         };
-        OpError: {
-            code: string;
-            details: Record<string, never> | unknown[] | string | number | boolean | null;
-            kind: components["schemas"]["ErrorKind"];
-            message: string;
-            suggested_action: string | null;
-        };
         /**
          * @description Result of a recorded check or sign-off.
          * @enum {string}
@@ -597,6 +588,26 @@ export interface components {
             source: string;
             /** @description Whether the sample is expected to validate. */
             valid: boolean;
+        };
+        /** sc-error/1 error document */
+        ScError: {
+            cause: (components["schemas"]["ScError"] | {
+                kind?: string;
+                message: string;
+                os_error?: number | null;
+            })[];
+            class: string;
+            code: string;
+            /** @description Structured values including null, booleans, JSON numbers, strings, arrays and objects with arbitrary keys. */
+            details: {
+                [key: string]: unknown;
+            };
+            hints: string[];
+            message: string;
+            /** @enum {string} */
+            schema: "sc-error/1";
+            /** @enum {string} */
+            severity: "error" | "warning" | "info";
         };
         /** @description Evidence that the schema corresponds to the model source. */
         SchemaMatch: {

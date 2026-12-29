@@ -721,7 +721,7 @@
             "type": "null"
           },
           "error": {
-            "$ref": "#/components/schemas/OpError"
+            "$ref": "#/components/schemas/ScError"
           },
           "ok": {
             "enum": [
@@ -798,16 +798,6 @@
           "DEPENDENCY_UNRELEASED",
           "SESSION_REQUIRED",
           "UNAVAILABLE"
-        ],
-        "type": "string"
-      },
-      "ErrorKind": {
-        "enum": [
-          "invalid_input",
-          "not_found",
-          "conflict",
-          "unavailable",
-          "internal"
         ],
         "type": "string"
       },
@@ -1038,44 +1028,6 @@
         ],
         "type": "object"
       },
-      "OpError": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "details": {
-            "type": [
-              "object",
-              "array",
-              "string",
-              "number",
-              "boolean",
-              "null"
-            ]
-          },
-          "kind": {
-            "$ref": "#/components/schemas/ErrorKind"
-          },
-          "message": {
-            "type": "string"
-          },
-          "suggested_action": {
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "kind",
-          "code",
-          "message",
-          "details",
-          "suggested_action"
-        ],
-        "type": "object"
-      },
       "Outcome": {
         "description": "Result of a recorded check or sign-off.",
         "enum": [
@@ -1194,6 +1146,88 @@
           "input",
           "source"
         ],
+        "type": "object"
+      },
+      "ScError": {
+        "properties": {
+          "cause": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ScError"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "os_error": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "class": {
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[A-Z][A-Z0-9_]*([.][A-Z][A-Z0-9_]*)*$",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "description": "Structured values including null, booleans, JSON numbers, strings, arrays and objects with arbitrary keys.",
+            "type": "object"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "schema": {
+            "enum": [
+              "sc-error/1"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "code",
+          "class",
+          "severity",
+          "message",
+          "details",
+          "hints",
+          "cause"
+        ],
+        "title": "sc-error/1 error document",
         "type": "object"
       },
       "SchemaMatch": {

@@ -1,8 +1,7 @@
 //! Transactional contract store, backed by the application's SharedDb.
 use crate::Store;
-use sc_storage::{
-    Filter, Query, StorageError, StorageErrorKind, StorageRow, StorageValue, Transactional, Tx,
-};
+use sc_error::Error as StorageError;
+use sc_storage::{Filter, Query, StorageRow, StorageValue, Transactional, Tx, codes};
 use schema::contract::*;
 
 macro_rules! row {
@@ -17,7 +16,7 @@ macro_rules! row {
                 Ok(self.0.iter().cloned().map(StorageValue::Text).collect())
             }
             fn decode(values: Vec<StorageValue>) -> Result<Self, StorageError> {
-                values.into_iter().map(|v| match v { StorageValue::Text(s) => Ok(s), _ => Err(StorageError::invalid("expected text")) }).collect::<Result<Vec<_>,_>>().map(Self)
+                values.into_iter().map(|v| match v { StorageValue::Text(s) => Ok(s), _ => Err(codes::invalid("expected text")) }).collect::<Result<Vec<_>,_>>().map(Self)
             }
         }
     };
@@ -87,19 +86,17 @@ impl std::fmt::Display for PortFault {
 }
 impl std::error::Error for PortFault {}
 fn err(code: ErrorCode, message: &str) -> StorageError {
-    StorageError::new(StorageErrorKind::Other, "TRUS.FAULT", message, false, "").with_source(
-        PortFault(Fault {
-            code,
-            message: message.into(),
-        }),
-    )
+    codes::other(message).with_source(PortFault(Fault {
+        code,
+        message: message.into(),
+    }))
 }
 fn fault(e: StorageError) -> Fault {
     std::error::Error::source(&e)
         .and_then(|s| s.downcast_ref::<PortFault>())
         .map(|f| f.0.clone())
         .unwrap_or_else(|| {
-            tracing::warn!(error = %e, "unexpected sqlite transaction failure");
+            tracing::warn!(code = e.code().wire(), error = %e, recovery = ?e.fields().hints, cause = ?std::error::Error::source(&e), adapter_code = ?e.fields().details.iter().find(|(key, _)| *key == "adapter_code"), "unexpected sqlite transaction failure");
             Fault {
                 code: ErrorCode::Unavailable,
                 message: "storage unavailable".into(),
@@ -113,12 +110,11 @@ fn number(value: &str) -> Result<Option<u64>, StorageError> {
         value
             .parse()
             .map(Some)
-            .map_err(|_| StorageError::invalid("invalid stored number"))
+            .map_err(|_| codes::invalid("invalid stored number"))
     }
 }
 fn read_state(row: &TypeRow) -> Result<TypeState, StorageError> {
-    serde_json::from_value(serde_json::json!(row.0[2]))
-        .map_err(|e| StorageError::invalid(e.to_string()))
+    serde_json::from_value(serde_json::json!(row.0[2])).map_err(|e| codes::invalid(e.to_string()))
 }
 async fn row_for<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<TypeRow, StorageError> {
     tx.get::<TypeRow>(&key(k))
@@ -134,7 +130,7 @@ fn checked(row: &TypeRow, pin: &Pin) -> Result<(), StorageError> {
 macro_rules! parse {
     ($value:expr) => {
         serde_json::from_str($value)
-            .map_err(|e| StorageError::invalid(format!("invalid stored JSON: {e}")))?
+            .map_err(|e| codes::invalid(format!("invalid stored JSON: {e}")))?
     };
 }
 async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageError> {
@@ -154,9 +150,7 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
             reviewer: s.0[3].clone(),
             outcome: parse!(&s.0[4]),
             notes: s.0[5].clone(),
-            at: s.0[6]
-                .parse()
-                .map_err(|_| StorageError::invalid("invalid time"))?,
+            at: s.0[6].parse().map_err(|_| codes::invalid("invalid time"))?,
             evidence_digest: if s.0[7].is_empty() {
                 None
             } else {
@@ -175,8 +169,7 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
         .into_iter()
         .map(|h| {
             Ok((
-                number(&h.0[2])?
-                    .ok_or_else(|| StorageError::invalid("missing history sequence"))?,
+                number(&h.0[2])?.ok_or_else(|| codes::invalid("missing history sequence"))?,
                 h,
             ))
         })
@@ -266,10 +259,10 @@ async fn clear_stage<T: Tx>(
 }
 fn state_text(state: TypeState) -> Result<String, StorageError> {
     serde_json::to_value(state)
-        .map_err(|e| StorageError::invalid(e.to_string()))?
+        .map_err(|e| codes::invalid(e.to_string()))?
         .as_str()
         .map(str::to_owned)
-        .ok_or_else(|| StorageError::invalid("invalid state"))
+        .ok_or_else(|| codes::invalid("invalid state"))
 }
 
 impl Store {
@@ -862,4 +855,49 @@ async fn summaries<T: Tx>(
         });
     }
     Ok(output)
+}
+
+#[cfg(test)]
+mod error_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn transaction_rollback_preserves_the_typed_source() {
+        let dir = tempfile::tempdir().expect("temporary directory");
+        let store = crate::open(&crate::OpenConfig::sqlite(dir.path().join("db")))
+            .await
+            .expect("open");
+        let error = store
+            .db
+            .transaction::<(), _>(|_| {
+                Box::pin(async { Err(err(ErrorCode::PinMismatch, "pin mismatch")) })
+            })
+            .await
+            .expect_err("transaction must fail");
+        assert!(
+            std::error::Error::source(&error)
+                .unwrap()
+                .downcast_ref::<PortFault>()
+                .is_some()
+        );
+        let mapped = fault(error);
+        assert_eq!(mapped.code, ErrorCode::PinMismatch);
+        assert_eq!(mapped.message, "pin mismatch");
+    }
+
+    #[test]
+    fn typed_fault_is_recovered_only_as_the_direct_source() {
+        let original = err(ErrorCode::PinMismatch, "pin mismatch");
+        let source = std::error::Error::source(&original).expect("typed source");
+        assert!(source.downcast_ref::<PortFault>().is_some());
+        let mapped = fault(original);
+        assert_eq!(mapped.code, ErrorCode::PinMismatch);
+        assert_eq!(mapped.message, "pin mismatch");
+
+        let uncertain = codes::other("rollback uncertain")
+            .with_source(err(ErrorCode::PinMismatch, "pin mismatch"));
+        let mapped = fault(uncertain);
+        assert_eq!(mapped.code, ErrorCode::Unavailable);
+        assert_eq!(mapped.message, "storage unavailable");
+    }
 }

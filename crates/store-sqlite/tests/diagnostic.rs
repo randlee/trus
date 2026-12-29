@@ -75,6 +75,16 @@ fn unexpected_storage_error_keeps_internal_cause_and_public_fault_generic() {
             );
             assert!(!failure.message.contains("invalid stored number"));
             let events = captured.lock().unwrap();
+            assert!(
+                events
+                    .iter()
+                    .any(|entry| entry.contains("Correct the row description")),
+                "events: {events:?}"
+            );
+            assert!(
+                events.iter().any(|entry| entry.contains("STO.INVALID")),
+                "events: {events:?}"
+            );
             assert_eq!(
                 events
                     .iter()

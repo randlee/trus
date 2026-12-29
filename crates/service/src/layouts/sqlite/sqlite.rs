@@ -29,7 +29,7 @@ impl Stores {
         Ok(Self { sqlite })
     }
 
-    async fn check_connectivity(&self) -> Result<(), sc_command::OpError> {
+    async fn check_connectivity(&self) -> Result<(), sc_error::Error> {
         store_sqlite::probe(&self.sqlite).await.map_err(store_query)
     }
 }
