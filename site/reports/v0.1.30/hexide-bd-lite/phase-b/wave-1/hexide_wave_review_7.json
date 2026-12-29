@@ -13,7 +13,7 @@
       "location": "sc-lint.toml:58",
       "summary": "Both parity cases need the cron feature, and no gate or CI job runs the parity test with it, so the green parity gate never sends an operation through the 0.9.0 HTTP or MCP client.",
       "net_line_delta": 4,
-      "outcome": "open"
+      "outcome": "fixed 415f92212ec5e2b780cee1db82e49ef29f0e7451"
     },
     {
       "id": "trs-phase-b.34",
@@ -45,7 +45,7 @@
       "location": "ui/test/contracts.spec.ts:37",
       "summary": "Almost no App mounted in contracts.spec.ts is unmounted, so Apps from earlier tests keep their window listeners and react to later tests' popstate events.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 415f92212ec5e2b780cee1db82e49ef29f0e7451"
     }
   ],
   "net_line_delta": 6

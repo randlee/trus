@@ -19,7 +19,7 @@
       "location": "crates/store-sqlite/src/contract.rs:99",
       "summary": "The only log line for an unexpected transaction failure lost its storage code and recovery text in this phase, and still omits the cause.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
     },
     {
       "id": "trs-phase-b.15",
@@ -27,7 +27,7 @@
       "location": "crates/store-sqlite/src/lib.rs:45",
       "summary": "The same Display change alters the message GET /ready returns for a store failure, and raw SQLite text still reaches the client.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
     },
     {
       "id": "trs-phase-b.16",
