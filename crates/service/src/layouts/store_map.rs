@@ -3,7 +3,7 @@
 // Store layouts include this file. The no-database layout does not. The
 // comment is `//` because this file is included after `common.rs`.
 
-mod readiness_codes {
+mod store_codes {
     sc_error::error_codes! {
         classes { STORE = "Store readiness failure." }
         CONNECTION wire "STORE.CONNECTION" => STORE, Error, "Store readiness check failed.", "";
@@ -16,16 +16,16 @@ mod readiness_codes {
     }
 }
 
-fn store_code_name(code: schema::StoreCode) -> &'static str {
+fn store_code(code: schema::StoreCode) -> sc_error::Code {
+    use store_codes as codes;
     match code {
-        schema::StoreCode::Connection => "STORE.CONNECTION",
-        schema::StoreCode::Query => "STORE.QUERY",
-        schema::StoreCode::Migration => "STORE.MIGRATION",
-        schema::StoreCode::NotFound => "STORE.NOT_FOUND",
-        schema::StoreCode::Conflict => "STORE.CONFLICT",
-        schema::StoreCode::Unavailable => "STORE.UNAVAILABLE",
-        schema::StoreCode::Membership => "STORE.MEMBERSHIP",
-        _ => "STORE.QUERY",
+        schema::StoreCode::Connection => codes::CONNECTION,
+        schema::StoreCode::Migration => codes::MIGRATION,
+        schema::StoreCode::NotFound => codes::NOT_FOUND,
+        schema::StoreCode::Conflict => codes::CONFLICT,
+        schema::StoreCode::Unavailable => codes::UNAVAILABLE,
+        schema::StoreCode::Membership => codes::MEMBERSHIP,
+        _ => codes::QUERY,
     }
 }
 
@@ -41,7 +41,7 @@ fn store_kind(code: schema::StoreCode) -> sc_error::Class {
 }
 
 fn open_error(err: schema::StoreError) -> StoreOpenError {
-    let code = store_code_name(err.code);
+    let code = store_code(err.code).wire();
     let recovery = err.code.remediation();
     StoreOpenError {
         code,
@@ -51,17 +51,7 @@ fn open_error(err: schema::StoreError) -> StoreOpenError {
 }
 
 fn store_query(err: schema::StoreError) -> sc_error::Error {
-    use readiness_codes as codes;
-    let code = match err.code {
-        schema::StoreCode::Connection => codes::CONNECTION,
-        schema::StoreCode::Migration => codes::MIGRATION,
-        schema::StoreCode::NotFound => codes::NOT_FOUND,
-        schema::StoreCode::Conflict => codes::CONFLICT,
-        schema::StoreCode::Unavailable => codes::UNAVAILABLE,
-        schema::StoreCode::Membership => codes::MEMBERSHIP,
-        _ => codes::QUERY,
-    };
-    sc_error::Error::from_code(code, "Store readiness check failed.")
+    sc_error::Error::from_code(store_code(err.code), "Store readiness check failed.")
         .with_class(store_kind(err.code))
         .with_hint(err.code.remediation())
         .with_field("retryable", err.code.is_retryable())
@@ -111,7 +101,11 @@ mod mapping_tests {
             ),
         ] {
             let error = store_query(schema::StoreError::new(code, "private database detail"));
+            let startup = open_error(schema::StoreError::new(code, "private database detail"));
             let fields = error.fields();
+            assert_eq!(startup.code, error.code().wire());
+            assert_eq!(startup.recovery, code.remediation());
+            assert_eq!(startup.cause, "private database detail");
             assert_eq!(error.code().wire(), wire);
             assert_eq!(error.class(), class);
             assert_eq!(fields.message, "Store readiness check failed.");

@@ -201,6 +201,25 @@ async fn not_a_socket_vector() {
 
 fn assert_mapped(error: &sc_error::Error) {
     let operation = trus_cli::map_transport(error);
+    let fields = error.fields();
+    let details = fields
+        .details
+        .into_iter()
+        .map(|(key, field)| {
+            (
+                key.to_owned(),
+                serde_json::from_str(&field.to_json()).expect("detail JSON"),
+            )
+        })
+        .collect::<serde_json::Map<_, _>>();
+    let mut hints = fields.hints;
+    if matches!(
+        TransportError::of(error),
+        Some(TransportError::DaemonNotRunning { .. })
+    ) {
+        hints.insert(0, format!("run {APP_NAME} daemon start"));
+    }
+    let hints = serde_json::json!(hints);
     let envelope: Envelope<Value> = Envelope::from(Err(operation));
     let value = serde_json::to_value(&envelope).expect("envelope");
     assert_eq!(value["ok"], false);
@@ -211,6 +230,8 @@ fn assert_mapped(error: &sc_error::Error) {
     assert_eq!(body["code"], error.code().wire());
     assert_eq!(body["class"], error.class().name());
     assert_eq!(body["message"], error.message().as_ref());
+    assert_eq!(body["details"], Value::Object(details));
+    assert_eq!(body["hints"], hints);
     if matches!(
         TransportError::of(error),
         Some(TransportError::DaemonNotRunning { .. })

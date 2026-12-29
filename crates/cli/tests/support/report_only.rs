@@ -85,6 +85,23 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
     );
 }
 
+#[test]
+fn transport_text_uses_one_decode_fact_and_deduplicates_recovery() {
+    let decode = sc_transport::codes::response_decode(200, "not-json")
+        .with_source(std::io::Error::other("invalid JSON"));
+    assert_eq!(
+        error_line(&decode, true),
+        "TRANSPORT.RESPONSE_DECODE: http 200: invalid JSON: not-json; Compare the HTTP status, the decode cause, and body_preview with the requested type."
+    );
+
+    let recovery = "set TransportConfig::tcp_port or pass a tcp: endpoint override; this crate has no default port";
+    let missing_port = sc_transport::codes::missing_tcp_port(recovery);
+    assert_eq!(
+        error_line(&missing_port, true),
+        format!("TRANSPORT.MISSING_TCP_PORT: {recovery}")
+    );
+}
+
 fn contract_fixture() -> Value {
     serde_json::from_str(include_str!("../../../../ui/test/contract-wire.json")).unwrap()
 }
