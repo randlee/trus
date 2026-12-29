@@ -1,0 +1,66 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive (daemon)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/daemon"
+  ],
+  "frozen_head": "86add91d76ddcfaa707358565b7d00aa582333ad",
+  "crates": [
+    {
+      "crate": "daemon",
+      "lines": 1560,
+      "limit": 1570
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.29",
+      "severity": "important",
+      "location": "crates/daemon/src/composition.rs:80",
+      "summary": "Startup errors no longer name the directory or the rejected endpoint value.",
+      "net_line_delta": 8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.30",
+      "severity": "important",
+      "location": "crates/daemon/src/composition.rs:481",
+      "summary": "A bad approver hash or cron configuration is now reported as a bug in the tool, and the codes DAEMON.CONTRACTS and CRON.STARTUP are gone.",
+      "net_line_delta": 8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.31",
+      "severity": "important",
+      "location": "crates/daemon/src/cron.rs:260",
+      "summary": "A failed cron job no longer reports its exit code or failure kind, and can return an empty message.",
+      "net_line_delta": 8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.4",
+      "severity": "important",
+      "location": "crates/service/src/layouts/store_map.rs:43",
+      "summary": "GET /ready failures lost their STORE.* code and now tell the reader the tool has a bug.",
+      "net_line_delta": 8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.32",
+      "severity": "minor",
+      "location": "crates/daemon/src/composition.rs:95",
+      "summary": "A configuration type error is printed twice in the startup line.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.33",
+      "severity": "important",
+      "location": "crates/daemon/tests/parity.rs:130",
+      "summary": "The new HTTP and MCP parity cases never run in the configured gates.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": 32
+}
