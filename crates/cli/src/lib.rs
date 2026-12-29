@@ -562,9 +562,6 @@ pub async fn run(operation: Operation) -> ExitCode {
 fn error_line(error: &sc_error::Error, transport: bool) -> String {
     let fields = error.fields();
     let message = error.message();
-    let source = transport
-        .then(|| sc_transport::cause_text(error))
-        .or_else(|| std::error::Error::source(error).map(ToString::to_string));
     let endpoint = fields
         .details
         .iter()
@@ -572,23 +569,28 @@ fn error_line(error: &sc_error::Error, transport: bool) -> String {
             ("endpoint" | "source", sc_error::Field::Text(text)) => Some(text.as_str()),
             _ => None,
         });
-    let fact = match (transport, TransportError::of(error), endpoint) {
-        (true, Some(_), Some(endpoint)) => {
-            format!("{endpoint}: {}", source.as_deref().unwrap_or(&message))
-        }
-        _ => match source.filter(|source| !message.contains(source)) {
+    let fact = if transport {
+        let source = sc_transport::cause_text(error);
+        endpoint.map_or_else(String::new, |endpoint| format!("{endpoint}: ")) + &source
+    } else {
+        let source = std::error::Error::source(error).map(ToString::to_string);
+        match source.filter(|source| !message.contains(source)) {
             Some(source) => format!("{message}: {source}"),
             None => message.into_owned(),
-        },
+        }
     };
     let recovery = fields
         .hints
         .first()
         .map_or("see the error details", String::as_str);
-    if transport {
-        format!("{}: {fact}; {recovery}", error.code().wire())
+    if !transport {
+        return api_types::agent_line(error.code().wire(), fact, recovery);
+    }
+    let line = format!("{}: {fact}", error.code().wire());
+    if line.contains(recovery) {
+        line
     } else {
-        api_types::agent_line(error.code().wire(), fact, recovery)
+        format!("{line}; {recovery}")
     }
 }
 
