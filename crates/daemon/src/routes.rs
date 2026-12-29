@@ -37,14 +37,11 @@ struct ReadyApi;
     description = "Probes the configured stores. This diagnostic has no MCP tool or CLI command.",
     responses((status = 200, description = "Stores are reachable", body = Envelope<ReadyBody>))
 )]
-async fn ready_route(State(stores): State<Stores>) -> (StatusCode, Envelope<ReadyBody>) {
-    (
-        StatusCode::OK,
-        Envelope::from(
-            service::ready(&stores)
-                .await
-                .map(|()| ReadyBody { status: "ready" }),
-        ),
+async fn ready_route(State(stores): State<Stores>) -> Envelope<ReadyBody> {
+    Envelope::from(
+        service::ready(&stores)
+            .await
+            .map(|()| ReadyBody { status: "ready" }),
     )
 }
 

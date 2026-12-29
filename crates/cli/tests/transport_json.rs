@@ -209,13 +209,8 @@ fn assert_mapped(error: &sc_error::Error) {
     let body = &value["error"];
     assert_eq!(body["schema"], "sc-error/1");
     assert_eq!(body["code"], error.code().wire());
-    assert!(body["message"].is_string());
-    assert!(body["details"].is_object());
-    assert!(
-        body["hints"]
-            .as_array()
-            .is_some_and(|hints| !hints.is_empty())
-    );
+    assert_eq!(body["class"], error.class().name());
+    assert_eq!(body["message"], error.message().as_ref());
     if matches!(
         TransportError::of(error),
         Some(TransportError::DaemonNotRunning { .. })
@@ -227,8 +222,10 @@ fn assert_mapped(error: &sc_error::Error) {
                 .unwrap()
                 .contains(&serde_json::json!(format!("run {APP_NAME} daemon start")))
         );
-    } else {
-        assert!(body["class"].is_string());
+    }
+    match std::error::Error::source(error) {
+        Some(source) => assert_eq!(body["cause"][0]["message"], source.to_string()),
+        None => assert_eq!(body["cause"], serde_json::json!([])),
     }
 }
 

@@ -96,7 +96,7 @@ fn fault(e: StorageError) -> Fault {
         .and_then(|s| s.downcast_ref::<PortFault>())
         .map(|f| f.0.clone())
         .unwrap_or_else(|| {
-            tracing::warn!(error = %e, "unexpected sqlite transaction failure");
+            tracing::warn!(code = e.code().wire(), error = %e, recovery = ?e.fields().hints, cause = ?std::error::Error::source(&e), adapter_code = ?e.fields().details.iter().find(|(key, _)| *key == "adapter_code"), "unexpected sqlite transaction failure");
             Fault {
                 code: ErrorCode::Unavailable,
                 message: "storage unavailable".into(),

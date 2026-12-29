@@ -70,7 +70,10 @@ fn contract_local_endpoint_errors_preserve_scaffold_diagnostic() {
     let result = guarded_output(command);
     assert_eq!(result.status.code(), Some(1));
     assert!(result.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&result.stderr).starts_with("TRANSPORT.INVALID_ENDPOINT "));
+    assert_eq!(
+        result.stderr,
+        b"TRANSPORT.INVALID_ENDPOINT: invalid-endpoint: endpoint must start with uds: or tcp:; Use uds:<path> or tcp:<socket-addr>.\n"
+    );
 }
 
 #[tokio::test]

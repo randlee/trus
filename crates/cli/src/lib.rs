@@ -40,14 +40,7 @@ const CODE_INPUT_INVALID: &str = sc_command::codes::INPUT_INVALID.wire();
 const EXPORT_PATH: &str = "/trus/export";
 
 /// Stable code when `daemon start` cannot exec the sibling daemon binary.
-pub const CODE_DAEMON_EXEC: &str = "DAEMON.EXEC_FAILED";
-
-/// Recovery line for [`CODE_DAEMON_EXEC`].
-const DAEMON_EXEC_RECOVERY: &str = "build the sibling daemon binary and run daemon start again";
-
-/// Envelope message for [`CODE_DAEMON_EXEC`].
-#[cfg(test)]
-const DAEMON_EXEC_MESSAGE: &str = "the daemon binary could not be started";
+pub const CODE_DAEMON_EXEC: &str = DAEMON_EXEC_FAILED.wire();
 
 /// Parsed argv, excluding the program name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -533,7 +526,7 @@ pub fn map_transport(error: &sc_error::Error) -> sc_error::Error {
 pub async fn execute(operation: Operation) -> (ExitCode, String) {
     execute_inner(operation, post_request)
         .await
-        .unwrap_or_else(|error| (ExitCode::from(1), config_error(&error)))
+        .unwrap_or_else(|error| (ExitCode::from(1), error_line(&error, false)))
 }
 
 fn write_response(mut output: impl std::io::Write, text: &str, exact: bool) -> std::io::Result<()> {
@@ -560,23 +553,43 @@ pub async fn run(operation: Operation) -> ExitCode {
             code
         }
         Err(error) => {
-            eprintln!("{}", config_error(&error));
+            eprintln!("{}", error_line(&error, false));
             ExitCode::from(1)
         }
     }
 }
 
-fn config_error(error: &sc_error::Error) -> String {
-    sdk_error_line(error)
-}
-
-fn sdk_error_line(error: &sc_error::Error) -> String {
+fn error_line(error: &sc_error::Error, transport: bool) -> String {
     let fields = error.fields();
+    let message = error.message();
+    let source = transport
+        .then(|| sc_transport::cause_text(error))
+        .or_else(|| std::error::Error::source(error).map(ToString::to_string));
+    let endpoint = fields
+        .details
+        .iter()
+        .find_map(|(key, value)| match (*key, value) {
+            ("endpoint" | "source", sc_error::Field::Text(text)) => Some(text.as_str()),
+            _ => None,
+        });
+    let fact = match (transport, TransportError::of(error), endpoint) {
+        (true, Some(_), Some(endpoint)) => {
+            format!("{endpoint}: {}", source.as_deref().unwrap_or(&message))
+        }
+        _ => match source.filter(|source| !message.contains(source)) {
+            Some(source) => format!("{message}: {source}"),
+            None => message.into_owned(),
+        },
+    };
     let recovery = fields
         .hints
         .first()
         .map_or("see the error details", String::as_str);
-    api_types::agent_line(error.code().wire(), error.message(), recovery)
+    if transport {
+        format!("{}: {fact}; {recovery}", error.code().wire())
+    } else {
+        api_types::agent_line(error.code().wire(), fact, recovery)
+    }
 }
 
 async fn execute_inner(
@@ -614,7 +627,7 @@ fn transport_report(error: &sc_error::Error, json: bool) -> (ExitCode, String) {
         let envelope: Envelope<Value> = Envelope::from(Err(error));
         serde_json::to_string(&envelope).unwrap_or_else(|_| "{}".to_owned())
     } else {
-        sdk_error_line(&error)
+        error_line(&error, true)
     };
     (ExitCode::from(1), text)
 }
@@ -680,7 +693,7 @@ impl fmt::Display for DaemonExecError {
         formatter.write_str(&api_types::agent_line(
             CODE_DAEMON_EXEC,
             &self.cause,
-            DAEMON_EXEC_RECOVERY,
+            DAEMON_EXEC_FAILED.hint(),
         ))
     }
 }
@@ -874,6 +887,16 @@ mod tests {
     }
 
     #[test]
+    fn config_read_text_keeps_source_once() {
+        let error = sc_config::codes::read("config/local.json")
+            .with_source(std::io::Error::other("controlled read failure"));
+        assert_eq!(
+            error_line(&error, false),
+            "CFG.READ cannot read config/local.json: controlled read failure — Make the file readable, or replace a directory at that path with a file."
+        );
+    }
+
+    #[test]
     fn contract_reply_keeps_unknown_data_fields() {
         let body = serde_json::json!({
             "ok": true,
@@ -899,24 +922,28 @@ mod tests {
         let error = DaemonExecError::io(&path, &std::io::Error::from(std::io::ErrorKind::NotFound));
         let report = error.report(true);
         assert_eq!(report.code, ExitCode::from(1));
-        assert!(report.stderr.starts_with(&format!("{CODE_DAEMON_EXEC} ")));
+        assert!(report.stderr.starts_with("DAEMON.EXEC_FAILED "));
         assert!(report.stderr.contains('—'));
-        assert!(report.stderr.contains(DAEMON_EXEC_RECOVERY));
+        assert!(
+            report
+                .stderr
+                .contains("build the sibling daemon binary and run daemon start again")
+        );
         assert!(report.stderr.contains(&path.display().to_string()));
         let body: Value = serde_json::from_str(&report.stdout).expect("envelope");
         assert_eq!(body["ok"], false);
         assert!(body["data"].is_null());
         assert_eq!(body["version"], "1");
         assert_eq!(body["error"]["schema"], "sc-error/1");
-        assert_eq!(body["error"]["code"], CODE_DAEMON_EXEC);
+        assert_eq!(body["error"]["code"], "DAEMON.EXEC_FAILED");
         assert_eq!(body["error"]["class"], "UNAVAILABLE");
-        assert_eq!(body["error"]["message"], DAEMON_EXEC_MESSAGE);
-        assert!(
-            body["error"]["hints"]
-                .as_array()
-                .unwrap()
-                .contains(&json!(DAEMON_EXEC_RECOVERY))
+        assert_eq!(
+            body["error"]["message"],
+            "the daemon binary could not be started"
         );
+        assert!(body["error"]["hints"].as_array().unwrap().contains(&json!(
+            "build the sibling daemon binary and run daemon start again"
+        )));
         assert_eq!(body["error"]["details"]["path"], path.display().to_string());
         let plain = error.report(false);
         assert!(plain.stdout.is_empty());

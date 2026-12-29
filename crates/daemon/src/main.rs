@@ -119,12 +119,12 @@ mod tests {
         assert_eq!(error.code, "RUNTIME.ENDPOINT_FAILED");
         assert_eq!(
             error.cause,
-            "the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: Invalid endpoint: endpoint must start with uds: or tcp:"
+            "the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: Invalid endpoint: endpoint must start with uds: or tcp: invalid-endpoint"
         );
         assert_eq!(error.recovery, "Use uds:<path> or tcp:<socket-addr>.");
         assert_eq!(
             error.to_string(),
-            "RUNTIME.ENDPOINT_FAILED the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: Invalid endpoint: endpoint must start with uds: or tcp: — Use uds:<path> or tcp:<socket-addr>."
+            "RUNTIME.ENDPOINT_FAILED the endpoint could not be resolved: TRANSPORT.INVALID_ENDPOINT: Invalid endpoint: endpoint must start with uds: or tcp: invalid-endpoint — Use uds:<path> or tcp:<socket-addr>."
         );
         assert!(
             !root.path().join("invalid-endpoint-application.db").exists(),

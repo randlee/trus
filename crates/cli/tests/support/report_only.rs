@@ -10,6 +10,12 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
     let operation = sc_transport::codes::daemon_not_running(endpoint)
         .with_field("endpoint", endpoint)
         .with_source(std::io::Error::other("controlled refusal"));
+    let (code, text) = transport_report(&operation, false);
+    assert_eq!(code, ExitCode::from(1));
+    assert_eq!(
+        text,
+        format!("DAEMON.NOT_RUNNING: {endpoint}: controlled refusal; {action}")
+    );
     let operation = map_transport(&operation);
     let failure: Envelope<Value> = Envelope::from(Err(operation));
     let report = serde_json::to_string(&failure).expect("failure report");
@@ -54,6 +60,10 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
     assert_eq!(body["error"]["schema"], "sc-error/1");
     assert_eq!(body["error"]["code"], "DAEMON.NOT_RUNNING");
     assert_eq!(body["error"]["class"], "UNAVAILABLE");
+    assert_eq!(
+        body["error"]["message"],
+        format!("No listener is accepting connections on {endpoint}.")
+    );
     assert_eq!(body["error"]["details"]["endpoint"], endpoint);
     assert!(
         body["error"]["hints"]

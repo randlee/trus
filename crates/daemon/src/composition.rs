@@ -76,23 +76,55 @@ impl std::fmt::Display for StartupError {
 
 impl std::error::Error for StartupError {}
 
+sc_error::error_codes! {
+    classes { INVALID_INPUT = "The request or input is invalid; correct it before retrying." }
+    enum DaemonConfigError;
+    CONTRACTS(detail) wire "DAEMON.CONTRACTS"
+        => INVALID_INPUT, Error, "{detail}", "check the approver password hash";
+}
+
+fn startup_message(error: &Error) -> String {
+    let mut message = error.message().into_owned();
+    let keys: &[_] = match error.code().wire() {
+        "RUNTIME.INSTANCE_FAILED" => &["operation", "path"],
+        "TRANSPORT.INVALID_ENDPOINT" => &["source"],
+        _ => return message,
+    };
+    for (key, field) in error.fields().details {
+        if keys.contains(&key)
+            && let sc_error::Field::Text(text) = field
+            && !text.is_empty()
+        {
+            message.push(' ');
+            message.push_str(&text);
+        }
+    }
+    message
+}
+
 fn runtime_error(error: &Error) -> StartupError {
-    let mut cause = error.message().into_owned();
+    let mut cause = startup_message(error);
     let mut recovery = error.fields().hints.join(" ");
     let mut source = error.source();
+    let mut local_recovery = false;
     while let Some(current) = source {
         if let Some(store) = current.downcast_ref::<service::StoreOpenError>() {
             cause.push_str(&format!(": {}: {}", store.code, store.cause));
             recovery = store.recovery.into();
         } else if let Some(shared) = current.downcast_ref::<Error>() {
-            cause.push_str(&format!(": {}: {}", shared.code().wire(), shared.message()));
+            cause.push_str(&format!(
+                ": {}: {}",
+                shared.code().wire(),
+                startup_message(shared)
+            ));
             let hints = shared.fields().hints;
-            if !hints.is_empty() {
+            if !local_recovery && !hints.is_empty() {
                 recovery = hints.join(" ");
             }
+            local_recovery |= matches!(shared.code().wire(), "DAEMON.CONTRACTS" | "CRON.STARTUP");
         } else {
             let detail = current.to_string();
-            if !cause.ends_with(&detail) {
+            if !cause.contains(&detail) {
                 cause.push_str(&format!(": {detail}"));
             }
         }
@@ -477,9 +509,8 @@ impl RuntimeStores {
             cron,
         )?;
         let application = service::Contracts::new(stores.contract_store(), clock.clone());
-        let web = crate::auth::WebSessions::new(approver, clock).map_err(|error| {
-            Error::internal(error.message).with_hint("check the approver password hash")
-        })?;
+        let web = crate::auth::WebSessions::new(approver, clock)
+            .map_err(|error| contracts(error.message))?;
         let http = built
             .http
             .merge(crate::routes::contract_routes(application, web));
@@ -551,7 +582,90 @@ mod startup_tests {
             .expect_err("endpoint rejected");
         assert_eq!(
             super::runtime_error(&error).to_string(),
-            "TRANSPORT.INVALID_ENDPOINT Invalid endpoint: endpoint must start with uds: or tcp: — Use uds:<path> or tcp:<socket-addr>."
+            "TRANSPORT.INVALID_ENDPOINT Invalid endpoint: endpoint must start with uds: or tcp: invalid-endpoint — Use uds:<path> or tcp:<socket-addr>."
+        );
+    }
+
+    #[test]
+    fn startup_details_are_limited_to_known_context_and_do_not_repeat() {
+        let error = sc_runtime::codes::instance_failed()
+            .with_field("operation", "create instance root")
+            .with_field("path", "/fixture/state")
+            .with_field("secret", "omit me")
+            .with_source(std::io::Error::other("permission denied"));
+        assert_eq!(
+            super::runtime_error(&error).cause,
+            "the instance root could not be prepared create instance root /fixture/state: permission denied"
+        );
+        let cause = serde_json::from_str::<String>("42").unwrap_err();
+        let diagnostic = cause.to_string();
+        let config = sc_config::codes::deserialize(format!("{cause}; files: config/local.json"))
+            .with_source(cause);
+        assert_eq!(
+            super::runtime_error(&config)
+                .cause
+                .matches(&diagnostic)
+                .count(),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_approver_configuration_keeps_its_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        let stores = crate::open_stores(dir.path().join("trus.db"))
+            .await
+            .unwrap();
+        let error = super::RuntimeStores::new_with_contracts(
+            stores,
+            std::sync::Arc::new(super::RuntimeClock),
+            Some(super::ApproverConfig {
+                name: "fixture".into(),
+                password_hash: "bad".into(),
+            }),
+            #[cfg(feature = "cron")]
+            None,
+        )
+        .err()
+        .expect("reject malformed approver hash");
+        let startup = super::runtime_error(&sc_runtime::codes::stores_failed().with_source(error));
+        assert_eq!(startup.code, "RUNTIME.STORES_FAILED");
+        assert!(
+            startup
+                .cause
+                .contains("DAEMON.CONTRACTS: approval sessions are unavailable")
+        );
+        assert_eq!(startup.recovery, "check the approver password hash");
+    }
+
+    #[cfg(feature = "cron")]
+    #[tokio::test]
+    async fn invalid_cron_configuration_keeps_its_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        let stores = crate::open_stores(dir.path().join("trus.db"))
+            .await
+            .unwrap();
+        let logger = std::sync::Arc::new(
+            sc_command::observability::NoopCanonicalLog::named_or_default(crate::APP_NAME),
+        );
+        let error = crate::cron::open(
+            &serde_json::json!({"max_schedule_rows": "bad"}),
+            stores.sqlite_database(),
+            logger,
+        )
+        .err()
+        .expect("reject malformed cron configuration");
+        let startup = super::runtime_error(&sc_runtime::codes::stores_failed().with_source(error));
+        assert_eq!(startup.code, "RUNTIME.STORES_FAILED");
+        assert!(
+            startup
+                .cause
+                .contains("CRON.STARTUP: opening the cron scheduler failed")
+        );
+        assert!(startup.cause.contains("invalid type"));
+        assert_eq!(
+            startup.recovery,
+            "check the cron configuration and SQLite database, then restart the daemon"
         );
     }
 
