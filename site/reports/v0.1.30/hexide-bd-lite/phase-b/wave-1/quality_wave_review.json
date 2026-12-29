@@ -1,0 +1,74 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "api"
+  ],
+  "frozen_head": "86add91d76ddcfaa707358565b7d00aa582333ad",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 725,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 942,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 290,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 728,
+      "limit": 750
+    },
+    {
+      "crate": "daemon",
+      "lines": 1560,
+      "limit": 1570
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.3",
+      "severity": "blocking",
+      "location": "crates/daemon/src/routes.rs:40",
+      "summary": "GET /ready returns 200 for a broken store; 0.1.1 returned 500. The plan's 'existing HTTP 200' premise is false.",
+      "net_line_delta": -7,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.4",
+      "severity": "blocking",
+      "location": "crates/service/src/layouts/store_map.rs:38",
+      "summary": "GET /ready error.code STORE.QUERY became ERR_INTERNAL.",
+      "net_line_delta": 14,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-b.5",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:573",
+      "summary": "CLI stderr no longer names the rejected endpoint or the transport cause.",
+      "net_line_delta": 5,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": 12
+}
