@@ -752,12 +752,11 @@ async fn post_request(
     let result = async {
         let endpoint = resolve(endpoint_flag)?;
         let client = Client::new(endpoint)?.with_request_timeout(sc_transport::HANDLER_TIMEOUT);
-        let reply = if path.starts_with(EXPORT_PATH) {
+        if path.starts_with(EXPORT_PATH) {
             client.get(path).await
         } else {
             client.post(path, body).await
-        };
-        reply
+        }
     }
     .await;
     match result {
@@ -828,7 +827,7 @@ mod tests {
     fn packaged_default_endpoint_resolves_without_binding() {
         const CHILD: &str = "TRUS_FALLBACK_TEST_CHILD";
         if std::env::var_os(CHILD).is_some() {
-            let endpoint = resolve(None).ok().expect("resolve from empty cwd");
+            let endpoint = resolve(None).expect("resolve from empty cwd");
             assert_eq!(endpoint, "tcp:127.0.0.1:4177".parse().unwrap());
             return;
         }

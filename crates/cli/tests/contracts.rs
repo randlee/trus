@@ -70,7 +70,7 @@ fn contract_local_endpoint_errors_preserve_scaffold_diagnostic() {
     let result = guarded_output(command);
     assert_eq!(result.status.code(), Some(1));
     assert!(result.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&result.stderr).starts_with("TRANSPORT.INVALID_ENDPOINT:"));
+    assert!(String::from_utf8_lossy(&result.stderr).starts_with("TRANSPORT.INVALID_ENDPOINT "));
 }
 
 #[tokio::test]
@@ -353,7 +353,10 @@ fn missing_daemon_via_normal_entry_point_reports_recovery() {
             .contains("trus-daemon")
     );
     assert_eq!(
-        body["error"]["suggested_action"],
-        "build the sibling daemon binary and run daemon start again"
+        (&body["error"]["schema"], &body["error"]["hints"]),
+        (
+            &json!("sc-error/1"),
+            &json!(["build the sibling daemon binary and run daemon start again"])
+        )
     );
 }
