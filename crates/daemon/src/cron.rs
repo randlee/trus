@@ -265,11 +265,11 @@ fn map_error(error: Error) -> Error {
 #[cfg(test)]
 mod tests {
     use super::{add, list, open, trigger};
-    use sc_error::Error;
-    use sc_invoke::codes as invoke;
     use api_types::{CronAdd, CronId, CronList};
     use sc_command::observability::{CanonicalLog, SharedCanonicalLog};
     use sc_cron::CronApp;
+    use sc_error::Error;
+    use sc_invoke::codes as invoke;
     use sc_observability_types::{LogEvent, ServiceName, v2};
     use sc_runtime_db_sqlite::{SharedDb, SqliteObservability, SqliteObservabilityEvent};
     use serde_json::{Value, json};
