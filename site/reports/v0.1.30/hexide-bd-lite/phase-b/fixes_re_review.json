@@ -1,0 +1,49 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "api"
+  ],
+  "frozen_head": "ea8585d18b74f2ccdc109a2ecc174ff7b0e2c82d",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 299,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 750,
+      "limit": 750
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0
+}
