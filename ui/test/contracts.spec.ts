@@ -965,6 +965,34 @@ describe('route driven App', () => {
     expect((w.get('input[aria-label="Select Rust::Type 0.10"]').element as HTMLInputElement).disabled).toBe(true);
   });
 
+  it('keeps a same-message sign-out error after catalogue Retry succeeds', async () => {
+    const message = 'The daemon could not complete the request.';
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let lists = 0, signOuts = 0;
+    vi.stubGlobal('fetch', (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(_url).startsWith('/trus/types')) return ++lists === 1
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message } }), { status: 503 })
+        : envelope([summary]);
+      if (init?.method === 'DELETE') {
+        signOuts += 1;
+        return new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message } }), { status: 503 });
+      }
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(signOuts).toBe(1);
+    expect(w.get('nav').text()).toContain('one@team');
+    await w.findAll('button').find(button => button.text() === 'Retry')!.trigger('click');
+    await flushPromises();
+    expect(w.findAll('[role="alert"]')).toHaveLength(1);
+    expect(w.get('[role="alert"]').text()).toBe(message);
+    expect(w.get('nav').text()).toContain('one@team');
+  });
+
   it.each([
     ['conflict', 'STATE_CONFLICT', 'lock refused', 409],
     ['current session 401', 'SESSION_REQUIRED', 'expired current session', 401],

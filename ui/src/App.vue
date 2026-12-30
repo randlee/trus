@@ -119,7 +119,7 @@ async function refreshCatalogue() {
     if (current === catalogueGeneration) {
       items.value = result;
       catalogueLoaded.value = true;
-      if (error.value === catalogueError.value) error.value = '';
+      if (error.value === 'Catalogue data is stale. Refresh before reviewing.') error.value = '';
       catalogueError.value = '';
     }
     return result;
