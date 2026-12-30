@@ -55,7 +55,7 @@
       "location": "ui/src/App.vue:122",
       "summary": "A successful catalogue Retry also clears an unrelated sign-out failure with the same message, leaving the user signed in with no error shown. Not blocking.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 4028286"
     }
   ],
   "net_line_delta": 4,

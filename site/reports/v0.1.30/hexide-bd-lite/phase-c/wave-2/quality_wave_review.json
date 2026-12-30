@@ -1,0 +1,13 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["ui", "crates/daemon/release-ui"],
+  "frozen_head": "4028286689740bbafde18271d1164f14ca01271c",
+  "crates": [
+    {"crate": "cli", "lines": 754, "limit": 754},
+    {"crate": "service", "lines": 301, "limit": 320}
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS. trs-phase-c.4 is fixed: ui/src/App.vue:122 restores the base guard (net 0 lines), and the new regression test fails against the previous App.vue and passes at the frozen head. Local gates passed (Node 26.12.1; CI pins 22.24.0): lint, CLI and daemon builds, 226 Rust tests (1 ignored), API and schema checks, UI types, build, 133 tests, release UI check. phase_a, run on the lead's request, passed 7/7. Browser e2e not run."
+}
