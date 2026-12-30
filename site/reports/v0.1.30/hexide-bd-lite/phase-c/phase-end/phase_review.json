@@ -1,0 +1,17 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["crates/cli", "crates/service", "ui", "crates/daemon/release-ui", "sc-lint.toml"],
+  "frozen_head": "8a53122c676af63be9a7e6ba59165a327268790d",
+  "crates": [
+    {"crate": "api-types", "lines": 172, "limit": 185},
+    {"crate": "cli", "lines": 754, "limit": 754},
+    {"crate": "daemon", "lines": 1607, "limit": 1607},
+    {"crate": "schema", "lines": 733, "limit": 748},
+    {"crate": "service", "lines": 301, "limit": 320},
+    {"crate": "store-sqlite", "lines": 946, "limit": 949}
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS on local gates at the frozen head (Node 26.12.1; CI pins 22.24.0): lint, just test, CLI and daemon builds, 226 Rust tests (1 ignored), API and schema checks, UI types, build, 133 tests, release UI check, phase_a 7/7, Chromium e2e 1/1. CI for PR 42 at this head (project job and five archive builds) was still in progress when this was written and is not counted. develop has since advanced to 592d81a with phase C report files under site/ only."
+}
