@@ -119,8 +119,8 @@ async function refreshCatalogue() {
     if (current === catalogueGeneration) {
       items.value = result;
       catalogueLoaded.value = true;
+      if (error.value === catalogueError.value) error.value = '';
       catalogueError.value = '';
-      if (error.value === 'Catalogue data is stale. Refresh before reviewing.') error.value = '';
     }
     return result;
   } catch (cause) {
@@ -261,7 +261,10 @@ async function inspect(action: Action, keys?: TypeKey[] | Pin[], enterApproval =
       viewReadStamp += 1;
     }
   } catch (cause) {
-    fail(cause, auth, current === generation);
+    const message = cause instanceof Error ? cause.message : String(cause);
+    if (current === generation && message === catalogueError.value) {
+      if (route.value.kind === 'type') error.value = message;
+    } else fail(cause, auth, current === generation);
     if (current === generation && auth === sessionGeneration) invalidate(true);
   }
 }
@@ -319,13 +322,22 @@ async function signIn(name: string, password: string) {
 async function signOut() {
   const auth = sessionGeneration;
   try { await api.signOut(); if (auth === sessionGeneration) { rejectSession(auth); historyRoute({ kind: 'signin' }, true); } }
-  catch (cause) { fail(cause, auth); }
+  catch (cause) {
+    if (cause instanceof TrusError && cause.code === 'SESSION_REQUIRED') {
+      if (rejectSession(auth)) historyRoute({ kind: 'signin' }, true);
+    } else fail(cause, auth);
+  }
 }
 function sessionExpired(value: SessionInfo | undefined) {
   window.clearTimeout(timer.value);
   if (!value) return;
   const auth = sessionGeneration;
-  timer.value = window.setTimeout(() => { if (auth === sessionGeneration) rejectSession(auth); }, Math.max(0, value.expires_at * 1000 - Date.now()));
+  timer.value = window.setTimeout(() => {
+    if (auth === sessionGeneration && rejectSession(auth)) {
+      historyRoute({ kind: 'signin' }, true);
+      error.value = 'Your session expired. Sign in again.';
+    }
+  }, Math.max(0, value.expires_at * 1000 - Date.now()));
 }
 watch(session, sessionExpired, { immediate: true });
 onMounted(() => {
