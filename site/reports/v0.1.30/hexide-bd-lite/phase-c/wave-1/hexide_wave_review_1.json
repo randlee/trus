@@ -1,0 +1,54 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 1)",
+  "mode": "conservative",
+  "scope": [
+    "ui/src",
+    "crates/cli",
+    "crates/service",
+    "crates/daemon/release-ui"
+  ],
+  "frozen_head": "27b58b827edac94aef0897068c44217e213b39ff",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-c.3",
+      "severity": "minor",
+      "location": "crates/cli/src/main.rs:10",
+      "summary": "The new non-Unicode rejection writes the coded-line layout and the usage recovery text by hand instead of using the shared formatter api_types::agent_line.",
+      "net_line_delta": 4,
+      "outcome": "declined"
+    }
+  ],
+  "net_line_delta": 4
+}

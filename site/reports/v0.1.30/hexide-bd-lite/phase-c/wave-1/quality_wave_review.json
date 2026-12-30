@@ -1,0 +1,15 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["crates/cli", "crates/service", "ui", "crates/daemon/release-ui", "sc-lint.toml"],
+  "frozen_head": "27b58b827edac94aef0897068c44217e213b39ff",
+  "crates": [
+    {"crate": "cli", "lines": 754, "limit": 754},
+    {"crate": "service", "lines": 301, "limit": 320}
+  ],
+  "findings": [
+    {"id": "trs-phase-c.4", "severity": "minor", "location": "ui/src/App.vue:122", "summary": "A successful catalogue Retry also clears an unrelated sign-out failure with the same message, leaving the user signed in with no error shown. Not blocking.", "net_line_delta": 0, "outcome": "open"}
+  ],
+  "net_line_delta": 0,
+  "summary": "PASS with one minor non-blocking finding. All three assigned tasks are delivered. Local gates at the frozen head passed (Node 26.12.1; CI pins 22.24.0): lint, CLI and daemon builds, 226 Rust tests (1 ignored), API and schema checks, UI types, build, 132 tests, release UI check. phase_a and browser e2e not run (wave QA). CI for this head was not yet reported when this was written."
+}
