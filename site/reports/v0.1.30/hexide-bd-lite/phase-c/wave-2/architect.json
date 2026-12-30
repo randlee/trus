@@ -1,0 +1,47 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui/src",
+    "crates/daemon/release-ui"
+  ],
+  "frozen_head": "4028286689740bbafde18271d1164f14ca01271c",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "Wave 2 triage at 4028286689740bbafde18271d1164f14ca01271c. Independent QA and conservative Hexide review both passed with zero findings. The accepted Wave 1 finding trs-phase-c.4 is closed at this SHA. Catalogue Retry clears the refresh alert and keeps an unrelated sign-out error with identical text and the current signed-in state. The deterministic test drives both failures and the successful retry. Generated installed assets were rebuilt; the existing phase_a suite passed 7/7 in QA.\n\nWave 2 net production delta was 0 against the fix budget of 0. One Vue source line was replaced, Rust was untouched, and no caps changed. Generated assets and test lines are excluded. No development design questions, overages or removal findings in Wave 2. Phase wave totals remain two findings, one accepted in one repair bead and one declined. The separate plan QA finding was fixed during planning; the final CLI ceiling was set to 754 under trs-phase-c.2. No unresolved findings or additional repair layer. Landing retains the final report, merge and CI requirements."
+}

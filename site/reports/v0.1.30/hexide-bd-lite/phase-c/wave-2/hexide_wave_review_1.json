@@ -1,0 +1,43 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 2)",
+  "mode": "conservative",
+  "scope": [
+    "ui/src",
+    "crates/daemon/release-ui"
+  ],
+  "frozen_head": "4028286689740bbafde18271d1164f14ca01271c",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0
+}
