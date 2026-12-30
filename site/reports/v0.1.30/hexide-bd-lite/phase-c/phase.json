@@ -1,0 +1,244 @@
+{
+  "phase": "c",
+  "pr": {
+    "url": "https://github.com/randlee/trus/pull/42",
+    "number": "42"
+  },
+  "base": "05bb2cc31e7bc08a79b0261626ae40c35a4f8160",
+  "final": "8a53122c676af63be9a7e6ba59165a327268790d",
+  "start": "2026-12-30 21:22 UTC",
+  "end": "2026-12-30 22:10 UTC",
+  "wall_h": 0.8,
+  "headline": {
+    "prod_base": 4507,
+    "prod_final": 4513,
+    "prod_delta": 6,
+    "dev_hours": 0.4,
+    "findings": 2,
+    "fixed": 1,
+    "fix_beads": 1
+  },
+  "deliverables": [
+    {
+      "id": "H1",
+      "what": "Show a single catalogue failure and preserve unrelated errors after Retry.",
+      "wave": 1,
+      "status": "delivered: a deterministic Wave 2 test verifies Retry clears its alert, retains the identical-text sign-out error, and leaves the current session intact."
+    },
+    {
+      "id": "H2",
+      "what": "Give accurate feedback on sign-out and expiry and keep session generation ownership.",
+      "wave": 1,
+      "status": "delivered: already-ended sign-out completes normally; expiry explains why approval ended and stale session results cannot clear a newer sign-in."
+    },
+    {
+      "id": "H3",
+      "what": "Return the existing usage diagnostic and exit 2 on non-Unicode argv.",
+      "wave": 1,
+      "status": "delivered: fixed non-Unicode argv fails with CLI.USAGE, empty stdout and exit 2 in both text and JSON flag modes."
+    },
+    {
+      "id": "H4",
+      "what": "Preserve specific reference-key and schema-match validation faults.",
+      "wave": 1,
+      "status": "delivered: the existing INPUT_INVALID response preserves specific reference and hash diagnostics, with no write on invalid inputs."
+    }
+  ],
+  "notes": {},
+  "agents": [
+    {
+      "agent": "lintel",
+      "dev_h": 0.3
+    },
+    {
+      "agent": "strut",
+      "dev_h": 0.1
+    },
+    {
+      "agent": "trus-qa",
+      "dev_h": 0.0
+    },
+    {
+      "agent": "arch-trus",
+      "dev_h": 0.0
+    },
+    {
+      "agent": "trestle",
+      "dev_h": 0.0
+    }
+  ],
+  "waves": [
+    {
+      "wave": 1,
+      "deliverables": "H1, H2, H3, H4",
+      "start": "12-30 21:22",
+      "end": "12-30 21:52",
+      "wall_h": 0.5,
+      "dev_h": 0.3,
+      "freeze_to_triage_h": 0.1,
+      "blocked_h": 0.0
+    },
+    {
+      "wave": 2,
+      "deliverables": "fix-only",
+      "start": "12-30 21:41",
+      "end": "12-30 22:05",
+      "wall_h": 0.4,
+      "dev_h": 0.1,
+      "freeze_to_triage_h": 0.1,
+      "blocked_h": 0.0
+    }
+  ],
+  "points": [
+    "base",
+    "w1",
+    "w2",
+    "final"
+  ],
+  "crates": [
+    {
+      "crate": "api-types",
+      "limit": 185,
+      "sizes": [
+        172,
+        172,
+        172,
+        172
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "cli",
+      "limit": 754,
+      "sizes": [
+        750,
+        754,
+        754,
+        754
+      ],
+      "delta": 4
+    },
+    {
+      "crate": "daemon",
+      "limit": 1607,
+      "sizes": [
+        1607,
+        1607,
+        1607,
+        1607
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "schema",
+      "limit": 748,
+      "sizes": [
+        733,
+        733,
+        733,
+        733
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "service",
+      "limit": 320,
+      "sizes": [
+        299,
+        301,
+        301,
+        301
+      ],
+      "delta": 2
+    },
+    {
+      "crate": "store-sqlite",
+      "limit": 949,
+      "sizes": [
+        946,
+        946,
+        946,
+        946
+      ],
+      "delta": 0
+    }
+  ],
+  "totals": [
+    4507,
+    4513,
+    4513,
+    4513
+  ],
+  "growth": [
+    {
+      "crate": "api-types",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "cli",
+      "delta": 4,
+      "top_growth": "trs-phase-c.hotfix-cli_argv (+4)",
+      "top_title": "Return CLI usage for non-Unicode arguments"
+    },
+    {
+      "crate": "daemon",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "schema",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "service",
+      "delta": 2,
+      "top_growth": "trs-phase-c.hotfix-service_validation (+2)",
+      "top_title": "Preserve precise definition validation failures"
+    },
+    {
+      "crate": "store-sqlite",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    }
+  ],
+  "reviewers": [
+    {
+      "reviewer": "hexide-bd-reviewer",
+      "findings": 1,
+      "fixed": 0,
+      "declined": 1,
+      "duplicate": 0,
+      "decline_rate": "100%"
+    },
+    {
+      "reviewer": "QA",
+      "findings": 1,
+      "fixed": 1,
+      "declined": 0,
+      "duplicate": 0,
+      "decline_rate": "0%"
+    }
+  ],
+  "repeats": [],
+  "verify": {
+    "fix touches file": 1
+  },
+  "caused": [
+    {
+      "bead": "trs-phase-c.hotfix-cli_argv",
+      "findings": 1,
+      "title": "Return CLI usage for non-Unicode arguments"
+    },
+    {
+      "bead": "trs-phase-c.hotfix-web_state",
+      "findings": 1,
+      "title": "Fix catalogue alerts and session feedback"
+    }
+  ]
+}

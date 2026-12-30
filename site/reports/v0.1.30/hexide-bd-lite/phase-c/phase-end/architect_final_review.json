@@ -1,0 +1,56 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "Phase C final architect review",
+    "ui",
+    "crates/cli",
+    "crates/service"
+  ],
+  "frozen_head": "8a53122c676af63be9a7e6ba59165a327268790d",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "cli",
+      "from": 750,
+      "to": 754,
+      "reason": "Measured non-Unicode argv guard after recut; trs-phase-c.2."
+    }
+  ],
+  "summary": "Architect final review PASS on PR 42 at 8a53122c676af63be9a7e6ba59165a327268790d. Git tree comparison confirms an exact match to the independent QA and conservative review candidate 4028286689740bbafde18271d1164f14ca01271c. Phase graph verification and diff check passed. No new architect finding.\n\nThe five Phase B findings are addressed in the three delivered lanes and one web repair. Catalogue Retry retains an independent sign-out failure even when the messages are identical. Already-ended sessions sign out cleanly; local expiry provides guidance and preserves generation ownership. A non-Unicode argv item triggers the existing CLI.USAGE diagnostic on stderr with exit 2. Service validation gives the specific reference-key and schema-match messages with the same INPUT_INVALID code and shape, and the tests assert no store writes. No dependency, schema or boundary changes. The canonical UI payload was regenerated with the web work.\n\nFindings were reconciled against the landed commits. trs-phase-c.1 was corrected in the plan by the measured CLI budget ruling; final approval is +4 and cap 754. trs-phase-c.3 was declined as an output-equivalent formatter refactor: the exact message is pinned by the subprocess test. trs-phase-c.4 was fixed by the Wave 2 one-line change and controlled regression at 4028286. No removal estimates or unresolved findings. Final Rust growth was six production lines, four CLI and two Service, under the recorded limits. The phase-specific QA, audit, retrospective and final CI remain separate gates."
+}

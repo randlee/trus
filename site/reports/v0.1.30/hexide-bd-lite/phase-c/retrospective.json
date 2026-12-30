@@ -1,0 +1,65 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "Phase C web feedback, CLI argument ingress and Service validation"
+  ],
+  "frozen_head": "8a53122c676af63be9a7e6ba59165a327268790d",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "Phase C addressed four deferred issues from five Phase B findings. Phase QA passed at 8a53122, including all seven Phase A scenarios and the browser workflow. The merged repair tree matches the reviewed Wave 2 head. The audit reconciled three Phase C findings: one resolved in planning, one code repair and one declined. No finding remains unresolved. Production Rust grew by six lines, four in CLI and two in Service. The final CLI ceiling of 754 reflects the measured four-line increase. No additional cap changed.",
+  "retrospective": {
+    "went_sideways": "Wave 1 matched alerts by message text. The distinct-message test passed, but QA demonstrated that an equal-text sign-out failure was still erased by a successful catalogue retry. One surgical second layer fixed the faulty ownership check. The initial zero-growth CLI budget was also too tight and the interim 756 ceiling was superseded by the measured 754 recut.",
+    "helped": "The three clear tasks had disjoint ownership and ran in parallel. The web lane jointly handled catalogue and session behavior inside App.vue. Tests exercised invalid argv in both modes at the binary boundary, rejected submission before any store call, and reproduced the same-text UI case with controlled responses. The second wave changed one production line with zero net growth, rebuilt the embedded assets and passed both conservative reviews.",
+    "real_issues": "A raw hotfix pour preview validated but would yield flat IDs incompatible with cron dispatch and live verification. Attaching under the existing phase epic gave compatible IDs. The lead also reported two tasks skipped after an early claim or assignee change before ATM dispatch. The phase report needed explicit branch points and wave attribution because the hotfix uses phase-c directly and its plan index is empty. Phase QA had not certified PR 42 CI when it recorded the local verdict.",
+    "recommendations": "For UI state ownership, test identical text from independently controlled failure paths before freeze. Tighten task ceilings from measured code with an owning-file rationale. Document the tested nested hotfix attachment, require assignment before claim, and derive hotfix timing from the actual branch and wave metadata. Keep the baseline Vue dependency advisory as a separate follow-up.",
+    "beads": [
+      {
+        "repo": "randlee/hexide-bd",
+        "ids": [
+          "hxd-wzsd",
+          "hxd-yh6k"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "trs-ecv"
+        ]
+      }
+    ],
+    "cancelled": []
+  }
+}
