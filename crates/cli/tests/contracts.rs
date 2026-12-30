@@ -13,6 +13,32 @@ fn guarded_output(mut command: Command) -> std::process::Output {
 
 use serde_json::{Value, json};
 
+#[cfg(unix)]
+#[test]
+fn non_unicode_file_argument_reports_usage_in_text_and_json_modes() {
+    use std::ffi::OsString;
+    use std::os::unix::ffi::OsStringExt;
+
+    let cwd = tempfile::tempdir().unwrap();
+    for json_mode in [false, true] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_trus"));
+        command
+            .current_dir(cwd.path())
+            .env_clear()
+            .env("HOME", cwd.path())
+            .args(json_mode.then_some("--json"))
+            .args(["add", "--review"])
+            .arg(OsString::from_vec(b"private-\xff.json".to_vec()));
+        let result = guarded_output(command);
+        assert_eq!(result.status.code(), Some(2));
+        assert!(result.stdout.is_empty());
+        assert_eq!(
+            String::from_utf8(result.stderr).unwrap(),
+            "CLI.USAGE arguments must be valid Unicode — run with --help\n"
+        );
+    }
+}
+
 #[test]
 fn local_contract_failures_keep_stdout_empty_and_use_exit_two() {
     let cwd = tempfile::tempdir().unwrap();
