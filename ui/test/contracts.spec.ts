@@ -125,14 +125,75 @@ describe('route driven App', () => {
     expect(w.text()).toContain('Catalogue unavailable');
     expect(w.text()).not.toContain('No types match these filters');
     expect(w.text()).not.toContain('Showing retained catalogue rows');
+    expect(w.findAll('[role="alert"]')).toHaveLength(1);
     await w.findAll('button').find(button => button.text() === 'Retry')!.trigger('click');
     await flushPromises();
+    expect(w.findAll('[role="alert"]')).toHaveLength(0);
     await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
     await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
     await flushPromises();
     expect(w.find('[aria-label="Group confirmation"]').exists()).toBe(true);
     expect(reviews).toBe(1);
     expect(lists).toBe(3);
+  });
+
+  it('owns a failed review refresh once and keeps an unrelated review failure through retry', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const pendingReview = deferred<Response>();
+    let lists = 0, reviews = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      if (path.startsWith('/trus/types')) return ++lists === 2
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message: 'refresh failed' } }), { status: 503 })
+        : envelope([summary]);
+      if (path === '/trus/group/review') {
+        if (++reviews === 1) return new Response(JSON.stringify({ ok: false, error: { code: 'STATE_CONFLICT', message: 'review failed' } }), { status: 409 });
+        return pendingReview.promise;
+      }
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
+    await flushPromises();
+    expect(w.findAll('[role="alert"]')).toHaveLength(1);
+    expect(w.get('[role="alert"]').text()).toBe('refresh failed');
+    await w.findAll('button').find(button => button.text() === 'Retry')!.trigger('click');
+    await flushPromises();
+    expect(w.findAll('[role="alert"]')).toHaveLength(0);
+
+    await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toBe('review failed');
+    await w.get('input[aria-label="Select Rust::Type 0.10"]').setValue(true);
+    await w.findAll('button').find(button => button.text() === 'Review to release')!.trigger('click');
+    await flushPromises();
+    expect(w.get('[role="alert"]').text()).toBe('review failed');
+    pendingReview.resolve(envelope({ group: { action: 'release', selection: [{ pin, review_token: 'review-1' }] }, omitted: [] }));
+    await flushPromises();
+    expect(w.find('[aria-label="Group confirmation"]').exists()).toBe(true);
+  });
+
+  it('shows a failed review refresh on the type page without a hidden catalogue alert', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let lists = 0;
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL) => {
+      if (String(url).startsWith('/trus/types')) return ++lists === 2
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message: 'type refresh failed' } }), { status: 503 })
+        : envelope([summary]);
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/type/Rust%3A%3AType/0.10/overview');
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Review release')!.trigger('click');
+    await flushPromises();
+    expect(w.get('h1').text()).toBe('Rust::Type · 0.10');
+    expect(w.findAll('[role="alert"]')).toHaveLength(1);
+    expect(w.get('[role="alert"]').text()).toBe('type refresh failed');
   });
 
   it('shows an actually empty catalogue after a successful empty read', async () => {
@@ -721,6 +782,68 @@ describe('route driven App', () => {
     await vi.advanceTimersByTimeAsync(1000);
     await flushPromises();
     expect(w.findAll('button').some(button => button.text() === 'Confirm unlock')).toBe(false);
+    expect(window.location.hash).toBe('#/signin');
+    expect(w.get('[role="alert"]').text()).toBe('Your session expired. Sign in again.');
+  });
+
+  it('treats SESSION_REQUIRED on sign-out as a completed sign-out', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let signOuts = 0;
+    vi.stubGlobal('fetch', (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'DELETE') { signOuts += 1; return envelope(undefined, 401); }
+      return envelope([summary]);
+    }) as typeof fetch);
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(signOuts).toBe(1);
+    expect(window.location.hash).toBe('#/signin');
+    expect(w.get('nav').text()).toContain('Sign in');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('keeps a newer session when sign-out for the prior session finishes late', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    const signOut = deferred<Response>();
+    vi.stubGlobal('fetch', (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'DELETE') return signOut.promise;
+      if (init?.method === 'POST') return envelope({ name: 'two@team', expires_at: Date.now() / 1000 + 3600 });
+      return envelope([summary]);
+    }) as typeof fetch);
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await w.get('nav').findAll('button').find(button => button.text() === 'one@team')!.trigger('click');
+    await w.get('input[autocomplete="username"]').setValue('two');
+    await w.get('input[type="password"]').setValue('password');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    signOut.resolve(envelope(undefined, 401));
+    await flushPromises();
+    expect(w.get('nav').text()).toContain('two@team');
+    expect(window.location.hash).toBe('#/types/needs-you');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
+  });
+
+  it('does not let an earlier expiry timer clear a newer session', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 1 });
+    vi.stubGlobal('fetch', (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') return envelope({ name: 'two@team', expires_at: Date.now() / 1000 + 3600 });
+      return envelope([summary]);
+    }) as typeof fetch);
+    const w = mount(App);
+    await flushPromises();
+    await w.get('nav').findAll('button').find(button => button.text() === 'one@team')!.trigger('click');
+    await w.get('input[autocomplete="username"]').setValue('two');
+    await w.get('input[type="password"]').setValue('password');
+    await w.get('form').trigger('submit');
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(1000);
+    await flushPromises();
+    expect(w.get('nav').text()).toContain('two@team');
+    expect(window.location.hash).toBe('#/types/needs-you');
+    expect(w.find('[role="alert"]').exists()).toBe(false);
   });
 
   it('does not let a late list response replace the exact route opened while it was pending', async () => {
@@ -840,6 +963,34 @@ describe('route driven App', () => {
     expect(w.get('[role="status"]').text()).toContain('unlock succeeded');
     expect(w.text()).toContain('Showing retained catalogue rows; data is stale');
     expect((w.get('input[aria-label="Select Rust::Type 0.10"]').element as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it('keeps a same-message sign-out error after catalogue Retry succeeds', async () => {
+    const message = 'The daemon could not complete the request.';
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    let lists = 0, signOuts = 0;
+    vi.stubGlobal('fetch', (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(_url).startsWith('/trus/types')) return ++lists === 1
+        ? new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message } }), { status: 503 })
+        : envelope([summary]);
+      if (init?.method === 'DELETE') {
+        signOuts += 1;
+        return new Response(JSON.stringify({ ok: false, error: { code: 'UNAVAILABLE', message } }), { status: 503 });
+      }
+      return typeResponse();
+    }) as typeof fetch);
+    window.history.replaceState(null, '', '#/types/all');
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(signOuts).toBe(1);
+    expect(w.get('nav').text()).toContain('one@team');
+    await w.findAll('button').find(button => button.text() === 'Retry')!.trigger('click');
+    await flushPromises();
+    expect(w.findAll('[role="alert"]')).toHaveLength(1);
+    expect(w.get('[role="alert"]').text()).toBe(message);
+    expect(w.get('nav').text()).toContain('one@team');
   });
 
   it.each([
@@ -1091,6 +1242,20 @@ describe('route driven App', () => {
     await flushPromises();
     expect(w.get('nav').text()).toContain('one@team');
     expect(w.get('[role="alert"]').text()).toContain('HTTP 503');
+  });
+
+  it('keeps the signed-in identity after a sign-out network failure', async () => {
+    saveSession({ name: 'one@team', expires_at: Date.now() / 1000 + 3600 });
+    vi.stubGlobal('fetch', (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      if (init?.method === 'DELETE') throw new TypeError('network unavailable');
+      return envelope([summary]);
+    }) as typeof fetch);
+    const w = mount(App);
+    await flushPromises();
+    await w.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    await flushPromises();
+    expect(w.get('nav').text()).toContain('one@team');
+    expect(w.get('[role="alert"]').text()).toBe('Cannot connect to Trus.');
   });
 
   it('refreshes catalogue rows after a successful sign-in', async () => {

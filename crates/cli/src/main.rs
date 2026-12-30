@@ -1,10 +1,15 @@
 //! CLI process. Report-only commands print a result. `daemon start` execs.
 
-use std::process::ExitCode;
+use std::{ffi::OsString, process::ExitCode};
+use trus_cli::CODE_USAGE;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = std::env::args_os().skip(1);
+    let Ok(args): Result<Vec<_>, _> = args.map(OsString::into_string).collect() else {
+        eprintln!("{CODE_USAGE} arguments must be valid Unicode — run with --help");
+        return ExitCode::from(2);
+    };
     let identity = std::env::var("ATM_IDENTITY").ok();
     let team = std::env::var("ATM_TEAM").ok();
     match trus_cli::parse_with_identity(&args, identity.as_deref(), team.as_deref()) {
@@ -20,22 +25,21 @@ async fn main() -> ExitCode {
         }
         Ok(trus_cli::Command::Op(operation)) => trus_cli::run(operation).await,
         Err(error) => {
+            let code = ExitCode::from(error.exit_code);
             if let Some(help) = &error.help {
                 print!("{help}");
-            } else if let Some(report) =
-                error.contract_report(args.iter().any(|arg| arg == "--json"))
-            {
-                eprintln!("{report}");
-            } else {
-                eprintln!("{error}");
-                if args.iter().any(|argument| argument == "--json")
-                    && let Some(envelope) = error.input_envelope()
-                    && let Ok(text) = serde_json::to_string(&envelope)
-                {
-                    println!("{text}");
-                }
+                return code;
             }
-            ExitCode::from(error.exit_code)
+            let json = args.iter().any(|arg| arg == "--json");
+            let report = error.contract_report(json);
+            eprintln!("{}", report.unwrap_or_else(|| error.to_string()));
+            if json
+                && let Some(envelope) = error.input_envelope()
+                && let Ok(text) = serde_json::to_string(&envelope)
+            {
+                println!("{text}");
+            }
+            code
         }
     }
 }
