@@ -15,7 +15,7 @@ name = "trus_store_sqlite"
 
 [dependencies]
 sc-error.workspace = true
-schema = { package = "trus-schema", path = "../schema", version = "0.1.1" }
+schema = { package = "trus-schema", path = "../schema", version = "0.1.2" }
 serde_json.workspace = true
 sc-storage.workspace = true
 sc-runtime-db-sqlite = { workspace = true, features = ["sync"] }

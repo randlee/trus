@@ -16,12 +16,12 @@ name = "trus_service"
 [dependencies]
 sc-error.workspace = true
 url = "2.5"
-api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1" }
+api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.2" }
 
-schema = { package = "trus-schema", path = "../schema", version = "0.1.1" }
+schema = { package = "trus-schema", path = "../schema", version = "0.1.2" }
 
 
-store-sqlite = { package = "trus-store-sqlite", path = "../store-sqlite", version = "0.1.1" }
+store-sqlite = { package = "trus-store-sqlite", path = "../store-sqlite", version = "0.1.2" }
 
 
 sc-runtime-db-sqlite.workspace = true
@@ -31,7 +31,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
-schema = { package = "trus-schema", path = "../schema", version = "0.1.1", features = ["test-support"] }
+schema = { package = "trus-schema", path = "../schema", version = "0.1.2", features = ["test-support"] }
 
 tokio = { workspace = true, features = ["macros", "rt"] }
 
