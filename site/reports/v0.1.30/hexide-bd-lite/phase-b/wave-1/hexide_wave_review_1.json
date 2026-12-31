@@ -1,0 +1,42 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive (schema)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/schema"
+  ],
+  "frozen_head": "86add91d76ddcfaa707358565b7d00aa582333ad",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 725,
+      "limit": 748
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.6",
+      "severity": "important",
+      "location": "crates/schema/src/lib.rs:153",
+      "summary": "The unchanged to_string() call now drops the SDK's recovery hint and SQLite adapter code, which the 0.7.1 Display included, so /ready and startup failures lose the only correct next step.",
+      "net_line_delta": 3,
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
+    },
+    {
+      "id": "trs-phase-b.7",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:139",
+      "summary": "The if/else chain with an array contains() re-implements the SDK's typed decoder, sc_storage::StorageError::of(&error).",
+      "net_line_delta": -3,
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
+    },
+    {
+      "id": "trs-phase-b.8",
+      "severity": "minor",
+      "location": "crates/schema/tests/storage_error.rs:4",
+      "summary": "The mapping test omits two of the eight SDK codes (SCHEMA_MISMATCH, INVALID) and claims cause preservation without any case that has a source or an adapter hint.",
+      "net_line_delta": 8,
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
+    }
+  ],
+  "net_line_delta": 8
+}

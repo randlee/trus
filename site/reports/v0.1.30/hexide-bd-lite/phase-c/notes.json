@@ -1,0 +1,6 @@
+{
+  "H1": "delivered: a deterministic Wave 2 test verifies Retry clears its alert, retains the identical-text sign-out error, and leaves the current session intact.",
+  "H2": "delivered: already-ended sign-out completes normally; expiry explains why approval ended and stale session results cannot clear a newer sign-in.",
+  "H3": "delivered: fixed non-Unicode argv fails with CLI.USAGE, empty stdout and exit 2 in both text and JSON flag modes.",
+  "H4": "delivered: the existing INPUT_INVALID response preserves specific reference and hash diagnostics, with no write on invalid inputs."
+}

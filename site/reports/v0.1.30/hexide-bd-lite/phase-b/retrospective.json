@@ -1,0 +1,65 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "Phase B sc-runtime 0.9.0 migration"
+  ],
+  "frozen_head": "ea8585d18b74f2ccdc109a2ecc174ff7b0e2c82d",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 299,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 750,
+      "limit": 750
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "The SDK 0.9.0 upgrade reached integration at ea8585d. Phase QA and the five native archive rehearsals passed. The prior release replay showed exact retained exports and pins on a copied 0.1.1 database. The audit reconciled 59 unique findings: 26 landed in eight fixes, 16 were declined, deferred or duplicates, and 17 were corrected during planning. Zero remain unresolved. The report headline counts the 42 wave findings and excludes planning. The retained CLI stderr hint run trus daemon start is the recorded wording exception. Production Rust grew 125 lines from 4,382 to 4,507. The daemon ceiling changed once from 1,570 to 1,607. The CLI ended at 750/750 and Store at 946/949.",
+  "retrospective": {
+    "went_sideways": "The plan called failed readiness HTTP 200 without checking the released executable. Wave 1 forced that status even though the SDK naturally returned 500. Wave 1 QA reproduced 500 and STORE.QUERY on the released binary. Wave 2 restored the public status and code but lost the private cause. The fixes had to run in two consecutive conservative waves because neither public nor private compatibility was verified together before implementation. The initial default parity suite also had no real SDK operation cases.",
+    "helped": "Independent QA tested the shipped entry points and compared them with the release. The explicit old-database replay required four binary paths, provenance and an actual passing test. Named handoffs allowed the CLI, storage and npm work to overlap. Focused tests checked raw and normalized cron HTTP/MCP output, released and immutable rows, and one private readiness diagnostic without leaking raw storage details. Budget triage separated tests from counted production and kept changes tied to each owning boundary.",
+    "real_issues": "The old replay builds binaries from 0.1.1 source and runs explicitly on Unix. It is separate from ordinary CI and the cross-platform archive matrix. The cron matrix exercises two real operations; default parity checks /ready without an SDK operation. Detailed CLI RESPONSE_DECODE formatting is verified by a controlled test, while ordinary /trus CLI returns its existing generic response. The four budget rulings were Wave 2 daemon +53 recut to +50 against +10, Wave 2 Schema/Store +15 recut to +8 against +9, Wave 2 CLI +23 recut to +20, and Wave 3 CLI +9 recut to +2. Only the daemon cap moved after the readiness route removed three lines. The installed collector also reported 48 wave observations and 32 apparent fixes by counting findings repeated across panels; the published headline uses unique bead IDs from the phase audit.",
+    "recommendations": "Require fixed positive and adverse released-entry-point evidence before approving preservation statements. Pair public status, codes and data with the private diagnostic sink, document allowed differences, and record which feature matrix and replay were actually run. Prototype shared-error adapters when a crate has little remaining headroom, then budget the joined production delta. Use the live verified wave index for retrospective timing and deduplicate findings by bead ID while preserving per-panel observations. Keep the pre-existing Vue advisory follow-up separate.",
+    "beads": [
+      {
+        "repo": "randlee/hexide-bd",
+        "ids": [
+          "hxd-5t54",
+          "hxd-yh6k"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "trs-ecv"
+        ]
+      }
+    ],
+    "cancelled": []
+  }
+}

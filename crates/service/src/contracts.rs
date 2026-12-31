@@ -71,11 +71,13 @@ impl<S: ContractStore> Contracts<S> {
                 .iter()
                 .any(|s| !nonempty(&s.id) || !nonempty(&s.source))
             || d.required_cases.iter().any(|c| !case(c))
-            || d.references.iter().any(|r| validate_key(r).is_err())
-            || validate_schema_match(d, &input.schema_match).is_err()
         {
             return Err(invalid("invalid definition or schema match"));
         }
+        for reference in &d.references {
+            validate_key(reference)?;
+        }
+        validate_schema_match(d, &input.schema_match)?;
         self.store.put_draft(input).await
     }
     pub async fn first_review(&self, input: FirstReview) -> Result<(), Fault> {
@@ -284,6 +286,46 @@ mod tests {
             assert_invalid(app.submit(v).await);
         }
         assert_eq!(app.store.calls().len(), count);
+    }
+    #[tokio::test]
+    async fn submission_preserves_reference_and_schema_match_faults() {
+        let app = app(StoreResults {
+            put_draft: Some(Ok(pin_value())),
+            ..Default::default()
+        });
+        let mut bad_reference = input();
+        bad_reference.definition.references.push(TypeKey {
+            name: "bad key".into(),
+            version: "1".into(),
+        });
+        assert_eq!(app.submit(bad_reference).await.unwrap_err(), Fault {
+            code: ErrorCode::InputInvalid,
+            message: "type name and version must each contain 1 to 64 ASCII letters, digits, dots, underscores, hyphens or colons".into(),
+        });
+        for model_hash in [true, false] {
+            let mut bad_hash = input();
+            if model_hash {
+                bad_hash.schema_match.model_hash = "0".repeat(64);
+            } else {
+                bad_hash.schema_match.schema_hash = "0".repeat(64);
+            }
+            assert_eq!(
+                app.submit(bad_hash).await.unwrap_err(),
+                Fault {
+                    code: ErrorCode::InputInvalid,
+                    message: "invalid schema match hashes".into(),
+                }
+            );
+        }
+        assert!(app.store.calls().is_empty());
+        let mut bad_command = input();
+        bad_command.schema_match.command.clear();
+        bad_command.schema_match.model_hash = "0".repeat(64);
+        assert_eq!(
+            app.submit(bad_command).await.unwrap_err(),
+            invalid("invalid definition or schema match")
+        );
+        assert!(app.store.calls().is_empty());
     }
     #[tokio::test]
     async fn signoffs_and_evidence_validate_and_stamp() {

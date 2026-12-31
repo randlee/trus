@@ -20,7 +20,8 @@ cli = ["dep:clap"]
 test-support = []
 
 [dependencies]
-schema = { package = "trus-schema", path = "../schema", version = "0.1.1" }
+sc-error.workspace = true
+schema = { package = "trus-schema", path = "../schema", version = "0.1.2" }
 serde.workspace = true
 serde_json.workspace = true
 sc-command.workspace = true

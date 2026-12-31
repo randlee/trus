@@ -1,0 +1,305 @@
+{
+  "phase": "b",
+  "pr": {
+    "url": "https://github.com/randlee/trus/pull/39",
+    "number": "39"
+  },
+  "base": "0ddaab8e4dab73933a5b5c66c05e7a190a222062",
+  "final": "ea8585d18b74f2ccdc109a2ecc174ff7b0e2c82d",
+  "start": "2026-12-29 05:55 UTC",
+  "end": "2026-12-29 09:31 UTC",
+  "wall_h": 3.6,
+  "headline": {
+    "prod_base": 4382,
+    "prod_final": 4507,
+    "prod_delta": 125,
+    "dev_hours": 2.2,
+    "findings": 42,
+    "fixed": 26,
+    "fix_beads": 8
+  },
+  "deliverables": [
+    {
+      "id": "H1",
+      "what": "Upgrade the Rust SDK and runtime-ui cohort and coordinate the daemon and clients.",
+      "wave": 1,
+      "status": "delivered: locked Rust SDK and runtime-ui 0.9.0; sc-error resolved to 0.2.4."
+    },
+    {
+      "id": "H2",
+      "what": "Preserve Trus application results, immutable state, pins, evidence and released database compatibility.",
+      "wave": 1,
+      "status": "delivered: released 0.1.1 database replay passed; contract definitions, SQL and embedded assets stayed byte-identical."
+    },
+    {
+      "id": "H3",
+      "what": "Preserve operational diagnostics and Store log targets while migrating SDK failures to sc-error/1.",
+      "wave": 1,
+      "status": "delivered: restored readiness code/status and private log, startup and cron diagnostics, and CLI error context. DAEMON.NOT_RUNNING keeps the documented actionable stderr hint."
+    },
+    {
+      "id": "H4",
+      "what": "Verify the migration with scoped CI, old-database replay and native archive rehearsal.",
+      "wave": 1,
+      "status": "delivered: phase QA, Phase A scenarios, browser test, project CI and the five native archive rehearsals passed on ea8585d."
+    }
+  ],
+  "notes": {},
+  "agents": [
+    {
+      "agent": "lintel",
+      "dev_h": 1.1
+    },
+    {
+      "agent": "strut",
+      "dev_h": 0.7
+    },
+    {
+      "agent": "trestle",
+      "dev_h": 0.3
+    },
+    {
+      "agent": "trus-qa",
+      "dev_h": 0.1
+    }
+  ],
+  "waves": [
+    {
+      "wave": 1,
+      "deliverables": "H1, H2, H3, H4",
+      "start": "12-29 07:08",
+      "end": "12-29 08:22",
+      "wall_h": 1.2,
+      "dev_h": 1.1,
+      "freeze_to_triage_h": 0.2,
+      "blocked_h": 0.0
+    },
+    {
+      "wave": 2,
+      "deliverables": "fix-only",
+      "start": "12-29 08:03",
+      "end": "12-29 08:57",
+      "wall_h": 0.9,
+      "dev_h": 0.8,
+      "freeze_to_triage_h": 0.1,
+      "blocked_h": 0.0
+    },
+    {
+      "wave": 3,
+      "deliverables": "fix-only",
+      "start": "12-29 08:45",
+      "end": "12-29 09:14",
+      "wall_h": 0.5,
+      "dev_h": 0.2,
+      "freeze_to_triage_h": 0.1,
+      "blocked_h": 0.0
+    }
+  ],
+  "points": [
+    "base",
+    "w1",
+    "w2",
+    "w3",
+    "final"
+  ],
+  "crates": [
+    {
+      "crate": "api-types",
+      "limit": 185,
+      "sizes": [
+        176,
+        172,
+        172,
+        172,
+        172
+      ],
+      "delta": -4
+    },
+    {
+      "crate": "cli",
+      "limit": 750,
+      "sizes": [
+        712,
+        728,
+        748,
+        750,
+        750
+      ],
+      "delta": 38
+    },
+    {
+      "crate": "daemon",
+      "limit": 1607,
+      "sizes": [
+        1538,
+        1560,
+        1607,
+        1607,
+        1607
+      ],
+      "delta": 69
+    },
+    {
+      "crate": "schema",
+      "limit": 748,
+      "sizes": [
+        721,
+        725,
+        733,
+        733,
+        733
+      ],
+      "delta": 12
+    },
+    {
+      "crate": "service",
+      "limit": 320,
+      "sizes": [
+        286,
+        290,
+        309,
+        299,
+        299
+      ],
+      "delta": 13
+    },
+    {
+      "crate": "store-sqlite",
+      "limit": 949,
+      "sizes": [
+        949,
+        942,
+        942,
+        946,
+        946
+      ],
+      "delta": -3
+    }
+  ],
+  "totals": [
+    4382,
+    4417,
+    4511,
+    4507,
+    4507
+  ],
+  "growth": [
+    {
+      "crate": "api-types",
+      "delta": -4,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "cli",
+      "delta": 38,
+      "top_growth": "trs-phase-b.waves-wave_2.wave-fix_cli_diagnostics (+20), trs-phase-b.waves-wave_1.wave-cli (+17), trs-phase-b.waves-wave_3.wave-fix_cli_decode (+2)",
+      "top_title": "Restore CLI error context and transport stderr format"
+    },
+    {
+      "crate": "daemon",
+      "delta": 69,
+      "top_growth": "trs-phase-b.waves-wave_2.wave-fix_daemon_diagnostics (+50), trs-phase-b.waves-wave_1.wave-daemon (+19), trs-phase-b.waves-wave_1.2 (+3)",
+      "top_title": "Restore startup and cron failure diagnostics"
+    },
+    {
+      "crate": "schema",
+      "delta": 12,
+      "top_growth": "trs-phase-b.waves-wave_2.wave-fix_store_diagnostics (+8), trs-phase-b.waves-wave_1.wave-sdk_contract (+4)",
+      "top_title": "Preserve typed SQLite diagnostic context"
+    },
+    {
+      "crate": "service",
+      "delta": 13,
+      "top_growth": "trs-phase-b.waves-wave_2.wave-fix_readiness (+19), trs-phase-b.waves-wave_1.wave-storage (+4)",
+      "top_title": "Restore readiness status and Store error identifiers"
+    },
+    {
+      "crate": "store-sqlite",
+      "delta": -3,
+      "top_growth": "trs-phase-b.waves-wave_3.wave-fix_ready_log (+4)",
+      "top_title": "Log one private cause for a failed readiness probe"
+    }
+  ],
+  "reviewers": [
+    {
+      "reviewer": "hexide-bd-reviewer",
+      "findings": 37,
+      "fixed": 22,
+      "declined": 3,
+      "duplicate": 1,
+      "decline_rate": "8%"
+    },
+    {
+      "reviewer": "QA",
+      "findings": 5,
+      "fixed": 4,
+      "declined": 0,
+      "duplicate": 0,
+      "decline_rate": "0%"
+    }
+  ],
+  "repeats": [
+    {
+      "file": "crates/store-sqlite/src/lib.rs",
+      "first": "wave 1 trs-phase-b.15",
+      "again": "wave 2 trs-phase-b.40"
+    }
+  ],
+  "verify": {
+    "fix touches file": 29,
+    "fix does not touch file": 3
+  },
+  "caused": [
+    {
+      "bead": "pre-phase or unlabelled",
+      "findings": 10,
+      "title": ""
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_1.wave-cli",
+      "findings": 7,
+      "title": "Migrate CLI transport and runtime JSON failures"
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_1.wave-sdk_contract",
+      "findings": 6,
+      "title": "Pin SDK and migrate schema/API error boundaries"
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_1.wave-daemon",
+      "findings": 5,
+      "title": "Migrate daemon startup, SDK routes and optional cron"
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_1.wave-storage",
+      "findings": 4,
+      "title": "Migrate SQLite callbacks and service error mapping"
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_1.2",
+      "findings": 2,
+      "title": "Preserve HTTP 200 for the readiness failure envelope"
+    },
+    {
+      "bead": "trs-phase-a.page_build-wave_5.wave-dev_page_wiring",
+      "findings": 2,
+      "title": ""
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_2.wave-fix_cli_diagnostics",
+      "findings": 2,
+      "title": "Restore CLI error context and transport stderr format"
+    },
+    {
+      "bead": "trs-phase-b.waves-wave_2.wave-fix_readiness",
+      "findings": 2,
+      "title": "Restore readiness status and Store error identifiers"
+    },
+    {
+      "bead": "trs-phase-a.final_repair-wave_3.wave-fix_store_diagnostic",
+      "findings": 1,
+      "title": ""
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive (api-types)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/api-types"
+  ],
+  "frozen_head": "86add91d76ddcfaa707358565b7d00aa582333ad",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.9",
+      "severity": "minor",
+      "location": "crates/api-types/src/lib.rs:23",
+      "summary": "input_error became a public one-line pass-through to sc_command::codes::input_invalid, so the crate, its new sc-error dependency and its test exist only to rename an SDK constructor.",
+      "net_line_delta": -6,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-b.10",
+      "severity": "minor",
+      "location": "crates/daemon/src/cron.rs:127",
+      "summary": "input_error takes only text, so cron.add drops the INVOKE.INVALID_SPEC error it converts, and its client message now has the SDK's 'invalid job spec: ' prefix.",
+      "net_line_delta": 1,
+      "outcome": "fixed fad5ca3a9e074b5c0f3c593e5a80df60aa7fc708"
+    },
+    {
+      "id": "trs-phase-b.11",
+      "severity": "minor",
+      "location": "Cargo.toml:29",
+      "summary": "The workspace pins sc-runtime-db-sqlx, which no crate uses, and this phase bumped the unused pin to 0.9.0.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-b.12",
+      "severity": "minor",
+      "location": "crates/store-sqlite/Cargo.toml:28",
+      "summary": "The serde and toml dev-dependencies of store-sqlite are used by none of its code or tests.",
+      "net_line_delta": -4,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-b.13",
+      "severity": "minor",
+      "location": "AGENTS.md:132",
+      "summary": "AGENTS.md and CLAUDE.md still tell agents the worktree uses sc-runtime v0.7.1 after the workspace moved to 0.9.0.",
+      "net_line_delta": 0,
+      "outcome": "fixed 415f92212ec5e2b780cee1db82e49ef29f0e7451"
+    }
+  ],
+  "net_line_delta": -10
+}

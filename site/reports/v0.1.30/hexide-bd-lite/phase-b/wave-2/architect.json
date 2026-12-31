@@ -1,0 +1,142 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon"
+  ],
+  "frozen_head": "f6ff45d6f7210fbf6472f8895e397997bd46f4a3",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 748,
+      "limit": 750
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 309,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 942,
+      "limit": 949
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.38",
+      "severity": "important",
+      "location": "crates/service/src/layouts/store_map.rs:64",
+      "summary": "The cause of a /ready failure is neither returned nor logged.",
+      "net_line_delta": 2,
+      "outcome": "fixed 68b19d1a7b83704e547c0516a2e7d5f534fcad86"
+    },
+    {
+      "id": "trs-phase-b.39",
+      "severity": "minor",
+      "location": "crates/daemon/src/composition.rs:98",
+      "summary": "The startup line appends the rejected endpoint with a bare space, so it reads as part of the suggested form.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-b.40",
+      "severity": "important",
+      "location": "crates/store-sqlite/src/lib.rs:45",
+      "summary": "The cause of a failed GET /ready is now recorded nowhere: the response text is static, store_query drops err.message, and probe logs nothing.",
+      "net_line_delta": 4,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-b.41",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:575",
+      "summary": "Plaintext TRANSPORT.RESPONSE_DECODE errors now print the HTTP status and body preview twice and no longer match the 0.1.1 line.",
+      "net_line_delta": 4,
+      "outcome": "fixed e0b7a13bfd8e72e9fc82907f6efdfc1858172d0d"
+    },
+    {
+      "id": "trs-phase-b.42",
+      "severity": "minor",
+      "location": "crates/cli/tests/transport_json.rs:213",
+      "summary": "The transport vectors no longer check hints or details for any code except the DAEMON.NOT_RUNNING hint.",
+      "net_line_delta": 5,
+      "outcome": "fixed e0b7a13bfd8e72e9fc82907f6efdfc1858172d0d"
+    },
+    {
+      "id": "trs-phase-b.43",
+      "severity": "minor",
+      "location": "crates/service/src/layouts/store_map.rs:6",
+      "summary": "The fix added an error_codes! table that writes all seven STORE.* wire strings a second time beside store_code_name, with a second StoreCode match.",
+      "net_line_delta": -13,
+      "outcome": "fixed 6cafe9216159abb9a3556ab151a15fc75efe619e"
+    }
+  ],
+  "net_line_delta": 2,
+  "triage": [
+    {
+      "finding": "trs-phase-b.38",
+      "call": "fix",
+      "fix_bead": "trs-phase-b.waves-wave_3.wave-fix_ready_log",
+      "reason": "Store probe lib.rs:45 drops the one private diagnostic before Service hides the raw detail from HTTP."
+    },
+    {
+      "finding": "trs-phase-b.39",
+      "call": "decision",
+      "fix_bead": "",
+      "reason": "Composition.rs:98 needs clearer punctuation, but the endpoint and recovery remain actionable. Carry the cosmetic adjustment; no standalone daemon repair at its ceiling."
+    },
+    {
+      "finding": "trs-phase-b.40",
+      "call": "duplicate",
+      "fix_bead": "",
+      "reason": "Duplicate of .38, with source-layer confirmation that the Store target is the correct place to log."
+    },
+    {
+      "finding": "trs-phase-b.41",
+      "call": "fix",
+      "fix_bead": "trs-phase-b.waves-wave_3.wave-fix_cli_decode",
+      "reason": "CLI lib.rs:575 combines two SDK representations of the same decode failure and duplicates status and preview."
+    },
+    {
+      "finding": "trs-phase-b.42",
+      "call": "fix",
+      "fix_bead": "trs-phase-b.waves-wave_3.wave-fix_cli_decode",
+      "reason": "transport_json.rs:213 dropped assertions on hints and details before validating the migrated envelope."
+    },
+    {
+      "finding": "trs-phase-b.43",
+      "call": "fix",
+      "fix_bead": "trs-phase-b.waves-wave_3.wave-fix_store_codes",
+      "reason": "Service store_map.rs:6 duplicates the same STORE wire identifiers and mapping used by startup."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "daemon",
+      "from": 1570,
+      "to": 1607,
+      "reason": "Measured minimum recut ruling trs-phase-b.waves-wave_2.1: +50 owning fix, -3 readiness."
+    }
+  ],
+  "summary": "trs-phase-b.waves-wave_2.wave_end-hexide_wave_triage triaged 6 Wave 2 findings: 4 accepted, 1 duplicate, 1 deferred. 3 independent Wave 3 fixes: ready log (1 plus duplicate), CLI decode/tests (2), Service code mapping (1). Phase wave reviews total 41 findings; Wave 1 originally accepted 22 in 5 fix beads, Wave 2 adds 4 in 3 repair beads. Earlier .15, .23 and .24 have residuals covered by .38, .41 and .42 respectively; retain the historical closure and fix the residuals here. Conservative-review cut follows Rand's standing direction to fix issues and drive Phase B to completion, as relayed by the lead. Wave 2 stays frozen. Landing requires the Wave 3 conservative review, QA, and report.\n\nWave 2 production Rust grew +94 (4417 to 4511), against +109 total bead allowances including 4 validation config lines. Three Wave 2 budget rulings: daemon +50 accepted after recut; Store and CLI corrected into initial budgets. Joined daemon 1607 after -3 readiness and +50 daemon diagnostics. There is no final crate overage. Phase B local QA passed the old database replay and ordinary gates on f6ff45d but failed the lost private readiness cause. Project and two archive checks were still running at QA close; all final checks must be on Wave 3.\n\nDiscrepancies: two one-finding briefs directly serve different boundaries (Store logging and Service mapping); they stay separate to permit parallel work. Removed-line estimates remain pending until independently measured sc-lint evidence exists.\n\nCrate | Estimated | Landed | Kept | Obsolete | Pending\napi-types | 6 | 0 | 6 | 0 | 0\ncli | 19 | 0 | 10 | 0 | 9\ndaemon | 3 | 0 | 0 | 0 | 3\nschema | 3 | 0 | 0 | 0 | 3\nservice | 42 | 0 | 29 | 0 | 13\nstore-sqlite | 12 | 0 | 12 | 0 | 0\nworkspace | 1 | 0 | 1 | 0 | 0\n\nFinding | Call | Fix bead | Reason\ntrs-phase-b.38 | fix | trs-phase-b.waves-wave_3.wave-fix_ready_log | Store probe lib.rs:45 drops the one private diagnostic before Service hides the raw detail from HTTP.\ntrs-phase-b.39 | decision | - | Composition.rs:98 needs clearer punctuation, but the endpoint and recovery remain actionable. Carry the cosmetic adjustment; no standalone daemon repair at its ceiling.\ntrs-phase-b.40 | duplicate | - | Duplicate of .38, with source-layer confirmation that the Store target is the correct place to log.\ntrs-phase-b.41 | fix | trs-phase-b.waves-wave_3.wave-fix_cli_decode | CLI lib.rs:575 combines two SDK representations of the same decode failure and duplicates status and preview.\ntrs-phase-b.42 | fix | trs-phase-b.waves-wave_3.wave-fix_cli_decode | transport_json.rs:213 dropped assertions on hints and details before validating the migrated envelope.\ntrs-phase-b.43 | fix | trs-phase-b.waves-wave_3.wave-fix_store_codes | Service store_map.rs:6 duplicates the same STORE wire identifiers and mapping used by startup."
+}

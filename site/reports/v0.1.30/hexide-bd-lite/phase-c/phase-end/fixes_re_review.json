@@ -1,0 +1,13 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["phase-end integration fixes: none"],
+  "frozen_head": "8a53122c676af63be9a7e6ba59165a327268790d",
+  "crates": [
+    {"crate": "cli", "lines": 754, "limit": 754},
+    {"crate": "service", "lines": 301, "limit": 320}
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS. No integration fixes were made after phase_review: origin/phase-c is still 8a53122, the head reviewed there, and no finding is open. The phase_review gate results apply. PR 42 CI was still running at this check (one archive build passed; the project job and four archive builds in progress)."
+}

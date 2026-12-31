@@ -1,0 +1,74 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive (service)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/service"
+  ],
+  "frozen_head": "86add91d76ddcfaa707358565b7d00aa582333ad",
+  "crates": [
+    {
+      "crate": "service",
+      "lines": 290,
+      "limit": 320
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.3",
+      "severity": "blocking",
+      "location": "crates/daemon/src/routes.rs:42",
+      "summary": "A failed GET /ready now answers HTTP 200; in the published 0.1.1 and at base_commit it answered 500 or 503.",
+      "net_line_delta": -3,
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
+    },
+    {
+      "id": "trs-phase-b.4",
+      "severity": "important",
+      "location": "crates/service/src/layouts/store_map.rs:43",
+      "summary": "Every readiness failure now carries the code ERR_INTERNAL and tells the reader it is a bug in the tool; the stable STORE.* code is demoted to details.code.",
+      "net_line_delta": 0,
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
+    },
+    {
+      "id": "trs-phase-b.6",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:153",
+      "summary": "The SDK's storage code and recovery no longer reach /ready or the startup diagnostic, because the new Error prints only its message.",
+      "net_line_delta": 4,
+      "outcome": "fixed 018f41873eb4ffb772b0c13675e5e097e5061ab5"
+    },
+    {
+      "id": "trs-phase-b.18",
+      "severity": "minor",
+      "location": "crates/service/src/layouts/common.rs:3",
+      "summary": "StoreOpenError is a hand-written code/cause/recovery error beside the shared one, so each Store fault has two mappings in the service and a third wrapper and downcast in the daemon.",
+      "net_line_delta": -28,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-b.19",
+      "severity": "minor",
+      "location": "crates/service/src/layouts/store_map.rs:63",
+      "summary": "The test named for preserving Store context checks only that the detail keys exist, so it passes with any code, a wrong retryable value or a missing recovery.",
+      "net_line_delta": 6,
+      "outcome": "fixed 7b5fa3fa627d6f488fb0f0d4c9095dba326142b5"
+    },
+    {
+      "id": "trs-phase-b.20",
+      "severity": "minor",
+      "location": "crates/service/src/contracts.rs:75",
+      "summary": "submit() discards the typed fault from validate_schema_match and validate_key and answers `invalid definition or schema match` for every definition error.",
+      "net_line_delta": 2,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-b.21",
+      "severity": "minor",
+      "location": "crates/service/src/lib.rs:1",
+      "summary": "The crate still assembles itself from three nested include! files for a layout choice that no longer exists, and cargo fmt does not check them.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -20
+}

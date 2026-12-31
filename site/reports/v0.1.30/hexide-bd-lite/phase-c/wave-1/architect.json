@@ -1,0 +1,86 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui/src",
+    "crates/daemon/release-ui",
+    "crates/cli",
+    "crates/service"
+  ],
+  "frozen_head": "27b58b827edac94aef0897068c44217e213b39ff",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 946,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-c.3",
+      "severity": "minor",
+      "location": "crates/cli/src/main.rs:10",
+      "summary": "The new non-Unicode rejection writes the coded-line layout and the usage recovery text by hand instead of using the shared formatter api_types::agent_line.",
+      "net_line_delta": 4,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-c.4",
+      "severity": "minor",
+      "location": "ui/src/App.vue:122",
+      "summary": "A successful catalogue Retry also clears an unrelated sign-out failure with the same message, leaving the user signed in with no error shown. Not blocking.",
+      "net_line_delta": 0,
+      "outcome": "fixed 4028286"
+    }
+  ],
+  "net_line_delta": 4,
+  "triage": [
+    {
+      "finding": "trs-phase-c.3",
+      "call": "declined",
+      "fix_bead": "",
+      "reason": "CLI main.rs:10 emits the same current usage diagnostic as the shared formatter. The deterministic subprocess test pins exact stderr, empty stdout and exit 2 in both flag modes. The proposed four additional lines would exceed the measured cap and still duplicate the recovery literal."
+    },
+    {
+      "finding": "trs-phase-c.4",
+      "call": "fix",
+      "fix_bead": "trs-phase-c.wave_2-fix_retry_alert",
+      "reason": "App.vue:122 uses message equality and demonstrably clears a sign-out failure after a successful catalogue Retry, violating the web brief."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "cli",
+      "from": 750,
+      "to": 754,
+      "reason": "Measured argv error handling +4 at the process boundary in ruling trs-phase-c.2."
+    }
+  ],
+  "summary": "trs-phase-c.wave_end-hexide_wave_triage reconciled two wave findings at 27b58b827edac94aef0897068c44217e213b39ff. One accepted into a single narrow Wave 2 repair and one declined. Independent QA passed on this head, but its fixed-input sign-out failure and catalogue retry showed that a same-text unrelated alert can disappear. That violates the existing web brief and the one-line correction is local. The CLI inline text emits the same output as the formatter today and the process regression pins it. No further CLI or budget changes.\n\nWave 1 production Rust delta +6 across CLI (+4 vs +4) and Service (+2 vs +5). App.vue net physical production delta +12 versus +20; test and staged bundle bytes excluded. Final crate counts all within limits. One budget/design question surfaced via plan QA: CLI 750 was already full, and the bounded recut reduced 757 to 754. The architect authorized exact cap 754 under .2. There is no remaining measured overage. Removal accounting has no supported removal finding.\n\nDiscrepancies: one accepted finding maps to one fix because it is the only reproduced leftover and confined to one source line plus its regression and regenerated assets. The Phase C plan QA finding was settled at planning and is outside the two wave findings. Final conservative reviews on PR 43 are gated on the fix and PR setup; phase landing also waits on the Wave 2 report.\n\nFinding | Call | Fix | Reason\ntrs-phase-c.3 | declined | - | CLI main.rs:10 emits the same current usage diagnostic as the shared formatter. The deterministic subprocess test pins exact stderr, empty stdout and exit 2 in both flag modes. The proposed four additional lines would exceed the measured cap and still duplicate the recovery literal.\ntrs-phase-c.4 | fix | trs-phase-c.wave_2-fix_retry_alert | App.vue:122 uses message equality and demonstrably clears a sign-out failure after a successful catalogue Retry, violating the web brief."
+}

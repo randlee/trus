@@ -1,0 +1,66 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "crates/schema",
+    "crates/api-types",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "api"
+  ],
+  "frozen_head": "f6ff45d6f7210fbf6472f8895e397997bd46f4a3",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 942,
+      "limit": 949
+    },
+    {
+      "crate": "service",
+      "lines": 309,
+      "limit": 320
+    },
+    {
+      "crate": "cli",
+      "lines": 748,
+      "limit": 750
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-b.38",
+      "severity": "important",
+      "location": "crates/service/src/layouts/store_map.rs:64",
+      "summary": "The cause of a /ready failure is neither returned nor logged.",
+      "net_line_delta": 2,
+      "outcome": "fixed 68b19d1a7b83704e547c0516a2e7d5f534fcad86"
+    },
+    {
+      "id": "trs-phase-b.39",
+      "severity": "minor",
+      "location": "crates/daemon/src/composition.rs:98",
+      "summary": "The startup line appends the rejected endpoint with a bare space, so it reads as part of the suggested form.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": 2
+}

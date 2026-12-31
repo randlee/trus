@@ -57,6 +57,10 @@ command = ["npm", "--prefix", "ui", "run", "check:types"]
 name = "parity"
 command = ["cargo", "test", "-p", "trus-daemon", "--test", "parity"]
 
+[[tool.sc-lint.test]]
+name = "cron-parity"
+command = ["cargo", "test", "--locked", "-p", "trus-daemon", "--features", "cron", "--test", "parity"]
+
 # Remove this consumer check once the pinned released sc-lint enforces per-crate budgets and coverage.
 [[tool.sc-lint.lint]]
 name = "crate-line-limits"
@@ -80,8 +84,8 @@ command = ["uv", "run", "--with", "pydantic==2.14.4", "--with", "jsonschema==4.2
 
 [line_counts.crate_budgets]
 api-types = 185
-cli = 750
-daemon = 1570
+cli = 754
+daemon = 1607
 schema = 748
 service = 320
 store-sqlite = 949

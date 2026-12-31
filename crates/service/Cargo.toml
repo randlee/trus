@@ -14,13 +14,14 @@ description = "Service layer for Trus versioned type contracts."
 name = "trus_service"
 
 [dependencies]
+sc-error.workspace = true
 url = "2.5"
-api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1" }
+api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.2" }
 
-schema = { package = "trus-schema", path = "../schema", version = "0.1.1" }
+schema = { package = "trus-schema", path = "../schema", version = "0.1.2" }
 
 
-store-sqlite = { package = "trus-store-sqlite", path = "../store-sqlite", version = "0.1.1" }
+store-sqlite = { package = "trus-store-sqlite", path = "../store-sqlite", version = "0.1.2" }
 
 
 sc-runtime-db-sqlite.workspace = true
@@ -29,7 +30,8 @@ sc-command.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
-schema = { package = "trus-schema", path = "../schema", version = "0.1.1", features = ["test-support"] }
+tempfile = "3"
+schema = { package = "trus-schema", path = "../schema", version = "0.1.2", features = ["test-support"] }
 
 tokio = { workspace = true, features = ["macros", "rt"] }
 
