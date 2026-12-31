@@ -6,11 +6,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TAG = "prerelease/v0.1.1"
+VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+TAG = f"prerelease/v{VERSION}"
 BRANCH = "release/fixture"
 SUCCESS = f"created and pushed {TAG} from "
 
@@ -81,7 +83,7 @@ class PrereleaseTagTests(unittest.TestCase):
         cargo = (self.clone / "Cargo.toml").read_bytes()
         result = self.run_adapter("--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, f"version 0.1.1\nsource {self.commit}\ntag {TAG}\n")
+        self.assertEqual(result.stdout, f"version {VERSION}\nsource {self.commit}\ntag {TAG}\n")
         self.assertEqual(before, self.refs())
         self.assertEqual(status, self.git("--no-optional-locks", "status", "--porcelain=v1"))
         self.assertEqual(index, (self.clone / ".git/index").read_bytes())
@@ -119,7 +121,7 @@ class PrereleaseTagTests(unittest.TestCase):
         self.assert_refused("already used")
 
     def test_refuses_remotely_used_stable_version(self):
-        self.git("tag", "v0.1.1", f"refs/heads/{BRANCH}", repo=self.origin)
+        self.git("tag", f"v{VERSION}", f"refs/heads/{BRANCH}", repo=self.origin)
         self.assert_refused("already used")
 
     def test_refuses_when_remote_check_fails(self):

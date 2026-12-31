@@ -30,8 +30,8 @@ argon2 = "0.5"
 rand = "0.9"
 base64 = "0.22"
 include_dir = "0.7.4"
-api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1", features = ["schema"] }
-service = { package = "trus-service", path = "../service", version = "0.1.1" }
+api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.2", features = ["schema"] }
+service = { package = "trus-service", path = "../service", version = "0.1.2" }
 clap.workspace = true
 sc-command = { workspace = true, features = ["server"] }
 sc-config.workspace = true
@@ -68,13 +68,13 @@ name = "trus-daemon"
 path = "src/main.rs"
 
 [dev-dependencies]
-api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.1", features = ["test-support"] }
+api-types = { package = "trus-api-types", path = "../api-types", version = "0.1.2", features = ["test-support"] }
 tokio = { workspace = true, features = ["process", "io-util", "test-util"] }
 
 tower = { version = "0.5", features = ["util"] }
 jsonschema = { version = "=0.66.1", default-features = false }
 
-store-sqlite = { package = "trus-store-sqlite", path = "../store-sqlite", version = "0.1.1" }
+store-sqlite = { package = "trus-store-sqlite", path = "../store-sqlite", version = "0.1.2" }
 
 sc-storage.workspace = true
 sc-runtime = { workspace = true, features = ["test-util"] }
