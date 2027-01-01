@@ -13,7 +13,7 @@ import { evidenceCases, readable } from './state';
 const props = defineProps<ApprovalProps>();
 const emit = defineEmits<{ acknowledgement: [checked: boolean]; confirm: []; cancel: [] }>();
 const effects = {
-  lock: 'Lock the selected proposed types and hold their definitions fixed while evidence is collected.',
+  lock: 'Lock the selected proposed types; evidence already collected for this exact pin carries through, and the definition stays fixed.',
   unlock: 'Return the selected types to Proposed and clear their reports and QA sign-offs.',
   release: 'Release is permanent. If any selected type cannot be released, none are released.',
 };
