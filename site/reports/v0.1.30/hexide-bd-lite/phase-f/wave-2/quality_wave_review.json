@@ -42,9 +42,9 @@
       "id": "trs-phase-f.26",
       "severity": "blocking",
       "location": "ui/src/App.vue:189",
-      "summary": "A refused or unknown comment or rejection is announced with the success sentence, for example 'Type rejected. Example · 2 refused: ...' (blocking)",
+      "summary": "A refused or unknown comment or rejection is announced with the success sentence, for example 'Type rejected. Example \u00b7 2 refused: ...' (blocking)",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
     }
   ],
   "net_line_delta": 0

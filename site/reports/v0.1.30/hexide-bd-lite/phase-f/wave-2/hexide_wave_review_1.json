@@ -35,7 +35,7 @@
       "location": "crates/cli/src/export.rs:14; lib.rs:1199-1209",
       "summary": "export --all --json reports every daemon fault as UNAVAILABLE although the typed code is available.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed 75be6a1c582094dfd748d53591808e8d8d2213ef"
     },
     {
       "id": "trs-phase-f.29",
@@ -43,7 +43,7 @@
       "location": "ui/src/contracts/Type.vue:215",
       "summary": "Unsent discussion text stays in the box when the exact pin changed during the refresh.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
     },
     {
       "id": "trs-phase-f.30",
@@ -51,7 +51,7 @@
       "location": "ui/src/contracts/Discussion.vue:21,23; Catalogue.vue:70",
       "summary": "The line-break fix also switches comments and rejection reasons to monospace.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
     }
   ],
   "net_line_delta": 0
