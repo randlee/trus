@@ -44,7 +44,7 @@
       "location": "crates/cli/src/lib.rs:575",
       "summary": "CLI add, drop and case report now send ATM identity, shown publicly in History, and refuse invalid values; no user documentation says so.",
       "net_line_delta": 3,
-      "outcome": "open"
+      "outcome": "fixed de669e3d91d11c7e85ed8afcfc37a8536d5b8b39"
     }
   ],
   "net_line_delta": 3
