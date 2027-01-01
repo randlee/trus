@@ -41,6 +41,7 @@ pub fn describe() -> Result<(utoipa::openapi::OpenApi, Vec<Value>), Error> {
     let mut openapi = built.http.get_openapi().clone();
     openapi.merge(crate::routes::ready_openapi());
     openapi.merge(crate::routes::contract_openapi());
+    openapi.merge(crate::routes::history_openapi());
     let mut tools = built.tools.list_all();
     tools.sort_by(|left, right| left.name.cmp(&right.name));
     let tools = tools

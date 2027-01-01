@@ -141,6 +141,21 @@ pub struct AddRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
     pub if_draft_digest: Option<Digest>,
+    /// Optional submitted agent identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub submitted_actor: Option<String>,
+}
+
+/// Drop request with the same top-level name and version as a type key.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DropRequest {
+    /// Exact type version.
+    #[serde(flatten)]
+    pub key: TypeKey,
+    /// Optional submitted agent identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub submitted_actor: Option<String>,
 }
 
 /// Submitted first-stage review of an exact pin.
@@ -251,6 +266,9 @@ pub struct EvidenceRequest {
     pub lock_id: Option<String>,
     /// Case report or QA sign-off.
     pub evidence: EvidenceInput,
+    /// Optional submitted agent identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub submitted_actor: Option<String>,
 }
 
 /// Requested group transition.
