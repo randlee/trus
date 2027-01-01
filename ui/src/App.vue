@@ -28,6 +28,7 @@ const acknowledged = ref(false);
 const session = ref<SessionInfo | undefined>(readSession());
 const error = ref(''), viewError = ref(''), catalogueError = ref(''), actionOutcome = ref('');
 const catalogueLoaded = ref(false), catalogueLoading = ref(false), typeLoading = ref(false), transitioning = ref(false);
+const discussionBusy = ref(false);
 const timer = ref<number>();
 let generation = 0, catalogueGeneration = 0, viewReadStamp = 0, sessionGeneration = 0;
 let approvalReturnPins: Pin[] = [];
@@ -137,7 +138,7 @@ function currentType(next: Route, stamp: number) {
     next.key.version === route.value.key.version && stamp === viewReadStamp;
 }
 async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: TypeSummary[], stamp = ++viewReadStamp) {
-  const key = next.key;
+  const key = next.key, auth = sessionGeneration;
   typeLoading.value = true;
   currentView.value = { key };
   detail.value = null;
@@ -146,11 +147,11 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
   viewError.value = '';
   try {
     const latest = summaries ?? await refreshCatalogue();
-    if (!currentType(next, stamp)) return;
+    if (auth !== sessionGeneration || !currentType(next, stamp)) return;
     const summary = latest.find(row => row.pin.key.name === key.name && row.pin.key.version === key.version);
     if (!summary) throw new Error(`Type ${key.name} ${key.version} is no longer in the catalogue.`);
     const stored = await api.show(key);
-    if (!currentType(next, stamp)) return;
+    if (auth !== sessionGeneration || !currentType(next, stamp)) return;
     if (stored.pin.key.name !== key.name || stored.pin.key.version !== key.version || stored.pin.digest !== summary.pin.digest || stored.review_token !== summary.review_token) throw new Error('The displayed type no longer matches its current summary.');
     let prior: StoredType | null = null;
     if (summary.previous) {
@@ -159,15 +160,39 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
         if (result.pin.key.name === summary.previous.key.name && result.pin.key.version === summary.previous.key.version && result.pin.digest === summary.previous.digest) prior = result;
       } catch { /* Current detail remains readable when the expected prior cannot be loaded. */ }
     }
-    if (!currentType(next, stamp)) return;
+    if (auth !== sessionGeneration || !currentType(next, stamp)) return;
     detail.value = stored;
     previous.value = prior;
     currentSummary.value = summary;
     currentView.value = { key, digest: stored.pin.digest };
     viewError.value = '';
   } catch (cause) {
-    if (currentType(next, stamp)) viewError.value = cause instanceof Error ? cause.message : String(cause);
+    if (auth === sessionGeneration && currentType(next, stamp)) viewError.value = cause instanceof Error ? cause.message : String(cause);
   } finally { if (stamp === viewReadStamp) typeLoading.value = false; }
+}
+async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, message: string) {
+  const active = route.value, item = detail.value, auth = sessionGeneration, stamp = viewReadStamp;
+  if (discussionBusy.value || active.kind !== 'type' || !item || !currentSummary.value || !session.value) return;
+  discussionBusy.value = true;
+  error.value = '';
+  actionOutcome.value = '';
+  try {
+    await write(item);
+    if (auth !== sessionGeneration || !currentType(active, stamp)) return;
+    actionOutcome.value = message;
+    await loadType(active);
+  } catch (cause) {
+    if (auth === sessionGeneration && currentType(active, stamp)) fail(cause, auth);
+  } finally {
+    discussionBusy.value = false;
+  }
+}
+function addComment(text: string) {
+  return writeDiscussion(item => api.comment({ pin: item.pin, text }), 'Comment added.');
+}
+function decideType(action: 'reject' | 'withdraw', reason: string) {
+  return writeDiscussion(item => api.reject({ target: { pin: item.pin, review_token: item.review_token }, action, reason }),
+    action === 'reject' ? 'Type rejected.' : 'Rejection withdrawn.');
 }
 async function enterRoute(next: Route, old: Route, state: unknown) {
   if (next.kind === 'catalogue') {
@@ -368,7 +393,7 @@ onUnmounted(() => {
   <main v-else-if="route.kind === 'catalogue'" class="page-content"><h1>Types</h1></main>
   <main v-else-if="route.kind === 'type'" class="page-content">
     <h1 v-if="!detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
-    <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
+    <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" :session="session" :discussion-busy="discussionBusy" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" @comment="addComment" @decision="decideType" />
   </main>
   <Approval v-else-if="route.kind === 'approval'" :review="snapshot?.review ?? null" :rows="snapshot?.rows ?? []" :acknowledged="acknowledged" :ready="approvalReady" :busy="transitioning" @acknowledgement="acknowledged = $event" @confirm="confirmReview" @cancel="cancelReview" />
   <main v-else class="page-content"><SignIn @submit="signIn" /></main>

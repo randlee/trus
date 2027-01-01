@@ -1,4 +1,4 @@
-import type { ErrorCode, GroupRequest, GroupReview, SessionInfo, SignInRequest, StoredType, TypeKey, TypeSummary } from './wire';
+import type { CommentRequest, ErrorCode, GroupRequest, GroupReview, RejectRequest, SessionInfo, SignInRequest, StoredType, TypeKey, TypeSummary } from './wire';
 
 const errorCodes = {
   INPUT_INVALID: true, NOT_FOUND: true, PIN_MISMATCH: true, STATE_CONFLICT: true,
@@ -29,6 +29,8 @@ export function createClient(fetcher: Fetcher = fetch) {
     show: (key: TypeKey) => request<StoredType>(`/trus/type?name=${encodeURIComponent(key.name)}&version=${encodeURIComponent(key.version)}`),
     review: (group: GroupRequest) => request<GroupReview>('/trus/group/review', 'POST', group),
     transition: (group: GroupRequest) => request<StoredType[]>('/trus/group', 'POST', group),
+    comment: (input: CommentRequest) => request<TypeKey>('/trus/types/comment', 'POST', input),
+    reject: (input: RejectRequest) => request<StoredType>('/trus/types/reject', 'POST', input),
     signIn: (input: SignInRequest) => request<SessionInfo>('/trus/session', 'POST', input),
     signOut: () => request<{signed_out:boolean}>('/trus/session', 'DELETE'),
   };

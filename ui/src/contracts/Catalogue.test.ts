@@ -60,6 +60,18 @@ describe('catalogue', () => {
     expect(wrapper.emitted('open')?.[0]).toEqual([{ name: 'Alpha', version: '0.2' }, 'changes']);
   });
 
+  it('shows only an exact current-pin rejection in status and its reason', async () => {
+    const rejectedPin = row('Rejected', '1', 'draft').pin;
+    const rejection = { sequence: 1, pin: rejectedPin, kind: 'rejected' as const, author: { name: 'Reviewer', attribution: 'session' as const }, text: 'Schema is unsafe; revise it.', at: 10 };
+    const current = row('Rejected', '1', 'draft', { current_rejection: rejection });
+    const older = row('Rejected', '2', 'draft', { current_rejection: rejection });
+    const wrapper = mountPage([current, older]);
+    expect(wrapper.findAll('tbody .status-col')[0]!.text()).toContain('RejectedSchema is unsafe; revise it.');
+    expect(wrapper.findAll('tbody .status-col')[1]!.text()).not.toContain('Rejected');
+    await wrapper.setProps({ rows: [{ ...current, current_rejection: null }, older] });
+    expect(wrapper.findAll('tbody .status-col')[0]!.text()).toBe('Draft');
+  });
+
   it('retains exact off-page pins, clears on filter changes, and clamps after refresh', async () => {
     const rows = Array.from({ length: 51 }, (_, i) => row(`Type${String(i).padStart(2, '0')}`, '1', 'proposed'));
     const wrapper = mountPage(rows);

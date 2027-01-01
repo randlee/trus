@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import App from '../App.vue';
 import TypePage from './Type.vue';
+import { clearSession, saveSession } from './state';
 import type { TypeTab } from './routes';
-import type { StoredType, TypeSummary } from './wire';
+import type { DiscussionEntry, StoredType, TypeSummary } from './wire';
 
 const pin = { key: { name: 'Example', version: '2' }, digest: 'current-pin' };
 const previousPin = { key: { ...pin.key, version: '1' }, digest: 'previous-pin' };
@@ -39,7 +41,38 @@ const page = (tab: TypeTab, prior: StoredType | null = previous) => mount(TypePa
 });
 
 describe('exact type pages', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); clearSession(); window.history.replaceState(null, '', '/'); });
+  it.each(['navigation', 'session'] as const)('ignores a late exact-pin rejection response after %s changes', async change => {
+    let finish!: (response: Response) => void, request: unknown, typeReads = 0, writes = 0;
+    const pending = new Promise<Response>(resolve => { finish = resolve; });
+    const envelope = (data: unknown) => new Response(JSON.stringify({ ok: true, data }), { status: 200 });
+    const proposed = { ...item, state: 'proposed' as const }, proposedSummary = { ...summary, state: 'proposed' as const };
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url) === '/trus/types/reject') { writes += 1; request = JSON.parse(String(init?.body)); return pending; }
+      if (String(url) === '/trus/session' && init?.method === 'DELETE') return envelope({ signed_out: true });
+      if (String(url).startsWith('/trus/type?')) typeReads += 1;
+      return String(url) === '/trus/types' ? envelope([proposedSummary]) : envelope(proposed);
+    }) as typeof fetch);
+    saveSession({ name: 'Approver', expires_at: Date.now() / 1000 + 3600 });
+    window.history.replaceState(null, '', '#/type/Example/2/history');
+    const app = mount(App);
+    await flushPromises();
+    const initialReads = typeReads;
+    const form = app.findAll('form')[1]!;
+    await form.get('textarea').setValue('Wrong output; reject this pin.');
+    await form.trigger('submit');
+    await form.trigger('submit');
+    expect(writes).toBe(1);
+    expect(request).toEqual({ target: { pin, review_token: 'exact-review' }, action: 'reject', reason: 'Wrong output; reject this pin.' });
+    if (change === 'navigation') await app.get('.app-nav').findAll('button')[1]!.trigger('click');
+    else await app.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
+    finish(envelope(item));
+    await flushPromises();
+    expect(app.text()).not.toContain('Type rejected.');
+    expect(typeReads).toBe(initialReads);
+    if (change === 'session') expect(app.text()).toContain('Sign in');
+    app.unmount();
+  });
   it('renders projected field facts and exact added, changed, and removed fields', async () => {
     const view = page('overview');
     const body = view.get('#fields tbody').text();
@@ -99,6 +132,43 @@ describe('exact type pages', () => {
     }
     await view.setProps({ tab: 'history' });
     expect(view.get('#history-current-pin li').text()).toContain('lock · locker@team');
+  });
+
+  it('orders discussion by sequence, separates attribution and supports exact-pin rejection and withdrawal', async () => {
+    const discussion: DiscussionEntry[] = [
+      { sequence: 1, pin: previousPin, kind: 'rejected', author: { name: 'Same Name', attribution: 'session' }, text: 'Older rejection; superseded.', at: 10 },
+      { sequence: 2, pin: previousPin, kind: 'comment', author: { name: 'Same Name', attribution: 'submitted' }, text: 'Agent follow-up.', at: 20 },
+      { sequence: 3, pin, kind: 'comment', author: { name: 'Same Name', attribution: 'session' }, text: 'Current note.', at: 30 },
+    ];
+    const session = { name: 'Approver', expires_at: Date.now() / 1000 + 3600 };
+    const view = page('history');
+    await view.setProps({ item: { ...item, state: 'proposed', discussion }, summary: { ...summary, state: 'proposed' }, session });
+    const entries = view.get('[aria-label="Discussion"]').findAll('li'), text = view.get('[aria-label="Discussion"]').text();
+    expect(text.indexOf('Older rejection; superseded.')).toBeLessThan(text.indexOf('Current note.'));
+    expect(entries[0]!.text()).toContain('Earlier pin: Example · 1 (previous-pin)');
+    expect(entries[1]!.text()).toContain('Submitted identity: Same Name');
+    expect(entries[2]!.text()).toContain('Signed in: Same Name');
+    await view.findAll('form')[0]!.get('textarea').setValue('Please compare this input; it changed.');
+    await view.findAll('form')[0]!.trigger('submit');
+    expect(view.emitted('comment')).toEqual([['Please compare this input; it changed.']]);
+    expect(view.findAll('button').some(button => button.text() === 'Reject proposal')).toBe(true);
+    await view.findAll('form')[1]!.get('textarea').setValue('Wrong output; reject this pin.');
+    await view.findAll('form')[1]!.trigger('submit');
+    expect(view.emitted('decision')).toEqual([['reject', 'Wrong output; reject this pin.']]);
+    const rejection: DiscussionEntry = { sequence: 4, pin, kind: 'rejected', author: { name: 'Approver', attribution: 'session' }, text: 'Wrong output; reject this pin.', at: 40 };
+    await view.setProps({ item: { ...item, state: 'draft', discussion: [...discussion, rejection] }, summary: { ...summary, state: 'draft', current_rejection: rejection } });
+    expect(view.get('[aria-label="Discussion"]').text()).toContain('Active rejection: Wrong output; reject this pin.');
+    await view.findAll('form')[1]!.get('textarea').setValue('Resolved; ready for review.');
+    await view.findAll('form')[1]!.trigger('submit');
+    expect(view.emitted('decision')?.at(-1)).toEqual(['withdraw', 'Resolved; ready for review.']);
+    const withdrawal: DiscussionEntry = { sequence: 5, pin, kind: 'withdrawal', author: { name: 'Approver', attribution: 'session' }, text: 'Resolved; ready for review.', at: 50 };
+    await view.setProps({ item: { ...item, state: 'draft', discussion: [...discussion, rejection, withdrawal] }, summary: { ...summary, state: 'draft', current_rejection: null } });
+    expect(view.get('[aria-label="Discussion"]').text()).toContain('Wrong output; reject this pin.');
+    expect(view.findAll('button').some(button => button.text() === 'Withdraw rejection')).toBe(false);
+    for (const state of ['locked', 'released'] as const) {
+      await view.setProps({ item: { ...item, state }, summary: { ...summary, state, current_rejection: null } });
+      expect(view.findAll('button').some(button => ['Reject proposal', 'Withdraw rejection'].includes(button.text()))).toBe(false);
+    }
   });
 
   it('keeps evidence reports distinct when slash-delimited case labels would collide', async () => {
