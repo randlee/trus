@@ -1,0 +1,32 @@
+phase = "e"
+phase-lead = "trus-lead"
+architect = "arch-trus"
+integration_branch = "integrate/phase-e"
+base = "develop"
+base_commit = "cfa73256d4ab83579a022c7202574ff4bc6419fd"
+ceiling = "aggressive"
+reduce = ["crates/schema", "crates/service", "crates/store-sqlite", "crates/cli", "ui"]
+plan_root = "trs-phase-e"
+records_source = "docs/plans/phase-e/anchors.md"
+
+[review_modes]
+wave1 = "aggressive"
+wave2 = "conservative"
+
+[[waves]]
+number = 1
+id = "trs-phase-e.waves-wave_1"
+kind = "development"
+sprint_count = 6
+critical_path = 3
+width = 4
+must_follow = 4
+
+[[waves]]
+number = 2
+id = "trs-phase-e.waves-wave_2"
+kind = "fix-only"
+sprint_count = 0
+critical_path = 0
+width = 0
+must_follow = 0
