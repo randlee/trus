@@ -33,9 +33,6 @@ pub fn agent_line(code: &str, cause: impl std::fmt::Display, recovery: &str) -> 
 /// Type-release contract wire API.
 pub mod contract;
 
-/// Contract history wire API.
-pub mod history;
-
 /// Test doubles for contract consumers.
 #[cfg(feature = "test-support")]
 pub mod contract_test_support;

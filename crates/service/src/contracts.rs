@@ -276,7 +276,7 @@ impl<S: ContractStore + ContractActivityRead> ContractApplication for Contracts<
                         .await?
                 )
             }
-            TrusRequest::History(query) => json!(self.activity_page(query).await?),
+            TrusRequest::History(query) => json!(self.store.activity_page(query).await?),
             TrusRequest::Export(v) => json!(self.export(v).await?),
             TrusRequest::List(v) => {
                 if let Some(version) = &v {
@@ -297,12 +297,6 @@ impl<S: ContractStore + ContractActivityRead> ContractApplication for Contracts<
                 json!(self.transition(v, actor).await?)
             }
         }
-    }
-}
-
-impl<S: ContractStore + ContractActivityRead> ContractActivityRead for Contracts<S> {
-    async fn activity_page(&self, query: ActivityQuery) -> Result<ActivityPage, Fault> {
-        self.store.activity_page(query).await
     }
 }
 
@@ -959,17 +953,29 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn activity_read_forwards_the_checked_query_and_fault() {
+    async fn history_dispatch_forwards_the_checked_query_and_result() {
+        let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
+        let page = ActivityPage {
+            events: vec![],
+            next_before: None,
+        };
         let fault = Fault {
             code: ErrorCode::Unavailable,
             message: "activity unavailable".into(),
         };
-        let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
-        let app = app(StoreResults {
-            activity_page: Some(Err(fault.clone())),
-            ..Default::default()
-        });
-        assert_eq!(app.activity_page(query).await.unwrap_err(), fault);
-        assert_eq!(app.store.calls(), [StoreCall::ActivityPage(query)]);
+        for result in [Ok(page), Err(fault)] {
+            let expected = result
+                .clone()
+                .map(|page| serde_json::to_value(page).unwrap());
+            let app = app(StoreResults {
+                activity_page: Some(result),
+                ..Default::default()
+            });
+            assert_eq!(
+                app.handle(TrusRequest::History(query), None).await,
+                expected
+            );
+            assert_eq!(app.store.calls(), [StoreCall::ActivityPage(query)]);
+        }
     }
 }
