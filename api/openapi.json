@@ -59,6 +59,14 @@
         ],
         "type": "object"
       },
+      "AuthorAttribution": {
+        "description": "Whether the identity came from a session or was submitted.",
+        "enum": [
+          "session",
+          "submitted"
+        ],
+        "type": "string"
+      },
       "CaseKey": {
         "description": "Stable identity of a required or reported consumer case.",
         "properties": {
@@ -167,6 +175,13 @@
                   "$ref": "#/components/schemas/Definition",
                   "description": "Exact type definition."
                 },
+                "discussion": {
+                  "description": "Discussion in sequence order across revisions.",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscussionEntry"
+                  },
+                  "type": "array"
+                },
                 "evidence_digest": {
                   "description": "Digest of the evidence for this lock.",
                   "type": "string"
@@ -272,6 +287,17 @@
                 "change": {
                   "$ref": "#/components/schemas/ChangeKind",
                   "description": "Change relative to the previous release."
+                },
+                "current_rejection": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DiscussionEntry",
+                      "description": "Active rejection of the current Draft pin."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "field_names": {
                   "description": "Reachable property names in the submitted schema.",
@@ -544,6 +570,13 @@
                 "$ref": "#/components/schemas/Definition",
                 "description": "Exact type definition."
               },
+              "discussion": {
+                "description": "Discussion in sequence order across revisions.",
+                "items": {
+                  "$ref": "#/components/schemas/DiscussionEntry"
+                },
+                "type": "array"
+              },
               "evidence_digest": {
                 "description": "Digest of the evidence for this lock.",
                 "type": "string"
@@ -720,6 +753,75 @@
           "required_cases"
         ],
         "type": "object"
+      },
+      "DiscussionAuthor": {
+        "description": "Identity displayed with a discussion entry.",
+        "properties": {
+          "attribution": {
+            "$ref": "#/components/schemas/AuthorAttribution",
+            "description": "Source of the displayed identity."
+          },
+          "name": {
+            "description": "Display name recorded with the entry.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "attribution"
+        ],
+        "type": "object"
+      },
+      "DiscussionEntry": {
+        "description": "An immutable discussion event tied to an exact pin.",
+        "properties": {
+          "at": {
+            "description": "Timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "author": {
+            "$ref": "#/components/schemas/DiscussionAuthor",
+            "description": "Author and source of their identity."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscussionKind",
+            "description": "Comment or decision recorded by this entry."
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Exact pin discussed at the time of the entry."
+          },
+          "sequence": {
+            "description": "Position in the discussion for this type version.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Comment text or reason for the decision.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "pin",
+          "kind",
+          "author",
+          "text",
+          "at"
+        ],
+        "type": "object"
+      },
+      "DiscussionKind": {
+        "description": "The kind of event recorded in discussion.",
+        "enum": [
+          "comment",
+          "rejected",
+          "withdrawal"
+        ],
+        "type": "string"
       },
       "EnvelopeFailure": {
         "additionalProperties": false,
@@ -1373,6 +1475,13 @@
             "$ref": "#/components/schemas/Definition",
             "description": "Exact type definition."
           },
+          "discussion": {
+            "description": "Discussion in sequence order across revisions.",
+            "items": {
+              "$ref": "#/components/schemas/DiscussionEntry"
+            },
+            "type": "array"
+          },
           "evidence_digest": {
             "description": "Digest of the evidence for this lock.",
             "type": "string"
@@ -1488,6 +1597,17 @@
           "change": {
             "$ref": "#/components/schemas/ChangeKind",
             "description": "Change relative to the previous release."
+          },
+          "current_rejection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscussionEntry",
+                "description": "Active rejection of the current Draft pin."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "field_names": {
             "description": "Reachable property names in the submitted schema.",

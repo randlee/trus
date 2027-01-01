@@ -206,6 +206,11 @@ export interface components {
             /** @description Artifact path. */
             path: string;
         };
+        /**
+         * @description Whether the identity came from a session or was submitted.
+         * @enum {string}
+         */
+        AuthorAttribution: "session" | "submitted";
         /** @description Stable identity of a required or reported consumer case. */
         CaseKey: {
             /** @description Identifier of the case in its suite. */
@@ -250,6 +255,8 @@ export interface components {
             data: {
                 /** @description Exact type definition. */
                 definition: components["schemas"]["Definition"];
+                /** @description Discussion in sequence order across revisions. */
+                discussion?: components["schemas"]["DiscussionEntry"][];
                 /** @description Digest of the evidence for this lock. */
                 evidence_digest: string;
                 /** @description State changes in recorded order. */
@@ -284,6 +291,7 @@ export interface components {
                 before?: string | null;
                 /** @description Change relative to the previous release. */
                 change: components["schemas"]["ChangeKind"];
+                current_rejection?: components["schemas"]["DiscussionEntry"] | null;
                 /** @description Reachable property names in the submitted schema. */
                 field_names?: string[];
                 /** @description Definition kind. */
@@ -378,6 +386,8 @@ export interface components {
             data: {
                 /** @description Exact type definition. */
                 definition: components["schemas"]["Definition"];
+                /** @description Discussion in sequence order across revisions. */
+                discussion?: components["schemas"]["DiscussionEntry"][];
                 /** @description Digest of the evidence for this lock. */
                 evidence_digest: string;
                 /** @description State changes in recorded order. */
@@ -437,6 +447,39 @@ export interface components {
             /** @description Exact JSON Schema source. */
             schema: string;
         };
+        /** @description Identity displayed with a discussion entry. */
+        DiscussionAuthor: {
+            /** @description Source of the displayed identity. */
+            attribution: components["schemas"]["AuthorAttribution"];
+            /** @description Display name recorded with the entry. */
+            name: string;
+        };
+        /** @description An immutable discussion event tied to an exact pin. */
+        DiscussionEntry: {
+            /**
+             * Format: int64
+             * @description Timestamp in Unix seconds.
+             */
+            at: number;
+            /** @description Author and source of their identity. */
+            author: components["schemas"]["DiscussionAuthor"];
+            /** @description Comment or decision recorded by this entry. */
+            kind: components["schemas"]["DiscussionKind"];
+            /** @description Exact pin discussed at the time of the entry. */
+            pin: components["schemas"]["Pin"];
+            /**
+             * Format: int64
+             * @description Position in the discussion for this type version.
+             */
+            sequence: number;
+            /** @description Comment text or reason for the decision. */
+            text: string;
+        };
+        /**
+         * @description The kind of event recorded in discussion.
+         * @enum {string}
+         */
+        DiscussionKind: "comment" | "rejected" | "withdrawal";
         EnvelopeFailure: {
             data: null;
             error: components["schemas"]["ScError"];
@@ -671,6 +714,8 @@ export interface components {
         StoredType: {
             /** @description Exact type definition. */
             definition: components["schemas"]["Definition"];
+            /** @description Discussion in sequence order across revisions. */
+            discussion?: components["schemas"]["DiscussionEntry"][];
             /** @description Digest of the evidence for this lock. */
             evidence_digest: string;
             /** @description State changes in recorded order. */
@@ -712,6 +757,7 @@ export interface components {
             before?: string | null;
             /** @description Change relative to the previous release. */
             change: components["schemas"]["ChangeKind"];
+            current_rejection?: components["schemas"]["DiscussionEntry"] | null;
             /** @description Reachable property names in the submitted schema. */
             field_names?: string[];
             /** @description Definition kind. */

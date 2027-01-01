@@ -571,6 +571,7 @@ mod tests {
             review_token: "e".repeat(64),
             history: vec![],
             used_by: vec![],
+            discussion: vec![],
         };
         let request = GroupRequest {
             action: Action::Lock,

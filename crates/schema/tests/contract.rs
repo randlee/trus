@@ -295,3 +295,58 @@ fn guarded_add_openapi_field_is_optional_string() {
             .any(|name| name == "if_draft_digest")
     );
 }
+
+#[test]
+fn discussion_fields_are_optional_and_preserve_the_wire_shapes() {
+    let wire = fixture();
+    let mut stored: StoredType =
+        serde_json::from_value(wire["show_response"]["data"].clone()).unwrap();
+    let mut list: Vec<TypeSummary> =
+        serde_json::from_value(wire["list_response"]["data"].clone()).unwrap();
+    assert!(stored.discussion.is_empty());
+    assert!(list.iter().all(|row| row.current_rejection.is_none()));
+    assert!(
+        serde_json::to_value(&stored)
+            .unwrap()
+            .get("discussion")
+            .is_none()
+    );
+    assert!(
+        serde_json::to_value(&list[0])
+            .unwrap()
+            .get("current_rejection")
+            .is_none()
+    );
+
+    let pin = &stored.pin;
+    let comment = serde_json::json!({"pin":pin,"text":"question","submitted_by":"agent@team"});
+    assert_eq!(
+        serde_json::to_value(serde_json::from_value::<CommentRequest>(comment.clone()).unwrap())
+            .unwrap(),
+        comment
+    );
+    let reject = serde_json::json!({
+        "target":{"pin":pin,"review_token":stored.review_token},
+        "action":"reject","reason":"correction required"
+    });
+    assert_eq!(
+        serde_json::to_value(serde_json::from_value::<RejectRequest>(reject.clone()).unwrap())
+            .unwrap(),
+        reject
+    );
+    let entry = serde_json::json!({
+        "sequence": 1, "pin": pin, "kind":"rejected", "author":{"name":"approver","attribution":"session"},
+        "text":"correction required", "at":42
+    });
+    let entry: DiscussionEntry = serde_json::from_value(entry).unwrap();
+    stored.discussion.push(entry.clone());
+    list[0].current_rejection = Some(entry);
+    assert_eq!(
+        serde_json::from_value::<StoredType>(serde_json::to_value(&stored).unwrap()).unwrap(),
+        stored
+    );
+    assert_eq!(
+        serde_json::from_value::<TypeSummary>(serde_json::to_value(&list[0]).unwrap()).unwrap(),
+        list[0]
+    );
+}

@@ -354,6 +354,86 @@ pub struct ExportDocument {
     pub definition_json: String,
 }
 
+/// An exact-pin comment submission.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct CommentRequest {
+    /// Exact type version and digest.
+    pub pin: Pin,
+    /// Comment text.
+    pub text: String,
+    /// Optional submitted identity for an agent comment.
+    pub submitted_by: Option<String>,
+}
+
+/// Decision to record against an exact pin.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum RejectionAction {
+    Reject,
+    Withdraw,
+}
+
+/// A rejection or withdrawal with the state token seen by the approver.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct RejectRequest {
+    /// Exact reviewed pin and its current token.
+    pub target: ReviewedType,
+    /// Decision to record.
+    pub action: RejectionAction,
+    /// Reason for the decision.
+    pub reason: String,
+}
+
+/// The kind of event recorded in discussion.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum DiscussionKind {
+    Comment,
+    Rejected,
+    Withdrawal,
+}
+
+/// Whether the identity came from a session or was submitted.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum AuthorAttribution {
+    Session,
+    Submitted,
+}
+
+/// Identity displayed with a discussion entry.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DiscussionAuthor {
+    /// Display name recorded with the entry.
+    pub name: String,
+    /// Source of the displayed identity.
+    pub attribution: AuthorAttribution,
+}
+
+/// An immutable discussion event tied to an exact pin.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct DiscussionEntry {
+    /// Position in the discussion for this type version.
+    pub sequence: u64,
+    /// Exact pin discussed at the time of the entry.
+    pub pin: Pin,
+    /// Comment or decision recorded by this entry.
+    pub kind: DiscussionKind,
+    /// Author and source of their identity.
+    pub author: DiscussionAuthor,
+    /// Comment text or reason for the decision.
+    pub text: String,
+    /// Timestamp in Unix seconds.
+    pub at: u64,
+}
+
 /// Full stored definition, state, and evidence.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -382,6 +462,9 @@ pub struct StoredType {
     pub history: Vec<HistoryEntry>,
     /// Type versions that reference this version.
     pub used_by: Vec<Pin>,
+    /// Discussion in sequence order across revisions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub discussion: Vec<DiscussionEntry>,
 }
 
 /// Comparison with the previous released version.
@@ -428,6 +511,9 @@ pub struct TypeSummary {
     pub passing_languages: Vec<String>,
     /// Most recent state change, if present.
     pub last_change: Option<HistoryEntry>,
+    /// Active rejection of the current Draft pin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current_rejection: Option<DiscussionEntry>,
 }
 
 /// Stable machine-readable contract failure code.
@@ -485,6 +571,19 @@ pub trait ContractStore: Send + Sync + 'static {
         input: FirstReview,
         at: u64,
     ) -> impl Future<Output = Result<(), Fault>> + Send;
+    fn append_comment(
+        &self,
+        pin: Pin,
+        text: String,
+        author: DiscussionAuthor,
+        at: u64,
+    ) -> impl Future<Output = Result<(), Fault>> + Send;
+    fn decide_rejection(
+        &self,
+        request: RejectRequest,
+        actor: Actor,
+        at: u64,
+    ) -> impl Future<Output = Result<StoredType, Fault>> + Send;
     fn drop_unlocked(&self, key: &TypeKey) -> impl Future<Output = Result<(), Fault>> + Send;
     fn record_evidence(
         &self,
@@ -621,17 +720,28 @@ pub fn review_token(
     evidence: &Digest,
     qa_sign_offs: &[SignOff],
 ) -> Digest {
+    review_token_with_decision(pin, state, lock_id, evidence, qa_sign_offs, None)
+}
+
+/// Bind the latest decision sequence when this exact pin has a decision.
+pub fn review_token_with_decision(
+    pin: &Pin,
+    state: TypeState,
+    lock_id: Option<&str>,
+    evidence: &Digest,
+    qa_sign_offs: &[SignOff],
+    decision: Option<u64>,
+) -> Digest {
     let mut sign_offs: Vec<_> = qa_sign_offs.iter().collect();
     sign_offs.sort_by(|left, right| left.reviewer.cmp(&right.reviewer));
-    sha256_hex(
-        canonical_json(serde_json::json!([
-            "trus-review-v1",
-            pin,
-            state,
-            lock_id,
-            evidence,
-            sign_offs
-        ]))
-        .as_bytes(),
-    )
+    let mut frame = vec![
+        serde_json::json!("trus-review-v1"),
+        serde_json::json!(pin),
+        serde_json::json!(state),
+        serde_json::json!(lock_id),
+        serde_json::json!(evidence),
+        serde_json::json!(sign_offs),
+    ];
+    frame.extend(decision.map(|sequence| serde_json::json!(sequence)));
+    sha256_hex(canonical_json(serde_json::Value::Array(frame)).as_bytes())
 }
