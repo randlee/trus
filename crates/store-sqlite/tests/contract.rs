@@ -83,6 +83,7 @@ fn sample(name: &str, version: &str) -> AddRequest {
         case_id: "case".into(),
     };
     AddRequest {
+        submitted_actor: None,
         if_draft_digest: None,
         key: TypeKey {
             name: name.into(),
@@ -151,6 +152,7 @@ async fn sign(
 }
 fn report(row: &StoredType, outcome: Outcome) -> EvidenceRequest {
     EvidenceRequest {
+        submitted_actor: None,
         pin: row.pin.clone(),
         lock_id: row.lock_id.clone(),
         evidence: EvidenceInput::Report(CaseReport {
@@ -165,6 +167,7 @@ fn report(row: &StoredType, outcome: Outcome) -> EvidenceRequest {
 }
 fn qa(row: &StoredType, reviewer: &str, outcome: Outcome) -> EvidenceRequest {
     EvidenceRequest {
+        submitted_actor: None,
         pin: row.pin.clone(),
         lock_id: row.lock_id.clone(),
         evidence: EvidenceInput::Qa(QaReview {
@@ -669,6 +672,7 @@ async fn draft_gates_and_exact_pins_are_enforced() {
             ErrorCode::PinMismatch
         );
         let invalid_evidence = EvidenceRequest {
+            submitted_actor: None,
             pin: p,
             lock_id: Some("lock".into()),
             evidence: EvidenceInput::Qa(QaReview {

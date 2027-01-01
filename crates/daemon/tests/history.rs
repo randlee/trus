@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use api_types::{
-    contract::{ErrorCode, Fault},
+    contract::{Actor, ContractApplication, ErrorCode, Fault, TrusRequest},
     history::{ActivityEvent, ActivityPage, ActivityQuery, ActivityResponse, ContractActivityRead},
 };
 use axum::{
@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 use trus_daemon::routes::history_routes;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct ActivityFeed {
-    events: Mutex<Vec<ActivityEvent>>,
-    calls: Mutex<Vec<ActivityQuery>>,
+    events: Arc<Mutex<Vec<ActivityEvent>>>,
+    calls: Arc<Mutex<Vec<ActivityQuery>>>,
 }
 
 impl ContractActivityRead for ActivityFeed {
@@ -43,6 +43,16 @@ impl ContractActivityRead for ActivityFeed {
     }
 }
 
+impl ContractApplication for ActivityFeed {
+    async fn handle(&self, request: TrusRequest, actor: Option<Actor>) -> Result<Value, Fault> {
+        assert!(actor.is_none());
+        let TrusRequest::History(query) = request else {
+            panic!("expected activity read")
+        };
+        Ok(serde_json::to_value(self.activity_page(query).await?).unwrap())
+    }
+}
+
 async fn get(router: &Router, path: &str) -> (StatusCode, Value) {
     let response = router
         .clone()
@@ -65,7 +75,7 @@ async fn history_keeps_exact_pages_across_a_controlled_append() {
     let mut third = page.events[1].clone();
     third.id = "9007199254741002".into();
 
-    let reader = Arc::new(ActivityFeed::default());
+    let reader = ActivityFeed::default();
     let router = history_routes(reader.clone());
     let openapi = serde_json::to_value(router.get_openapi()).unwrap();
     assert_eq!(
@@ -118,7 +128,7 @@ async fn history_keeps_exact_pages_across_a_controlled_append() {
 
 #[tokio::test]
 async fn history_refuses_bad_queries_before_calling_the_reader() {
-    let reader = Arc::new(ActivityFeed::default());
+    let reader = ActivityFeed::default();
     let router = history_routes(reader.clone()).into();
     for query in [
         "before=",

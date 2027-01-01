@@ -415,6 +415,7 @@ async fn only_the_definition_flag_supplies_the_guard() {
         assert!(passed);
         let actual: Value = serde_json::from_slice(&bytes).unwrap();
         let mut expected = draft.clone();
+        expected["submitted_actor"] = serde_json::json!("agent@team");
         if let Some(value) = guard {
             expected["if_draft_digest"] = serde_json::json!(value);
         }
@@ -458,10 +459,9 @@ async fn only_the_definition_flag_supplies_the_guard() {
     std::fs::write(&path, positional.to_string()).unwrap();
     let (_, bytes, passed, _) = exchange(&definition, 200, &reply).await;
     assert!(passed);
-    assert_eq!(
-        serde_json::from_slice::<Value>(&bytes).unwrap(),
-        wire["add_request"]
-    );
+    let mut expected = wire["add_request"].clone();
+    expected["submitted_actor"] = serde_json::json!("agent@team");
+    assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap(), expected);
     for authored in [Value::Null, serde_json::json!(digest)] {
         let mut positional = positional.clone();
         positional.as_array_mut().unwrap().push(authored);
