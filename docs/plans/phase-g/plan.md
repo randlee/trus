@@ -21,7 +21,7 @@ The daemon startup flag and error catalogue gap remain in their own backlog bead
 ## Boundaries
 
 - **Schema and API types** own the History event, page and cursor contract and
-  the existing Store port. UIs and HTTP tests consume one shared fixture.
+  the additive ContractActivityRead port. UIs and HTTP tests consume one shared fixture.
 - **SQLite** owns migration, transactional event writes, the authoritative
   sequence, exact target availability, and report lifecycle. Global History
   starts empty on upgrade.
@@ -67,3 +67,10 @@ is the DAG maximum. Staffing is bounded by the available developers.
 
 The integration sprint also consumes the Proposed Evidence component so its
 real-browser acceptance cannot finish before that component is ready.
+
+Before each UI push, its sprint owner builds and stages the matching daemon
+release UI payload in that commit, then verifies it. The worktree is shared
+only by Lintel's sequential UI tasks. Strut and Trestle use separate branches
+from the reviewed execution base and exchange exact prerequisite commits. The
+lead merges their boundary changes before Strut's integration and merges its
+result before the wave freeze.
