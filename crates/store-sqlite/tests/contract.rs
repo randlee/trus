@@ -185,7 +185,7 @@ async fn state_evidence_and_atomic_release() {
     .await
     .unwrap();
     let req = sample("A", "1");
-    let pin = store.put_draft(req.clone()).await.unwrap();
+    let pin = store.put_draft(req.clone(), 1, None).await.unwrap();
     let draft = store.get(&pin.key).await.unwrap();
     assert_eq!(draft.schema_match, req.schema_match);
     assert_eq!(
@@ -217,8 +217,8 @@ async fn state_evidence_and_atomic_release() {
         .unwrap()
         .remove(0);
     for fault in [
-        store.put_draft(req.clone()).await.unwrap_err(),
-        store.drop_unlocked(&pin.key).await.unwrap_err(),
+        store.put_draft(req.clone(), 1, None).await.unwrap_err(),
+        store.drop_unlocked(&pin.key, 1, None).await.unwrap_err(),
         sign(&store, &pin, "new@team", Outcome::Pass)
             .await
             .unwrap_err(),
@@ -241,17 +241,17 @@ async fn state_evidence_and_atomic_release() {
         ErrorCode::EvidenceRequired
     );
     store
-        .record_evidence(report(&locked, Outcome::Pass), 20)
+        .record_evidence(report(&locked, Outcome::Pass), 20, None)
         .await
         .unwrap();
     let row = store.get(&pin.key).await.unwrap();
     store
-        .record_evidence(qa(&row, "a@team", Outcome::Pass), 21)
+        .record_evidence(qa(&row, "a@team", Outcome::Pass), 21, None)
         .await
         .unwrap();
     let row = store.get(&pin.key).await.unwrap();
     store
-        .record_evidence(qa(&row, "b@team", Outcome::Fail), 22)
+        .record_evidence(qa(&row, "b@team", Outcome::Fail), 22, None)
         .await
         .unwrap();
     let row = store.get(&pin.key).await.unwrap();
@@ -263,7 +263,7 @@ async fn state_evidence_and_atomic_release() {
         ErrorCode::EvidenceRequired
     );
     store
-        .record_evidence(qa(&row, "b@team", Outcome::Pass), 23)
+        .record_evidence(qa(&row, "b@team", Outcome::Pass), 23, None)
         .await
         .unwrap();
     let ready = store.get(&pin.key).await.unwrap();
@@ -281,8 +281,8 @@ async fn state_evidence_and_atomic_release() {
     assert_eq!(released.state, TypeState::Released);
     assert_eq!(released.history.last().unwrap().actor, "approver");
     for fault in [
-        store.put_draft(req).await.unwrap_err(),
-        store.drop_unlocked(&pin.key).await.unwrap_err(),
+        store.put_draft(req, 1, None).await.unwrap_err(),
+        store.drop_unlocked(&pin.key, 1, None).await.unwrap_err(),
         sign(&store, &pin, "new@team", Outcome::Pass)
             .await
             .unwrap_err(),
@@ -307,11 +307,11 @@ async fn export_refuses_byte_level_tampering_and_show_sorts_dependants() {
         .definition
         .references
         .push(self_reference.key.clone());
-    let p = store.put_draft(self_reference).await.unwrap();
+    let p = store.put_draft(self_reference, 1, None).await.unwrap();
     for name in ["Z", "B"] {
         let mut v = sample(name, "1");
         v.definition.references.push(p.key.clone());
-        store.put_draft(v).await.unwrap();
+        store.put_draft(v, 1, None).await.unwrap();
     }
     let names: Vec<_> = store
         .get(&p.key)
@@ -358,9 +358,9 @@ async fn replacement_unlock_and_evidence_invalidation() {
     .await
     .unwrap();
     let req = sample("A", "1");
-    let p = store.put_draft(req.clone()).await.unwrap();
+    let p = store.put_draft(req.clone(), 1, None).await.unwrap();
     sign(&store, &p, "a@team", Outcome::Pass).await.unwrap();
-    store.put_draft(req).await.unwrap();
+    store.put_draft(req, 1, None).await.unwrap();
     let replaced = store.get(&p.key).await.unwrap();
     assert_eq!(replaced.state, TypeState::Draft);
     assert!(replaced.sign_offs.is_empty());
@@ -371,17 +371,17 @@ async fn replacement_unlock_and_evidence_invalidation() {
         .unwrap()
         .remove(0);
     store
-        .record_evidence(report(&locked, Outcome::Pass), 1)
+        .record_evidence(report(&locked, Outcome::Pass), 1, None)
         .await
         .unwrap();
     let with_report = store.get(&p.key).await.unwrap();
     store
-        .record_evidence(qa(&with_report, "q@team", Outcome::Pass), 2)
+        .record_evidence(qa(&with_report, "q@team", Outcome::Pass), 2, None)
         .await
         .unwrap();
     let signed = store.get(&p.key).await.unwrap();
     store
-        .record_evidence(report(&signed, Outcome::Pass), 3)
+        .record_evidence(report(&signed, Outcome::Pass), 3, None)
         .await
         .unwrap();
     let rerun = store.get(&p.key).await.unwrap();
@@ -440,21 +440,21 @@ async fn upgrades_legacy_widget_database() {
         .unwrap();
     assert_eq!(name, "retained");
     conn.close().await.unwrap();
-    assert!(store.put_draft(sample("A", "1")).await.is_ok());
+    assert!(store.put_draft(sample("A", "1"), 1, None).await.is_ok());
 }
 
 async fn ready(store: &trus_store_sqlite::Store, request: AddRequest) -> StoredType {
-    let p = store.put_draft(request).await.unwrap();
+    let p = store.put_draft(request, 1, None).await.unwrap();
     sign(store, &p, "r@team", Outcome::Pass).await.unwrap();
     let row = store.get(&p.key).await.unwrap();
     let row = advance(store, Action::Lock, &row).await.unwrap().remove(0);
     store
-        .record_evidence(report(&row, Outcome::Pass), 1)
+        .record_evidence(report(&row, Outcome::Pass), 1, None)
         .await
         .unwrap();
     let row = store.get(&p.key).await.unwrap();
     store
-        .record_evidence(qa(&row, "q@team", Outcome::Pass), 2)
+        .record_evidence(qa(&row, "q@team", Outcome::Pass), 2, None)
         .await
         .unwrap();
     store.get(&p.key).await.unwrap()
@@ -643,7 +643,7 @@ async fn draft_gates_and_exact_pins_are_enforced() {
         if empty_cases {
             req.definition.required_cases.clear();
         }
-        let p = store.put_draft(req).await.unwrap();
+        let p = store.put_draft(req, 1, None).await.unwrap();
         sign(&store, &p, "r@team", Outcome::Skip).await.unwrap();
         assert_eq!(
             sign(&store, &p, "r@team", Outcome::Pass)
@@ -680,7 +680,7 @@ async fn draft_gates_and_exact_pins_are_enforced() {
         };
         assert_eq!(
             store
-                .record_evidence(invalid_evidence, 1)
+                .record_evidence(invalid_evidence, 1, None)
                 .await
                 .unwrap_err()
                 .code,
@@ -700,7 +700,7 @@ async fn stale_qa_and_failing_reports_block_release() {
     let ready = ready(&store, sample("A", "1")).await;
     for outcome in [Outcome::Fail, Outcome::Skip] {
         store
-            .record_evidence(report(&ready, outcome), 5)
+            .record_evidence(report(&ready, outcome), 5, None)
             .await
             .unwrap();
         let current = store.get(&ready.pin.key).await.unwrap();
@@ -713,7 +713,7 @@ async fn stale_qa_and_failing_reports_block_release() {
         );
         assert_eq!(
             store
-                .record_evidence(qa(&ready, "q@team", Outcome::Pass), 6)
+                .record_evidence(qa(&ready, "q@team", Outcome::Pass), 6, None)
                 .await
                 .unwrap_err()
                 .code,
@@ -761,7 +761,7 @@ async fn catalogue_uses_kind_specific_sorted_summaries() {
         let mut v = sample(name, "1");
         v.definition.kind = kind.into();
         v.definition.schema = schema.into();
-        store.put_draft(v).await.unwrap();
+        store.put_draft(v, 1, None).await.unwrap();
         let rows = store.list(None).await.unwrap();
         assert_eq!(
             rows.iter().find(|r| r.pin.key.name == name).unwrap().after,
@@ -803,24 +803,37 @@ async fn drop_removes_unlocked_types_and_children_but_refuses_locked() {
     let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
-    let draft = store.put_draft(sample("Draft", "1")).await.unwrap();
+    let draft = store
+        .put_draft(sample("Draft", "1"), 1, None)
+        .await
+        .unwrap();
     sign(&store, &draft, "a@team", Outcome::Fail).await.unwrap();
-    let proposed = store.put_draft(sample("Proposed", "1")).await.unwrap();
+    let proposed = store
+        .put_draft(sample("Proposed", "1"), 1, None)
+        .await
+        .unwrap();
     sign(&store, &proposed, "a@team", Outcome::Pass)
         .await
         .unwrap();
-    let locked = store.put_draft(sample("Locked", "1")).await.unwrap();
+    let locked = store
+        .put_draft(sample("Locked", "1"), 1, None)
+        .await
+        .unwrap();
     sign(&store, &locked, "a@team", Outcome::Pass)
         .await
         .unwrap();
     let row = store.get(&locked.key).await.unwrap();
     advance(&store, Action::Lock, &row).await.unwrap();
     assert_eq!(
-        store.drop_unlocked(&locked.key).await.unwrap_err().code,
+        store
+            .drop_unlocked(&locked.key, 1, None)
+            .await
+            .unwrap_err()
+            .code,
         ErrorCode::StateConflict
     );
     for p in [draft, proposed] {
-        store.drop_unlocked(&p.key).await.unwrap();
+        store.drop_unlocked(&p.key, 1, None).await.unwrap();
         assert_eq!(
             store.get(&p.key).await.unwrap_err().code,
             ErrorCode::NotFound
@@ -1201,7 +1214,7 @@ async fn catalogue_field_names_follow_reachable_schemas_per_exact_version() {
     for (version, schema) in schemas {
         let mut request = sample("Record", version);
         request.definition.schema = schema.into();
-        store.put_draft(request).await.unwrap();
+        store.put_draft(request, 1, None).await.unwrap();
     }
     let first = store.list(Some("1")).await.unwrap();
     assert_eq!(first.len(), 1);
@@ -1249,7 +1262,7 @@ async fn catalogue_field_names_bounds_wide_property_work() {
         .collect();
     let mut request = sample("Wide", "1");
     request.definition.schema = serde_json::json!({"properties": properties}).to_string();
-    store.put_draft(request).await.unwrap();
+    store.put_draft(request, 1, None).await.unwrap();
     let rows = store.list(None).await.unwrap();
     assert_eq!(rows[0].field_names.len(), 4095);
     assert_eq!(rows[0].field_names.first().unwrap(), "field-0000");
@@ -1272,7 +1285,7 @@ async fn catalogue_indexes_reachable_fields_in_pattern_schemas_with_a_work_bound
         "$defs": {"unused": {"properties": {"hidden": {}}}}
     }"#
     .into();
-    store.put_draft(small).await.unwrap();
+    store.put_draft(small, 1, None).await.unwrap();
     let fields = &store.list(Some("1")).await.unwrap()[0].field_names;
     assert_eq!(fields, &["by_code", "serial"]);
     assert!(
@@ -1291,7 +1304,7 @@ async fn catalogue_indexes_reachable_fields_in_pattern_schemas_with_a_work_bound
         .collect();
     let mut wide = sample("Patterns", "2");
     wide.definition.schema = serde_json::json!({"patternProperties": patterns}).to_string();
-    store.put_draft(wide).await.unwrap();
+    store.put_draft(wide, 1, None).await.unwrap();
     assert!(
         store.list(Some("2")).await.unwrap()[0]
             .field_names
@@ -1309,21 +1322,21 @@ async fn guarded_add_checks_preconditions_before_review_mutation() {
     .unwrap();
     let mut request = sample("Missing", "1");
     request.if_draft_digest = Some("a".repeat(64));
-    let first = store.put_draft(request.clone()).await.unwrap();
+    let first = store.put_draft(request.clone(), 1, None).await.unwrap();
     request.if_draft_digest = Some(first.digest.clone());
     request.definition.model = "replacement".into();
-    let replacement = store.put_draft(request.clone()).await.unwrap();
+    let replacement = store.put_draft(request.clone(), 1, None).await.unwrap();
     assert_ne!(replacement.digest, first.digest);
     let before = store.get(&first.key).await.unwrap();
     assert_eq!(
-        store.put_draft(request).await.unwrap_err().code,
+        store.put_draft(request, 1, None).await.unwrap_err().code,
         ErrorCode::PinMismatch
     );
     assert_eq!(store.get(&first.key).await.unwrap(), before);
 
     for outcome in [Outcome::Pass, Outcome::Fail, Outcome::Skip] {
         let name = format!("Review{outcome:?}");
-        let pin = store.put_draft(sample(&name, "1")).await.unwrap();
+        let pin = store.put_draft(sample(&name, "1"), 1, None).await.unwrap();
         sign(&store, &pin, "reviewer@team", outcome).await.unwrap();
         let before = store.get(&pin.key).await.unwrap();
         let mut request = sample(&name, "1");
@@ -1334,18 +1347,26 @@ async fn guarded_add_checks_preconditions_before_review_mutation() {
             ErrorCode::PinMismatch
         };
         assert_eq!(
-            store.put_draft(request.clone()).await.unwrap_err().code,
+            store
+                .put_draft(request.clone(), 1, None)
+                .await
+                .unwrap_err()
+                .code,
             expected
         );
         assert_eq!(store.get(&pin.key).await.unwrap(), before);
         request.if_draft_digest = Some(pin.digest.clone());
         assert_eq!(
-            store.put_draft(request.clone()).await.unwrap_err().code,
+            store
+                .put_draft(request.clone(), 1, None)
+                .await
+                .unwrap_err()
+                .code,
             ErrorCode::StateConflict
         );
         assert_eq!(store.get(&pin.key).await.unwrap(), before);
         request.if_draft_digest = None;
-        store.put_draft(request).await.unwrap();
+        store.put_draft(request, 1, None).await.unwrap();
         let after = store.get(&pin.key).await.unwrap();
         assert_eq!(after.state, TypeState::Draft);
         assert!(after.sign_offs.is_empty());
@@ -1354,7 +1375,7 @@ async fn guarded_add_checks_preconditions_before_review_mutation() {
     let mut request = sample("LockedGuard", "1");
     request.if_draft_digest = Some(locked.pin.digest.clone());
     assert_eq!(
-        store.put_draft(request).await.unwrap_err().code,
+        store.put_draft(request, 1, None).await.unwrap_err().code,
         ErrorCode::StateConflict
     );
     assert_eq!(store.get(&locked.pin.key).await.unwrap(), locked);
@@ -1365,7 +1386,7 @@ async fn guarded_add_checks_preconditions_before_review_mutation() {
     let mut request = sample("LockedGuard", "1");
     request.if_draft_digest = Some(released.pin.digest.clone());
     assert_eq!(
-        store.put_draft(request).await.unwrap_err().code,
+        store.put_draft(request, 1, None).await.unwrap_err().code,
         ErrorCode::StateConflict
     );
     assert_eq!(store.get(&released.pin.key).await.unwrap(), released);
@@ -1403,10 +1424,10 @@ async fn decisions_require_current_pin_state_and_token() {
         .await
         .unwrap();
     let input = sample("Decisions", "1");
-    let pin = store.put_draft(input).await.unwrap();
+    let pin = store.put_draft(input, 1, None).await.unwrap();
     let mut dependent = sample("UsesDecisions", "1");
     dependent.definition.references.push(pin.key.clone());
-    let dependent_pin = store.put_draft(dependent).await.unwrap();
+    let dependent_pin = store.put_draft(dependent, 1, None).await.unwrap();
     let draft = store.get(&pin.key).await.unwrap();
     assert_eq!(
         decide(&store, &draft, RejectionAction::Reject)
@@ -1572,7 +1593,7 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
     .unwrap();
     for (name, guarded) in [("Ordinary", false), ("Guarded", true)] {
         let input = sample(name, "1");
-        let pin = store.put_draft(input.clone()).await.unwrap();
+        let pin = store.put_draft(input.clone(), 1, None).await.unwrap();
         let author = DiscussionAuthor {
             name: "agent@team".into(),
             attribution: AuthorAttribution::Submitted,
@@ -1594,7 +1615,7 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
             .unwrap();
         let mut request = input.clone();
         request.if_draft_digest = guarded.then(|| pin.digest.clone());
-        let fault = store.put_draft(request.clone()).await.unwrap_err();
+        let fault = store.put_draft(request.clone(), 1, None).await.unwrap_err();
         assert_eq!(fault.code, ErrorCode::StateConflict);
         assert_eq!(fault.message, "pin is rejected");
         assert_eq!(
@@ -1608,7 +1629,11 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
         let mut stale_identical = request.clone();
         stale_identical.if_draft_digest = Some("f".repeat(64));
         assert_eq!(
-            store.put_draft(stale_identical).await.unwrap_err().code,
+            store
+                .put_draft(stale_identical, 1, None)
+                .await
+                .unwrap_err()
+                .code,
             ErrorCode::PinMismatch
         );
         assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
@@ -1618,11 +1643,11 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
         let mut stale = request.clone();
         stale.if_draft_digest = Some("f".repeat(64));
         assert_eq!(
-            store.put_draft(stale).await.unwrap_err().code,
+            store.put_draft(stale, 1, None).await.unwrap_err().code,
             ErrorCode::PinMismatch
         );
         assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
-        let corrected = store.put_draft(request).await.unwrap();
+        let corrected = store.put_draft(request, 1, None).await.unwrap();
         let current = store.get(&pin.key).await.unwrap();
         assert_eq!(current.pin, corrected);
         assert!(current.sign_offs.is_empty());
@@ -1671,7 +1696,7 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
         assert_eq!(commented.discussion[3].pin, corrected);
         advance(&store, Action::Unlock, &commented).await.unwrap();
 
-        store.drop_unlocked(&pin.key).await.unwrap();
+        store.drop_unlocked(&pin.key, 1, None).await.unwrap();
         assert_eq!(
             store.get(&pin.key).await.unwrap_err().code,
             ErrorCode::NotFound
@@ -1684,7 +1709,7 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
                 .code,
             ErrorCode::NotFound
         );
-        assert_eq!(store.put_draft(input).await.unwrap(), pin);
+        assert_eq!(store.put_draft(input, 1, None).await.unwrap(), pin);
         let readded = store.get(&pin.key).await.unwrap();
         assert_eq!(readded.discussion, commented.discussion);
         assert_eq!(

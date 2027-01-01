@@ -110,7 +110,9 @@ impl<S: ContractStore> Contracts<S> {
                 digest: digest.clone(),
             })?;
         }
-        self.store.put_draft(input).await
+        self.store
+            .put_draft(input, self.clock.now_seconds(), None)
+            .await
     }
     pub async fn first_review(&self, input: FirstReview) -> Result<(), Fault> {
         validate_pin(&input.pin)?;
@@ -159,12 +161,14 @@ impl<S: ContractStore> Contracts<S> {
             _ => {}
         }
         self.store
-            .record_evidence(input, self.clock.now_seconds())
+            .record_evidence(input, self.clock.now_seconds(), None)
             .await
     }
     pub async fn drop(&self, key: TypeKey) -> Result<(), Fault> {
         validate_key(&key)?;
-        self.store.drop_unlocked(&key).await
+        self.store
+            .drop_unlocked(&key, self.clock.now_seconds(), None)
+            .await
     }
     pub async fn export(&self, p: Pin) -> Result<ExportDocument, Fault> {
         validate_pin(&p)?;
@@ -338,7 +342,10 @@ mod tests {
             let mut v = input();
             v.schema_match.outcome = outcome;
             assert_eq!(app.submit(v.clone()).await.unwrap(), pin_value());
-            assert_eq!(app.store.calls().last(), Some(&StoreCall::PutDraft(v)));
+            assert_eq!(
+                app.store.calls().last(),
+                Some(&StoreCall::PutDraft(v, 123, None))
+            );
         }
         let count = app.store.calls().len();
         for which in 0..4 {
@@ -371,7 +378,10 @@ mod tests {
         let mut request = input();
         request.if_draft_digest = Some("a".repeat(64));
         app.submit(request.clone()).await.unwrap();
-        assert_eq!(app.store.calls(), vec![StoreCall::PutDraft(request)]);
+        assert_eq!(
+            app.store.calls(),
+            vec![StoreCall::PutDraft(request, 123, None)]
+        );
     }
     #[tokio::test]
     async fn submission_preserves_reference_and_schema_match_faults() {
@@ -457,7 +467,7 @@ mod tests {
         app.evidence(qa.clone()).await.unwrap();
         assert_eq!(
             app.store.calls().last(),
-            Some(&StoreCall::RecordEvidence(qa.clone(), 123))
+            Some(&StoreCall::RecordEvidence(qa.clone(), 123, None))
         );
         let mut bad_reviewer = qa.clone();
         if let EvidenceInput::Qa(ref mut review) = bad_reviewer.evidence {
@@ -500,7 +510,7 @@ mod tests {
             app.evidence(e.clone()).await.unwrap();
             assert_eq!(
                 app.store.calls().last(),
-                Some(&StoreCall::RecordEvidence(e, 123))
+                Some(&StoreCall::RecordEvidence(e, 123, None))
             );
         }
         let count = app.store.calls().len();
@@ -853,5 +863,29 @@ mod tests {
             expected.push(StoreCall::DecideRejection(input, actor.clone(), 123));
         }
         assert_eq!(app.store.calls(), expected);
+    }
+
+    #[tokio::test]
+    async fn add_replace_and_drop_forward_the_server_clock() {
+        let app = app(StoreResults {
+            put_draft: Some(Ok(pin_value())),
+            drop_unlocked: Some(Ok(())),
+            ..Default::default()
+        });
+        let original = input();
+        let mut replacement = original.clone();
+        replacement.definition.model.push_str(" revised");
+        replacement.schema_match.model_hash = sha256_hex(replacement.definition.model.as_bytes());
+        app.submit(original.clone()).await.unwrap();
+        app.submit(replacement.clone()).await.unwrap();
+        app.drop(key()).await.unwrap();
+        assert_eq!(
+            app.store.calls(),
+            [
+                StoreCall::PutDraft(original, 123, None),
+                StoreCall::PutDraft(replacement, 123, None),
+                StoreCall::DropUnlocked(key(), 123, None),
+            ]
+        );
     }
 }
