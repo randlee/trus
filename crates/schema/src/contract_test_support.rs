@@ -11,12 +11,12 @@ pub enum StoreCall {
     Get(TypeKey),
     Export(Pin),
     List(Option<String>),
-    PutDraft(AddRequest, u64, Option<String>),
+    PutDraft(AddRequest, u64),
     FirstReview(FirstReview, u64),
     AppendComment(Pin, String, DiscussionAuthor, u64),
     DecideRejection(RejectRequest, Actor, u64),
     DropUnlocked(TypeKey, u64, Option<String>),
-    RecordEvidence(EvidenceRequest, u64, Option<String>),
+    RecordEvidence(EvidenceRequest, u64),
     Review(GroupRequest),
     Transition(TransitionRequest),
 }
@@ -94,16 +94,8 @@ impl ContractStore for RecordingStore {
         )
     }
 
-    async fn put_draft(
-        &self,
-        input: AddRequest,
-        at: u64,
-        submitted_actor: Option<&str>,
-    ) -> Result<Pin, Fault> {
-        self.record(
-            StoreCall::PutDraft(input, at, submitted_actor.map(str::to_owned)),
-            &self.results.put_draft,
-        )
+    async fn put_draft(&self, input: AddRequest, at: u64) -> Result<Pin, Fault> {
+        self.record(StoreCall::PutDraft(input, at), &self.results.put_draft)
     }
 
     async fn first_review(&self, input: FirstReview, at: u64) -> Result<(), Fault> {
@@ -150,14 +142,9 @@ impl ContractStore for RecordingStore {
         )
     }
 
-    async fn record_evidence(
-        &self,
-        input: EvidenceRequest,
-        at: u64,
-        submitted_actor: Option<&str>,
-    ) -> Result<(), Fault> {
+    async fn record_evidence(&self, input: EvidenceRequest, at: u64) -> Result<(), Fault> {
         self.record(
-            StoreCall::RecordEvidence(input, at, submitted_actor.map(str::to_owned)),
+            StoreCall::RecordEvidence(input, at),
             &self.results.record_evidence,
         )
     }

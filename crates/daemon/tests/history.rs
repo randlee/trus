@@ -25,12 +25,13 @@ impl ContractActivityRead for ActivityFeed {
         let events = self.events.lock().unwrap();
         let mut events = events.iter().rev().filter(|event| {
             query
-                .before
+                .parts()
+                .0
                 .is_none_or(|before| event.id.parse::<i64>().unwrap() < before)
         });
         let page: Vec<_> = events
             .by_ref()
-            .take(usize::from(query.limit))
+            .take(usize::from(query.parts().1))
             .cloned()
             .collect();
         let next_before = events
@@ -92,10 +93,7 @@ async fn history_keeps_exact_pages_across_a_controlled_append() {
     );
     assert_eq!(
         *reader.calls.lock().unwrap(),
-        [ActivityQuery {
-            before: None,
-            limit: 50
-        }]
+        [ActivityQuery::new(None, None).unwrap()]
     );
 
     reader.events.lock().unwrap().extend([

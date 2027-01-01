@@ -341,12 +341,13 @@ fn discussion_fields_are_optional_and_preserve_the_wire_shapes() {
 
 #[test]
 fn activity_query_validates_bounded_pages_and_positive_sqlite_cursors() {
-    assert_eq!(ActivityQuery::new(None, None).unwrap().limit, 50);
+    assert_eq!(ActivityQuery::new(None, None).unwrap().parts().1, 50);
     for limit in [1, 100] {
         assert_eq!(
             ActivityQuery::new(Some("9223372036854775807"), Some(limit))
                 .unwrap()
-                .limit,
+                .parts()
+                .1,
             limit
         );
     }
@@ -367,7 +368,8 @@ fn activity_query_validates_bounded_pages_and_positive_sqlite_cursors() {
         assert_eq!(
             ActivityQuery::new(Some(&before.to_string()), None)
                 .unwrap()
-                .before,
+                .parts()
+                .0,
             Some(before)
         );
     }
