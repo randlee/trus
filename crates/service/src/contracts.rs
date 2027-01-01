@@ -283,6 +283,12 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
     }
 }
 
+impl<S: ContractStore + ContractActivityRead> ContractActivityRead for Contracts<S> {
+    async fn activity_page(&self, query: ActivityQuery) -> Result<ActivityPage, Fault> {
+        self.store.activity_page(query).await
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -907,5 +913,20 @@ mod tests {
                 StoreCall::DropUnlocked(key(), 123, None),
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn activity_read_forwards_the_checked_query_and_fault() {
+        let fault = Fault {
+            code: ErrorCode::Unavailable,
+            message: "activity unavailable".into(),
+        };
+        let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
+        let app = app(StoreResults {
+            activity_page: Some(Err(fault.clone())),
+            ..Default::default()
+        });
+        assert_eq!(app.activity_page(query).await.unwrap_err(), fault);
+        assert_eq!(app.store.calls(), [StoreCall::ActivityPage(query)]);
     }
 }
