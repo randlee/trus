@@ -1,0 +1,12 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["crates/store-sqlite", "docs/user/type-release.md", "docs/user/sitr-review.md", "sc-lint.toml"],
+  "frozen_head": "e57c72354a14c73918eb0a30b4fe5386431fe7c4",
+  "crates": [
+    {"crate": "store-sqlite", "lines": 951, "limit": 951}
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no findings. Both assigned tasks (store_summary, guide) are delivered. Local gates at the frozen head passed (Node 26.12.1): lint, CLI and daemon builds, 226 Rust tests (1 ignored), API and schema checks, UI types, build, 133 tests, release UI check. The guide's shell blocks ran against head binaries on an isolated instance, through submit, review, batch loop, lock, export and digest check, reports, QA, backup and restore, release and drop; the interactive password-hash command was not run. The sitr recipe ran with sitr 0.6.4 on synthetic Rust, Python and C sources. phase_a and browser e2e not run (wave QA). CI was not checked."
+}

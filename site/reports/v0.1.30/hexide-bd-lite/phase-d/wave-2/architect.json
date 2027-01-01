@@ -1,0 +1,32 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "docs/user/type-release.md",
+    "docs/user/sitr-review.md"
+  ],
+  "frozen_head": "3a13c09f70e6c45d1851f50686392030b4daf3b3",
+  "crates": [],
+  "findings": [
+    {
+      "id": "trs-phase-d.5",
+      "severity": "minor",
+      "location": "docs/user/type-release.md:216",
+      "summary": "On zsh an unset or empty backup_dir leaves the working directory active and a full SQLite snapshot is written there.",
+      "net_line_delta": 0,
+      "outcome": "fixed ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7"
+    }
+  ],
+  "net_line_delta": 0,
+  "triage": [
+    {
+      "finding": "trs-phase-d.5",
+      "call": "fix",
+      "fix_bead": "trs-phase-d.wave_3-fix_backup_destination",
+      "reason": "docs/user/type-release.md:216 can successfully copy a full database into the current directory on zsh when backup_dir is unset or empty; require an explicit destination before SQLite. The restore example at lines 229-235 needs the same fail-closed setup."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "Both reviews passed at the frozen head. Wave 1 findings .3 and .4 are fixed at 3a13c09. QA found a remaining issue in the guide introduced in this phase: an unset or empty destination lets zsh write a full snapshot into the working directory. Bash on the architect test host refused cd on an empty name. The explicit destination guard passed both shells and retained the valid path. A forced mktemp failure exposed the same current-directory copy in the restore example, covered in the same narrow fix.\n\nWave 2 actual production-line delta 0 against budget 0. Dev design questions: 0. No crate overages, limit changes or removal findings. Wave 2: 1 triaged, 1 fix call, 1 fix bead, 1.0 findings per fix. Phase wave totals: 3 triaged, 3 fix calls, 2 distinct fix beads, 1.5 findings per fix. One pre-wave plan QA finding was fixed in plan outside the wave totals.\n\nThe fix wave uses standing fix-wave authorization and the hot-fix convergence rule. It was not individually approved by Rand. Keep Phase D landing gated on the next layer and its reviews.\n\nFinding | Call | Fix bead | Reason | Decider\n--- | --- | --- | --- | ---\ntrs-phase-d.5 | fix | trs-phase-d.wave_3-fix_backup_destination | docs/user/type-release.md:216 can successfully copy a full database into the current directory on zsh when backup_dir is unset or empty; require an explicit destination before SQLite. The restore example at lines 229-235 needs the same fail-closed setup. | trs-phase-d.wave_2_end-hexide_wave_triage\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |"
+}

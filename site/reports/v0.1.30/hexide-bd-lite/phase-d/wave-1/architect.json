@@ -1,0 +1,68 @@
+{
+  "scope": [
+    "crates/store-sqlite",
+    "docs/user"
+  ],
+  "frozen_head": "e57c72354a14c73918eb0a30b4fe5386431fe7c4",
+  "crates": [
+    {
+      "crate": "store-sqlite",
+      "lines": 951,
+      "limit": 951
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-d.3",
+      "severity": "important",
+      "location": "docs/user/type-release.md:209-211",
+      "summary": "With a mistyped or unset `db`, the backup block exits 0 and leaves an empty snapshot that passes the integrity check.",
+      "net_line_delta": 0,
+      "outcome": "fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3"
+    },
+    {
+      "id": "trs-phase-d.4",
+      "severity": "minor",
+      "location": "docs/user/sitr-review.md:101-102",
+      "summary": "Trus does not keep `definition.layout` as authored: it stores canonical JSON with object keys sorted.",
+      "net_line_delta": 0,
+      "outcome": "fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3"
+    }
+  ],
+  "net_line_delta": 0,
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "triage": [
+    {
+      "finding": "trs-phase-d.3",
+      "call": "fix",
+      "reason": "docs/user/type-release.md:209-211 can report success and create an empty snapshot when the source is missing; guard against unset, missing and empty inputs before opening SQLite.",
+      "fix_bead": "trs-phase-d.wave_2-fix_guide_accuracy"
+    },
+    {
+      "finding": "trs-phase-d.4",
+      "call": "fix",
+      "reason": "docs/user/sitr-review.md:102 promises authored representation, but crates/schema/src/contract.rs:570-577 sorts object keys in the persisted and exported definition.",
+      "fix_bead": "trs-phase-d.wave_2-fix_guide_accuracy"
+    }
+  ],
+  "overages": [
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "Yes on scope and fixtures; initial production delta was +11 against +5.",
+      "over_designed": "Yes. The extra scan and multi-line rendering branch added six avoidable counted lines.",
+      "wrong_layer": "No. The summary stays with the existing Store formatter.",
+      "missed_in_plan": "No. Measured +5 design covered both faults.",
+      "action": "trs-phase-d.1 directed a bounded recut; 51559c6 returned Store to 951."
+    }
+  ],
+  "limit_changes": [
+    {
+      "crate": "store-sqlite",
+      "to": 951,
+      "reason": "Base measured 946 and the necessary bounded enum and state fixes measured +5 production lines.",
+      "from": 949
+    }
+  ],
+  "summary": "QA passed at the frozen head. Conservative review found two defects introduced in the guide. I reproduced the misleading backup success locally and checked that the false snapshot passed integrity_check. Testing only the intended source missed the missing-input path. The guard is a landing requirement. The layout sentence contradicts the current canonical encoder. Both changes belong to one documentation fix.\n\nPhase D wave 1 production delta: +5 against +5 budget (Store +5, Guide 0). Dev design questions: 1 (Store overage ruling trs-phase-d.1). The interim +11 came from the expanded enum rendering path. The bounded replacement retained all cases and the finished Store is 951 against 951. Store ceiling 949 to 951 was the measured +5 plan, not a blanket increase.\n\nWave findings: 2 triaged, 2 fix calls, 1 distinct fix bead, 2.0 findings per fix. Phase wave totals to date are the same; a separate pre-wave plan QA finding about SQLite opening was fixed in plan and at the frozen commit. No 1:1 split and no unresolved disposition in this wave. No removal findings.\n\nFix-only Wave 2 uses the standing final-fix authorization. Review and QA for the fix wave gate landing. Approval UI remains outside the active phase.\n\nFinding | Call | Fix bead | Reason | Decider\n--- | --- | --- | --- | ---\ntrs-phase-d.3 | fix | trs-phase-d.wave_2-fix_guide_accuracy | docs/user/type-release.md:209-211 can report success and create an empty snapshot when the source is missing; guard against unset, missing and empty inputs before opening SQLite. | trs-phase-d.wave_end-hexide_wave_triage\ntrs-phase-d.4 | fix | trs-phase-d.wave_2-fix_guide_accuracy | docs/user/sitr-review.md:102 promises authored representation, but crates/schema/src/contract.rs:570-577 sorts object keys in the persisted and exported definition. | trs-phase-d.wave_end-hexide_wave_triage\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |"
+}
