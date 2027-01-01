@@ -240,14 +240,15 @@ pub enum EvidenceInput {
     Qa(QaReview),
 }
 
-/// Evidence bound to an exact type version and lock.
+/// Evidence bound to an exact type version and, when locked, its lock.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 pub struct EvidenceRequest {
     /// Type version and content digest.
     pub pin: Pin,
-    /// Identifier of the current lock.
-    pub lock_id: String,
+    /// Identifier of the current lock; omitted for Proposed case reports.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_id: Option<String>,
     /// Case report or QA sign-off.
     pub evidence: EvidenceInput,
 }

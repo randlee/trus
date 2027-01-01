@@ -81,45 +81,33 @@ fn key_and_signer_parts_have_separate_ascii_grammars() {
 fn evidence_digest_binds_source_and_sorts_reports() {
     let request: EvidenceRequest =
         serde_json::from_value(fixture()["report_request"].clone()).unwrap();
+    let lock_id = request.lock_id.as_deref().expect("locked fixture lock ID");
     let EvidenceInput::Report(report) = request.evidence else {
         panic!("expected report")
     };
-    let original = evidence_digest(
-        &request.pin,
-        &request.lock_id,
-        std::slice::from_ref(&report),
-    );
+    let original = evidence_digest(&request.pin, lock_id, std::slice::from_ref(&report));
     assert_eq!(
         original,
         fixture()["qa_request"]["evidence"]["data"]["evidence_digest"]
     );
     let mut changed = report.clone();
     changed.repo_url.push_str(".mirror");
-    assert_ne!(
-        evidence_digest(&request.pin, &request.lock_id, &[changed]),
-        original
-    );
+    assert_ne!(evidence_digest(&request.pin, lock_id, &[changed]), original);
     let mut changed = report.clone();
     changed.commit = "3".repeat(64);
-    assert_ne!(
-        evidence_digest(&request.pin, &request.lock_id, &[changed]),
-        original
-    );
+    assert_ne!(evidence_digest(&request.pin, lock_id, &[changed]), original);
     let mut other = report.clone();
     other.case.case_id.push_str("-other");
     assert_eq!(
-        evidence_digest(
-            &request.pin,
-            &request.lock_id,
-            &[report.clone(), other.clone()]
-        ),
-        evidence_digest(&request.pin, &request.lock_id, &[other, report])
+        evidence_digest(&request.pin, lock_id, &[report.clone(), other.clone()]),
+        evidence_digest(&request.pin, lock_id, &[other, report])
     );
 }
 
 #[test]
 fn review_token_binds_all_current_qa_outcomes_independent_of_input_order() {
     let request: EvidenceRequest = serde_json::from_value(fixture()["qa_request"].clone()).unwrap();
+    let lock_id = request.lock_id.as_deref().expect("locked fixture lock ID");
     let EvidenceInput::Qa(qa) = request.evidence else {
         panic!("expected QA review")
     };
@@ -127,7 +115,7 @@ fn review_token_binds_all_current_qa_outcomes_independent_of_input_order() {
         review_token(
             &request.pin,
             TypeState::Locked,
-            Some(&request.lock_id),
+            Some(lock_id),
             &qa.evidence_digest,
             sign_offs,
         )

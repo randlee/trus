@@ -152,7 +152,7 @@ async fn sign(
 fn report(row: &StoredType, outcome: Outcome) -> EvidenceRequest {
     EvidenceRequest {
         pin: row.pin.clone(),
-        lock_id: row.lock_id.clone().unwrap(),
+        lock_id: row.lock_id.clone(),
         evidence: EvidenceInput::Report(CaseReport {
             case: row.definition.required_cases[0].clone(),
             outcome,
@@ -166,7 +166,7 @@ fn report(row: &StoredType, outcome: Outcome) -> EvidenceRequest {
 fn qa(row: &StoredType, reviewer: &str, outcome: Outcome) -> EvidenceRequest {
     EvidenceRequest {
         pin: row.pin.clone(),
-        lock_id: row.lock_id.clone().unwrap(),
+        lock_id: row.lock_id.clone(),
         evidence: EvidenceInput::Qa(QaReview {
             reviewer: reviewer.into(),
             evidence_digest: row.evidence_digest.clone(),
@@ -670,7 +670,7 @@ async fn draft_gates_and_exact_pins_are_enforced() {
         );
         let invalid_evidence = EvidenceRequest {
             pin: p,
-            lock_id: "lock".into(),
+            lock_id: Some("lock".into()),
             evidence: EvidenceInput::Qa(QaReview {
                 reviewer: "a@team".into(),
                 evidence_digest: "f".repeat(64),
@@ -1695,4 +1695,163 @@ async fn rejection_survives_drop_and_only_allows_corrected_adds() {
         );
         assert_eq!(store.get(&pin.key).await.unwrap(), readded);
     }
+}
+
+#[tokio::test]
+async fn proposed_reports_follow_the_exact_pin_lifecycle() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("proposed.db"),
+    ))
+    .await
+    .unwrap();
+    let input = sample("ProposedReport", "1");
+    let pin = store.put_draft(input.clone()).await.unwrap();
+    let draft = store.get(&pin.key).await.unwrap();
+    assert_eq!(
+        store
+            .record_evidence(report(&draft, Outcome::Pass), 1)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    sign(&store, &pin, "author@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let proposed = store.get(&pin.key).await.unwrap();
+    let original_signs = proposed.sign_offs.clone();
+    let mut wrong = report(&proposed, Outcome::Pass);
+    wrong.pin.digest = "f".repeat(64);
+    assert_eq!(
+        store.record_evidence(wrong, 2).await.unwrap_err().code,
+        ErrorCode::PinMismatch
+    );
+    let mut locked_manifest = report(&proposed, Outcome::Pass);
+    locked_manifest.lock_id = Some("old-lock".into());
+    assert_eq!(
+        store
+            .record_evidence(locked_manifest.clone(), 2)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(
+        store
+            .record_evidence(qa(&proposed, "qa@team", Outcome::Pass), 2)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    for outcome in [Outcome::Pass, Outcome::Skip, Outcome::Fail] {
+        store
+            .record_evidence(report(&proposed, outcome), 3)
+            .await
+            .unwrap();
+    }
+    let with_report = store.get(&pin.key).await.unwrap();
+    assert_eq!(with_report.reports[0].outcome, Outcome::Fail);
+    assert_eq!(with_report.sign_offs, original_signs);
+    assert_eq!(
+        advance(&store, Action::Lock, &proposed)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    let locked = advance(&store, Action::Lock, &with_report)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(locked.reports, with_report.reports);
+    assert_eq!(locked.sign_offs, original_signs);
+    store
+        .record_evidence(qa(&locked, "qa@team", Outcome::Pass), 4)
+        .await
+        .unwrap();
+    let failed = store.get(&pin.key).await.unwrap();
+    assert_eq!(
+        advance(&store, Action::Release, &failed)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::EvidenceRequired
+    );
+    let unlocked = advance(&store, Action::Unlock, &failed)
+        .await
+        .unwrap()
+        .remove(0);
+    assert!(unlocked.reports.is_empty());
+    assert_eq!(unlocked.sign_offs, original_signs);
+    assert_eq!(
+        store
+            .record_evidence(report(&locked, Outcome::Pass), 5)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    store
+        .record_evidence(report(&unlocked, Outcome::Pass), 6)
+        .await
+        .unwrap();
+    let proposed_again = store.get(&pin.key).await.unwrap();
+    let rejected = decide(&store, &proposed_again, RejectionAction::Reject)
+        .await
+        .unwrap();
+    assert!(rejected.reports.is_empty());
+    assert_eq!(
+        store
+            .record_evidence(report(&rejected, Outcome::Pass), 7)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    let withdrawn = decide(&store, &rejected, RejectionAction::Withdraw)
+        .await
+        .unwrap();
+    assert!(withdrawn.reports.is_empty());
+    sign(&store, &pin, "author@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let proposed_again = store.get(&pin.key).await.unwrap();
+    store
+        .record_evidence(report(&proposed_again, Outcome::Pass), 8)
+        .await
+        .unwrap();
+    store.put_draft(input).await.unwrap();
+    let replaced = store.get(&pin.key).await.unwrap();
+    assert_eq!(replaced.state, TypeState::Draft);
+    assert!(replaced.reports.is_empty());
+    sign(&store, &pin, "author@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let proposed = store.get(&pin.key).await.unwrap();
+    store
+        .record_evidence(report(&proposed, Outcome::Pass), 9)
+        .await
+        .unwrap();
+    let locked = advance(&store, Action::Lock, &store.get(&pin.key).await.unwrap())
+        .await
+        .unwrap()
+        .remove(0);
+    store
+        .record_evidence(qa(&locked, "qa@team", Outcome::Pass), 10)
+        .await
+        .unwrap();
+    let released = advance(&store, Action::Release, &store.get(&pin.key).await.unwrap())
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        store
+            .record_evidence(report(&released, Outcome::Pass), 11)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
 }

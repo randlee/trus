@@ -215,6 +215,8 @@ PYCODE
 Run both consumer languages against the verified pin and retain the exact
 reproduction command and relevant artifact hashes.
 
+For a Proposed type, a case-report manifest may omit `lock_id` and must name the current exact pin. Locking retains those reports; a failed or skipped case does not prevent locking, but it prevents release until passing evidence is submitted. Locked reports and QA require the current nonblank `lock_id`. A Draft or Released type refuses reports.
+
 Reports for cases outside `required_cases` are optional and do not satisfy a
 required case or block release on their own. Submit each report with `trus add --evidence report-request.json` using the
 same endpoint. Use the exact tested repository commit (40 or 64 lowercase
@@ -238,7 +240,7 @@ ATM_IDENTITY=qa-reviewer ATM_TEAM=interop \
 
 Every report submission clears all QA sign-offs for that lock, including a
 first report for another case. Submit all consumer reports before QA. Unlocking
-removes the lock's reports and QA sign-offs; after relocking, submit them again.
+removes the lock's reports and QA sign-offs. An old locked manifest is refused after unlock, but a new no-lock report for the current Proposed pin is accepted, including an in-flight submission. Coordinate submissions when a fresh test run is required. Replacing or rejecting a proposal clears its reports; withdrawing rejection does not restore them.
 The approver reviews the selected versions, their current evidence and any
 omissions before asking the daemon to release the eligible group.
 

@@ -78,7 +78,7 @@ Git URL without embedded credentials and the exact commit (40 or 64 lowercase he
 The URL and commit are part of the evidence digest. An agent reviews the evidence and can
 regenerate the schema from the model. Each QA sign-off identifies the exact tested digest and reviewed evidence. Keep one current
 QA sign-off per reviewer for the lock. Release requires at least one current pass and no
-current fail or skip. Replacing case evidence clears all QA sign-offs.
+current fail or skip. Proposed types may accept exact-pin case reports without a lock ID; those reports survive locking. Replacing case evidence clears all QA sign-offs.
 
 Trus checks the submitted reports and stores them. It does not execute the tests, the models
 or the QA commands.
@@ -97,7 +97,7 @@ Naming rules and enforcement are later.
 |---|---|
 | `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |
 | `add --review <path>` | records a first sign-off for an exact Draft or Proposed pin and promotes an eligible Draft on the first pass |
-| `add --evidence <manifest>` | attaches a consumer case report or an evidence-bound QA sign-off to an exact locked digest before release |
+| `add --evidence <manifest>` | attaches a consumer case report to an exact Proposed or Locked pin, or an evidence-bound QA sign-off to an exact lock before release |
 | `drop <type> --version <version>` | removes a draft or proposed type/version |
 | `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |
 
