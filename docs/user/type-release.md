@@ -88,6 +88,27 @@ POST `/trus/types/review` or in `evidence.data` for QA posted to
 `/trus/evidence`. These are submitted identities. The approver who signs in
 to the web interface is the trusted actor for lock, unlock and release.
 
+## Reject or withdraw a proposed type
+
+After signing in, open the exact Proposed type and version, then choose
+**History**. Enter a rejection reason and choose **Reject proposal**. Trus
+moves that exact pin back to Draft and records the rejection in its history.
+
+An actively rejected pin cannot be promoted. Replacing it with the same
+definition or submitting a passing first review for that same pin returns
+`STATE_CONFLICT` with `pin is rejected`. Use one of these paths:
+
+- Submit a corrected definition with `trus add NAME --definition FILE`. The
+  corrected definition has a new digest. Read the rejected Draft's current
+  digest with `trus show NAME --version VERSION --json`. For a guarded
+  replacement, pass that digest to `--if-draft-digest`, not the corrected
+  definition's digest. Then submit a fresh passing first review for the
+  returned pin.
+- Have the signed-in approver open the rejected Draft's **History**, enter a
+  new withdrawal reason and choose **Withdraw rejection**. The original
+  rejection remains in history. After withdrawal, submit a fresh passing first
+  review for that pin.
+
 ## Submit several Drafts and inspect the catalogue
 
 Put individually verified Draft files in `drafts/`. This loop runs one
