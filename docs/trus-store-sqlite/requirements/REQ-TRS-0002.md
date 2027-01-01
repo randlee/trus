@@ -18,7 +18,7 @@
 
 - Use SQLite with one row per type and version label and draft, proposed, locked and released states.
 - Write new and replacement definitions as Draft, clearing all first sign-offs on replacement, and allow replacement or drop only while draft or proposed.
-- A guarded add may insert an absent key or replace a Draft with the requested digest and no current first-review sign-offs. Evaluate the guard and any write in the same transaction. An unsuccessful guard leaves the type and its children unchanged.
+- A guarded add may insert an absent key or replace a Draft with the requested digest and no current first-review sign-offs. An actively rejected Draft with the requested digest may receive a different definition even when it retains first-review sign-offs. Evaluate the guard and any write in the same transaction. An unsuccessful guard leaves the type and its children unchanged.
 - Store the current first sign-off per reviewer on the exact Draft or Proposed pin. The first eligible pass promotes only a Draft with a passing schema match and required cases, recording the submitted reviewer and time atomically.
 - Guard released definitions, evidence and reviews against changes and duplicate release. Record group transitions with the authenticated name and time atomically. Unlock returns to Proposed with first sign-offs intact.
 

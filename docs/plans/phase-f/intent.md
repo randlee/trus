@@ -18,12 +18,12 @@ The current approved design, lock authority and versioned model formats govern t
 | --- | --- | --- |
 | trus-schema | Exact-pin DTOs and Store port | Existing definition and digest types |
 | trus-api-types | TrusRequest dispatch contract | trus-schema |
-| trus-store-sqlite | Migration and guarded writes | trus-schema port |
+| trus-store-sqlite | Migration, compatibility proof and guarded writes | trus-schema port |
 | trus-service | Input checks and trusted timestamps | API types and Schema Store port |
 | trus-daemon | Session authorship and route registration | API types and Service |
 | trus-cli | Bundle files, offline checks and CLI wiring | API types and existing HTTP reads |
 | trus-web | Existing-page disclosure and actions | Generated daemon wire types |
-| trus-integration | Migration, browser and release evidence | Shipped surfaces |
+| trus-integration | Real-daemon integration, browser and release evidence | Shipped surfaces |
 
 ## Wave 1
 
