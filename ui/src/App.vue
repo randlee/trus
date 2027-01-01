@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import apiSnapshot from '../../api/openapi.json';
 import Approval, { type ApprovalRow } from './contracts/Approval.vue';
 import Catalogue from './contracts/Catalogue.vue';
 import SignIn from './contracts/SignIn.vue';
@@ -386,7 +387,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()">trus</a>
+  <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()"><span>trus</span><span class="brand__version">v{{ apiSnapshot.info.version }}</span></a>
     <label class="app-nav__search"><span class="sr-only">Find a type or field</span><input aria-label="Find a type or field" type="search" placeholder="Find a type or field" :value="route.kind === 'catalogue' ? route.query : ''" @input="searchCatalogue(($event.target as HTMLInputElement).value)"></label>
     <nav aria-label="Main navigation">
       <div class="app-nav__links"><button @click="catalogue('needs-you')">Needs you</button><button @click="catalogue('all')">Types</button><button v-if="currentView" @click="openType(currentView.key, 'evidence')">Evidence</button></div>
@@ -411,6 +412,8 @@ onUnmounted(() => {
 * { box-sizing: border-box; }
 :root { color-scheme: light dark; --fg: #16202e; --fg2: #5b6675; --bd: #dfe3e9; --card: #fff; --page: #f6f7f9; --tile: #e8eefd; --accent: #1f4fd8; --accent-bg: #e8eefd; --on-accent: #fff; --ok: #14713d; --okbg: #e2f4e9; --warn: #8a5300; --warnbg: #fdf0d9; --bad: #b3261e; --badbg: #fce8e6; --r: 8px; --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 body { margin: 0; background: var(--page); color: var(--fg); font: 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+.brand { display: inline-flex; align-items: baseline; gap: .35rem; }
+.brand__version { color: var(--fg2, #5b6675); font-size: .75rem; font-weight: 500; white-space: nowrap; }
 a { color: inherit; text-underline-offset: 2px; }
 pre { overflow: auto; padding: .75rem; background: var(--tile); color: var(--fg); }
 .error, .blocker, .status.bad { color: var(--bad); }
