@@ -23,10 +23,10 @@ number = 1
 id = "trs-phase-f.waves-wave_1"
 kind = "development"
 deliverables = ["ANC-022", "ANC-023", "ANC-024", "ANC-025", "ANC-026"]
-sprint_count = 8
-critical_path = 5
+sprint_count = 7
+critical_path = 4
 width = 3
-must_follow = 8
+must_follow = 7
 
 [[waves]]
 n = 2

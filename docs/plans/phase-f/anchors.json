@@ -10,7 +10,7 @@
       "source_ref": "trs-joqg",
       "statement": "Reject with a reason",
       "quote": "with export and reject w/ reason",
-      "deterministic_check": "Reject current Proposed pin atomically; refuse stale, unauthenticated and previously rejected digest on re-promotion.",
+      "deterministic_check": "Reject exact Proposed pin, refuse an active rejected digest and stale decision, and allow fresh review after signed-in withdrawal.",
       "status": "locked",
       "screen": {
         "result": "pass",

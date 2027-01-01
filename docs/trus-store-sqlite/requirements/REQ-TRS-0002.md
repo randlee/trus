@@ -34,4 +34,4 @@ Phase A implements ANC-001, ANC-011.
 
 ### Phase F
 
-Persist exact-pin discussion and human rejection across corrections. Atomically refuse stale rejection, preserve released records, and prevent a rejected digest from promoting after re-add. Open earlier databases without losing existing records.
+Persist exact-pin discussion and human rejection across corrections. Atomically refuse stale rejection, preserve released records, and prevent a rejected digest from promoting after re-add. Open earlier databases without losing existing records. A signed-in approver can withdraw an active exact-pin rejection with a new history entry, returning the Draft to normal review eligibility.
