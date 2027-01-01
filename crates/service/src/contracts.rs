@@ -239,6 +239,7 @@ mod tests {
     }
     fn input() -> AddRequest {
         AddRequest {
+            if_draft_digest: None,
             key: key(),
             definition: Definition {
                 kind: "object".into(),

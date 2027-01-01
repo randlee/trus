@@ -246,3 +246,52 @@ fn shared_version_pin_and_schema_match_validators_cover_both_bindings() {
         ErrorCode::InputInvalid
     );
 }
+
+#[test]
+fn guarded_add_is_optional_and_does_not_change_the_definition() {
+    let legacy_wire = fixture()["add_request"].clone();
+    let legacy: AddRequest = serde_json::from_value(legacy_wire.clone()).unwrap();
+    assert_eq!(legacy.if_draft_digest, None);
+    assert!(
+        serde_json::to_value(&legacy)
+            .unwrap()
+            .get("if_draft_digest")
+            .is_none()
+    );
+    let mut guarded_wire = legacy_wire.clone();
+    guarded_wire["if_draft_digest"] = serde_json::json!("a".repeat(64));
+    let guarded: AddRequest = serde_json::from_value(guarded_wire.clone()).unwrap();
+    assert_eq!(
+        guarded.if_draft_digest.as_deref(),
+        Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    );
+    assert_eq!(serde_json::to_value(&guarded).unwrap(), guarded_wire);
+    assert_eq!(
+        canonical_definition(&guarded.definition),
+        canonical_definition(&legacy.definition)
+    );
+    assert_eq!(
+        digest(&guarded.key, &guarded.definition),
+        digest(&legacy.key, &legacy.definition)
+    );
+    guarded_wire["unexpected"] = serde_json::json!(true);
+    assert!(serde_json::from_value::<AddRequest>(guarded_wire).is_err());
+}
+
+#[cfg(feature = "openapi")]
+#[test]
+fn guarded_add_openapi_field_is_optional_string() {
+    use utoipa::PartialSchema;
+    let schema = serde_json::to_value(AddRequest::schema()).unwrap();
+    assert_eq!(
+        schema["properties"]["if_draft_digest"]["type"],
+        serde_json::json!(["string", "null"])
+    );
+    assert!(
+        !schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|name| name == "if_draft_digest")
+    );
+}

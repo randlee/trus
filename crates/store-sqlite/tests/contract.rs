@@ -83,6 +83,7 @@ fn sample(name: &str, version: &str) -> AddRequest {
         case_id: "case".into(),
     };
     AddRequest {
+        if_draft_digest: None,
         key: TypeKey {
             name: name.into(),
             version: version.into(),
