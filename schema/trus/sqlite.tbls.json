@@ -436,6 +436,51 @@
         }
       ],
       "type": "table"
+    },
+    {
+      "columns": [
+        {
+          "comment": "Monotonic database-assigned activity sequence.",
+          "name": "sequence",
+          "nullable": true,
+          "type": "INTEGER"
+        },
+        {
+          "comment": "Serialized event and ordered exact-pin targets.",
+          "name": "data",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Append-only contract activity events.",
+      "constraints": [
+        {
+          "columns": [
+            "sequence"
+          ],
+          "def": "PRIMARY KEY (sequence)",
+          "name": "sequence",
+          "table": "contract_activity",
+          "type": "PRIMARY KEY"
+        }
+      ],
+      "def": "CREATE TABLE contract_activity (\n  sequence INTEGER PRIMARY KEY AUTOINCREMENT,\n  data TEXT NOT NULL\n)",
+      "name": "contract_activity",
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER contract_activity_update BEFORE UPDATE ON contract_activity\nBEGIN SELECT RAISE(ABORT, 'contract activity is append-only'); END",
+          "name": "contract_activity_update"
+        },
+        {
+          "def": "CREATE TRIGGER contract_activity_delete BEFORE DELETE ON contract_activity\nBEGIN SELECT RAISE(ABORT, 'contract activity is append-only'); END",
+          "name": "contract_activity_delete"
+        },
+        {
+          "def": "CREATE TRIGGER contract_activity_insert BEFORE INSERT ON contract_activity\nWHEN EXISTS (SELECT 1 FROM contract_activity WHERE sequence = NEW.sequence)\nBEGIN SELECT RAISE(ABORT, 'contract activity already exists'); END",
+          "name": "contract_activity_insert"
+        }
+      ],
+      "type": "table"
     }
   ]
 }

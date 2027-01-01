@@ -1731,11 +1731,11 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     .await
     .unwrap();
     let input = sample("ProposedReport", "1");
-    let pin = store.put_draft(input.clone()).await.unwrap();
+    let pin = store.put_draft(input.clone(), 1, None).await.unwrap();
     let draft = store.get(&pin.key).await.unwrap();
     assert_eq!(
         store
-            .record_evidence(report(&draft, Outcome::Pass), 1)
+            .record_evidence(report(&draft, Outcome::Pass), 1, None)
             .await
             .unwrap_err()
             .code,
@@ -1749,14 +1749,18 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     let mut wrong = report(&proposed, Outcome::Pass);
     wrong.pin.digest = "f".repeat(64);
     assert_eq!(
-        store.record_evidence(wrong, 2).await.unwrap_err().code,
+        store
+            .record_evidence(wrong, 2, None)
+            .await
+            .unwrap_err()
+            .code,
         ErrorCode::PinMismatch
     );
     let mut locked_manifest = report(&proposed, Outcome::Pass);
     locked_manifest.lock_id = Some("old-lock".into());
     assert_eq!(
         store
-            .record_evidence(locked_manifest.clone(), 2)
+            .record_evidence(locked_manifest.clone(), 2, None)
             .await
             .unwrap_err()
             .code,
@@ -1764,7 +1768,7 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     );
     assert_eq!(
         store
-            .record_evidence(qa(&proposed, "qa@team", Outcome::Pass), 2)
+            .record_evidence(qa(&proposed, "qa@team", Outcome::Pass), 2, None)
             .await
             .unwrap_err()
             .code,
@@ -1772,7 +1776,7 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     );
     for outcome in [Outcome::Pass, Outcome::Skip, Outcome::Fail] {
         store
-            .record_evidence(report(&proposed, outcome), 3)
+            .record_evidence(report(&proposed, outcome), 3, None)
             .await
             .unwrap();
     }
@@ -1793,7 +1797,7 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     assert_eq!(locked.reports, with_report.reports);
     assert_eq!(locked.sign_offs, original_signs);
     store
-        .record_evidence(qa(&locked, "qa@team", Outcome::Pass), 4)
+        .record_evidence(qa(&locked, "qa@team", Outcome::Pass), 4, None)
         .await
         .unwrap();
     let failed = store.get(&pin.key).await.unwrap();
@@ -1812,14 +1816,14 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     assert_eq!(unlocked.sign_offs, original_signs);
     assert_eq!(
         store
-            .record_evidence(report(&locked, Outcome::Pass), 5)
+            .record_evidence(report(&locked, Outcome::Pass), 5, None)
             .await
             .unwrap_err()
             .code,
         ErrorCode::StateConflict
     );
     store
-        .record_evidence(report(&unlocked, Outcome::Pass), 6)
+        .record_evidence(report(&unlocked, Outcome::Pass), 6, None)
         .await
         .unwrap();
     let proposed_again = store.get(&pin.key).await.unwrap();
@@ -1829,7 +1833,7 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
     assert!(rejected.reports.is_empty());
     assert_eq!(
         store
-            .record_evidence(report(&rejected, Outcome::Pass), 7)
+            .record_evidence(report(&rejected, Outcome::Pass), 7, None)
             .await
             .unwrap_err()
             .code,
@@ -1844,10 +1848,10 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
         .unwrap();
     let proposed_again = store.get(&pin.key).await.unwrap();
     store
-        .record_evidence(report(&proposed_again, Outcome::Pass), 8)
+        .record_evidence(report(&proposed_again, Outcome::Pass), 8, None)
         .await
         .unwrap();
-    store.put_draft(input).await.unwrap();
+    store.put_draft(input, 1, None).await.unwrap();
     let replaced = store.get(&pin.key).await.unwrap();
     assert_eq!(replaced.state, TypeState::Draft);
     assert!(replaced.reports.is_empty());
@@ -1856,7 +1860,7 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
         .unwrap();
     let proposed = store.get(&pin.key).await.unwrap();
     store
-        .record_evidence(report(&proposed, Outcome::Pass), 9)
+        .record_evidence(report(&proposed, Outcome::Pass), 9, None)
         .await
         .unwrap();
     let locked = advance(&store, Action::Lock, &store.get(&pin.key).await.unwrap())
@@ -1864,7 +1868,7 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
         .unwrap()
         .remove(0);
     store
-        .record_evidence(qa(&locked, "qa@team", Outcome::Pass), 10)
+        .record_evidence(qa(&locked, "qa@team", Outcome::Pass), 10, None)
         .await
         .unwrap();
     let released = advance(&store, Action::Release, &store.get(&pin.key).await.unwrap())
@@ -1873,10 +1877,457 @@ async fn proposed_reports_follow_the_exact_pin_lifecycle() {
         .remove(0);
     assert_eq!(
         store
-            .record_evidence(report(&released, Outcome::Pass), 11)
+            .record_evidence(report(&released, Outcome::Pass), 11, None)
             .await
             .unwrap_err()
             .code,
         ErrorCode::StateConflict
     );
+}
+
+#[tokio::test]
+async fn activity_records_committed_writes_and_pages_by_numeric_cursor() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("activity.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let mut pins = Vec::new();
+    for index in 0..12 {
+        pins.push(
+            store
+                .put_draft(sample(&format!("Item{index}"), "1"), 7, Some("author@team"))
+                .await
+                .unwrap(),
+        );
+    }
+    let first = store
+        .activity_page(ActivityQuery::new(None, Some(3)).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(
+        first
+            .events
+            .iter()
+            .map(|e| e.id.as_str())
+            .collect::<Vec<_>>(),
+        ["12", "11", "10"]
+    );
+    assert_eq!(first.next_before.as_deref(), Some("10"));
+    let plan: String = Connection::open(&path).unwrap().query_row("EXPLAIN QUERY PLAN SELECT sequence, data FROM contract_activity WHERE sequence < 10 ORDER BY sequence DESC LIMIT 3", [], |row| row.get(3)).unwrap();
+    assert!(plan.contains("INTEGER PRIMARY KEY"), "{plan}");
+    assert_eq!(first.events[0].actor.as_ref().unwrap().name, "author@team");
+    assert_eq!(
+        first.events[0].actor.as_ref().unwrap().attribution,
+        AuthorAttribution::Submitted
+    );
+    assert_eq!(first.events[0].action, ActivityAction::Add);
+    assert!(first.events[0].targets[0].available);
+    let (later, another) = tokio::join!(
+        store.put_draft(sample("Later", "1"), 7, None),
+        store.put_draft(sample("Another", "1"), 7, None),
+    );
+    later.unwrap();
+    another.unwrap();
+    let newest = store
+        .activity_page(ActivityQuery::new(None, Some(2)).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(
+        newest
+            .events
+            .iter()
+            .map(|event| event.id.as_str())
+            .collect::<Vec<_>>(),
+        ["14", "13"]
+    );
+    assert_eq!(
+        newest
+            .events
+            .iter()
+            .map(|event| event.targets[0].key.name.as_str())
+            .collect::<std::collections::BTreeSet<_>>(),
+        ["Later", "Another"].into_iter().collect()
+    );
+    let second = store
+        .activity_page(ActivityQuery::new(first.next_before.as_deref(), Some(3)).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(
+        second
+            .events
+            .iter()
+            .map(|e| e.id.as_str())
+            .collect::<Vec<_>>(),
+        ["9", "8", "7"]
+    );
+    assert_eq!(
+        store
+            .activity_page(ActivityQuery::new(Some("1"), Some(5)).unwrap())
+            .await
+            .unwrap()
+            .events
+            .len(),
+        0
+    );
+    for invalid in ["0", "-1", "18446744073709551616", "x"] {
+        assert!(ActivityQuery::new(Some(invalid), None).is_err());
+    }
+    let mut replacement = sample("Item1", "1");
+    replacement.definition.model = "updated model".into();
+    replacement.schema_match.model_hash = sha256_hex(b"updated model");
+    let updated = store.put_draft(replacement, 8, None).await.unwrap();
+    assert_ne!(updated.digest, pins[1].digest);
+    store.drop_unlocked(&pins[0].key, 8, None).await.unwrap();
+    let all = store
+        .activity_page(ActivityQuery::new(None, None).unwrap())
+        .await
+        .unwrap();
+    let added = all.events.iter().find(|e| e.id == "1").unwrap();
+    assert!(!added.targets[0].available);
+    assert!(
+        !all.events
+            .iter()
+            .find(|event| event.id == "2")
+            .unwrap()
+            .targets[0]
+            .available
+    );
+    assert!(
+        all.events
+            .iter()
+            .find(|event| event.action == ActivityAction::Replace)
+            .unwrap()
+            .targets[0]
+            .available
+    );
+    let dropped = &all.events[0];
+    assert_eq!(dropped.action, ActivityAction::Drop);
+    assert_eq!(
+        dropped.targets[0].digest.as_deref(),
+        Some(pins[0].digest.as_str())
+    );
+    assert!(!dropped.targets[0].available);
+    assert!(dropped.actor.is_none());
+    let db = Connection::open(path).unwrap();
+    assert!(db.execute("DELETE FROM contract_activity", []).is_err());
+    assert!(
+        db.execute(
+            "UPDATE contract_activity SET data='{}' WHERE sequence=1",
+            []
+        )
+        .is_err()
+    );
+    assert!(
+        db.execute(
+            "INSERT OR REPLACE INTO contract_activity(sequence,data) VALUES (1,'{}')",
+            []
+        )
+        .is_err()
+    );
+}
+
+#[tokio::test]
+async fn activity_records_mutations_attribution_and_atomic_failures() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("mutations.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let input = sample("ActivityA", "1");
+    let a = store
+        .put_draft(input.clone(), 1, Some("agent@team"))
+        .await
+        .unwrap();
+    store.put_draft(input, 2, None).await.unwrap();
+    sign(&store, &a, "first@team", Outcome::Fail).await.unwrap();
+    sign(&store, &a, "first@team", Outcome::Pass).await.unwrap();
+    store
+        .append_comment(
+            a.clone(),
+            "private text".into(),
+            DiscussionAuthor {
+                name: "human".into(),
+                attribution: AuthorAttribution::Session,
+            },
+            11,
+        )
+        .await
+        .unwrap();
+    let proposed = store.get(&a.key).await.unwrap();
+    store
+        .record_evidence(report(&proposed, Outcome::Fail), 12, Some("runner@team"))
+        .await
+        .unwrap();
+    let current = store.get(&a.key).await.unwrap();
+    let rejected = decide(&store, &current, RejectionAction::Reject)
+        .await
+        .unwrap();
+    decide(&store, &rejected, RejectionAction::Withdraw)
+        .await
+        .unwrap();
+    sign(&store, &a, "first@team", Outcome::Pass).await.unwrap();
+    let current = store.get(&a.key).await.unwrap();
+    store
+        .record_evidence(report(&current, Outcome::Pass), 13, None)
+        .await
+        .unwrap();
+    let b = store
+        .put_draft(sample("ActivityB", "1"), 14, None)
+        .await
+        .unwrap();
+    sign(&store, &b, "second@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let current_a = store.get(&a.key).await.unwrap();
+    let current_b = store.get(&b.key).await.unwrap();
+    let selection = [current_b.clone(), current_a.clone()]
+        .iter()
+        .map(|row| ReviewedType {
+            pin: row.pin.clone(),
+            review_token: row.review_token.clone(),
+        })
+        .collect();
+    let locked = store
+        .transition(TransitionRequest {
+            group: GroupRequest {
+                action: Action::Lock,
+                selection,
+            },
+            actor: Actor {
+                name: "approver".into(),
+            },
+            at: 15,
+        })
+        .await
+        .unwrap();
+    let row_a = locked.iter().find(|row| row.pin == a).unwrap();
+    store
+        .record_evidence(qa(row_a, "qa@team", Outcome::Pass), 16, None)
+        .await
+        .unwrap();
+    let ready_a = store.get(&a.key).await.unwrap();
+    advance(&store, Action::Release, &ready_a).await.unwrap();
+    let row_b = store.get(&b.key).await.unwrap();
+    advance(&store, Action::Unlock, &row_b).await.unwrap();
+    store
+        .drop_unlocked(&b.key, 17, Some("dropper@team"))
+        .await
+        .unwrap();
+    let page = store
+        .activity_page(ActivityQuery::new(None, Some(100)).unwrap())
+        .await
+        .unwrap();
+    let actions: Vec<_> = page.events.iter().map(|event| &event.action).collect();
+    for action in [
+        ActivityAction::Add,
+        ActivityAction::Replace,
+        ActivityAction::Drop,
+        ActivityAction::FirstReview,
+        ActivityAction::Propose,
+        ActivityAction::Qa,
+        ActivityAction::Comment,
+        ActivityAction::Reject,
+        ActivityAction::Withdraw,
+        ActivityAction::Report,
+        ActivityAction::Lock,
+        ActivityAction::Unlock,
+        ActivityAction::Release,
+    ] {
+        assert!(actions.contains(&&action), "missing {action:?}");
+    }
+    let lock = page
+        .events
+        .iter()
+        .find(|event| event.action == ActivityAction::Lock)
+        .unwrap();
+    assert_eq!(
+        lock.targets
+            .iter()
+            .map(|target| &target.key)
+            .collect::<Vec<_>>(),
+        [&b.key, &a.key]
+    );
+    assert_eq!(
+        lock.actor.as_ref().unwrap().attribution,
+        AuthorAttribution::Session
+    );
+    let failed_report = page
+        .events
+        .iter()
+        .find(|event| {
+            event.action == ActivityAction::Report && event.outcome == Some(Outcome::Fail)
+        })
+        .unwrap();
+    assert_eq!(failed_report.actor.as_ref().unwrap().name, "runner@team");
+    assert_eq!(failed_report.repository.as_deref(), Some("repo"));
+    assert!(
+        !serde_json::to_string(&page)
+            .unwrap()
+            .contains("private text")
+    );
+    let first_review = page
+        .events
+        .iter()
+        .find(|event| event.action == ActivityAction::FirstReview)
+        .unwrap();
+    assert_eq!(first_review.outcome, Some(Outcome::Fail));
+    assert_eq!(first_review.actor.as_ref().unwrap().name, "first@team");
+    assert_eq!(page.events.iter().filter(|event| event.action == ActivityAction::Propose && event.targets[0].key == a.key).count(), 2);
+    let qa_event = page
+        .events
+        .iter()
+        .find(|event| event.action == ActivityAction::Qa)
+        .unwrap();
+    assert_eq!(qa_event.actor.as_ref().unwrap().name, "qa@team");
+    assert_eq!(qa_event.outcome, Some(Outcome::Pass));
+    let count = page.events.len();
+    assert!(store.drop_unlocked(&a.key, 18, None).await.is_err());
+    assert_eq!(
+        store
+            .activity_page(ActivityQuery::new(None, None).unwrap())
+            .await
+            .unwrap()
+            .events
+            .len(),
+        count
+    );
+    let db = Connection::open(path).unwrap();
+    db.execute_batch("CREATE TRIGGER fail_activity BEFORE INSERT ON contract_activity BEGIN SELECT RAISE(ABORT, 'controlled failure'); END;").unwrap();
+    let failed = sample("RolledBack", "1");
+    assert!(store.put_draft(failed.clone(), 19, None).await.is_err());
+    assert_eq!(
+        store.get(&failed.key).await.unwrap_err().code,
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        store
+            .activity_page(ActivityQuery::new(None, None).unwrap())
+            .await
+            .unwrap()
+            .events
+            .len(),
+        count
+    );
+}
+
+#[tokio::test]
+async fn upgrade_starts_empty_activity_and_records_existing_type_changes() {
+    use sqlx::Connection as _;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("upgrade.db");
+    let old = dir.path().join("old");
+    std::fs::create_dir(&old).unwrap();
+    for name in [
+        "0001_widgets.sql",
+        "0002_contracts.sql",
+        "0003_contract_identity.sql",
+        "0004_discussion.sql",
+    ] {
+        std::fs::copy(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("migrations")
+                .join(name),
+            old.join(name),
+        )
+        .unwrap();
+    }
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&path)
+        .create_if_missing(true);
+    let mut conn = sqlx::SqliteConnection::connect_with(&options)
+        .await
+        .unwrap();
+    sqlx::migrate::Migrator::new(old.as_path())
+        .await
+        .unwrap()
+        .run_direct(None, &mut conn, false)
+        .await
+        .unwrap();
+    conn.close().await.unwrap();
+    let input = sample("Existing", "1");
+    let pin = Pin {
+        key: input.key.clone(),
+        digest: digest(&input.key, &input.definition),
+    };
+    let author = DiscussionAuthor {
+        name: "old@team".into(),
+        attribution: AuthorAttribution::Submitted,
+    };
+    let entry = DiscussionEntry {
+        sequence: 1,
+        pin: pin.clone(),
+        kind: DiscussionKind::Comment,
+        author,
+        text: "before upgrade".into(),
+        at: 7,
+    };
+    let db = Connection::open(&path).unwrap();
+    db.execute(
+        "INSERT INTO contract_types VALUES (?1,?2,'proposed',?3,?4,?5,'','','')",
+        params![
+            pin.key.name,
+            pin.key.version,
+            pin.digest,
+            canonical_definition(&input.definition),
+            serde_json::to_string(&input.schema_match).unwrap()
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO history VALUES (?1,?2,'0',?3)",
+        params![
+            pin.key.name,
+            pin.key.version,
+            r#"{"action":"propose","actor":"old@team","at":6}"#
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO discussion VALUES (?1,?2,'1',?3)",
+        params![
+            pin.key.name,
+            pin.key.version,
+            serde_json::to_string(&entry).unwrap()
+        ],
+    )
+    .unwrap();
+    drop(db);
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let restored = store.get(&pin.key).await.unwrap();
+    assert_eq!(restored.pin, pin);
+    assert_eq!(restored.history.len(), 1);
+    assert_eq!(restored.discussion, vec![entry]);
+    assert!(
+        store
+            .activity_page(ActivityQuery::new(None, None).unwrap())
+            .await
+            .unwrap()
+            .events
+            .is_empty()
+    );
+    let author = DiscussionAuthor {
+        name: "new@team".into(),
+        attribution: AuthorAttribution::Submitted,
+    };
+    store
+        .append_comment(pin.clone(), "after upgrade".into(), author.clone(), 8)
+        .await
+        .unwrap();
+    let events = store
+        .activity_page(ActivityQuery::new(None, None).unwrap())
+        .await
+        .unwrap()
+        .events;
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].action, ActivityAction::Comment);
+    assert_eq!(events[0].at, 8);
+    assert_eq!(events[0].actor.as_ref(), Some(&author));
+    assert_eq!(
+        events[0].targets[0].digest.as_deref(),
+        Some(pin.digest.as_str())
+    );
+    assert!(events[0].targets[0].available);
 }
