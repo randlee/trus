@@ -47,6 +47,11 @@ example, a model that reads both `"yes"` and `"pass"` and always writes
 Describe input acceptance and output serialization in the consumer contract and
 test both. A sample with `expected: null` does not specify an output.
 
+If your contract requires whole numbers in integer notation, write them
+without a decimal point or exponent, for example `1`. JSON Schema `integer`
+also accepts integral values written as `1.0` or `1e0`. Verify the exact
+input text against each consumer when notation matters.
+
 For exact source captures and optional layout evidence, see the
 [sitr review recipe](sitr-review.md).
 
@@ -195,12 +200,14 @@ Locked and Released versions cannot be dropped.
 While the source daemon is running, create a SQLite snapshot in a private backup
 directory. Set `db` to the absolute path of the live database, `backup_dir` to an
 existing private directory, and `pin_file` to the absolute path of the pin saved
-before backup. Use a fresh snapshot filename.
+before backup. Use a fresh snapshot filename. Open the source normally for the
+snapshot so the system SQLite can open a WAL-mode database even when its WAL
+files are absent. The integrity check opens the snapshot read-only.
 
 ```sh
 cd "$backup_dir"
 test ! -e snapshot.db &&
-  sqlite3 -readonly "$db" "VACUUM INTO 'snapshot.db';" &&
+  sqlite3 "$db" "VACUUM INTO 'snapshot.db';" &&
   test "$(sqlite3 -readonly snapshot.db 'PRAGMA integrity_check;')" = ok
 ```
 
