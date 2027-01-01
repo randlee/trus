@@ -33,4 +33,4 @@ Phase A implements ANC-010, ANC-015.
 
 ### Phase F
 
-Export all exact pins in the selected eligible state to a new folder with an index. Verify exact definition bytes offline with the existing pin framing and a CI exit status. Agent comments submit the current exact pin and display the recorded attribution.
+Export all exact pins in the selected eligible state to a new folder with an index. Verify exact definition bytes offline with the existing pin framing and a CI exit status. Agent comments submit the current exact pin and display the recorded attribution. Empty selections and empty indexes fail verification or export without a completed bundle.
