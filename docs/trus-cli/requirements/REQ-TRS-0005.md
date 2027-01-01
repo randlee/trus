@@ -30,3 +30,7 @@ Phase A implements ANC-010, ANC-015.
 **Acceptance Criteria:**
 
 - [ ] Submit Drafts with pass, fail and skip comparisons, and reject each file-hash mismatch. Send first and QA sign-offs using injected valid identity values. Reject malformed identities before writes and reject missing variables or a reviewer field in a sign-off file before HTTP. Verify a case report submits without agent variables. Promote an eligible draft, attach case reports and evidence QA after locking, then export and compare exact stored bytes.
+
+### Phase F
+
+Export all exact pins in the selected eligible state to a new folder with an index. Verify exact definition bytes offline with the existing pin framing and a CI exit status. Agent comments submit the current exact pin and display the recorded attribution. Empty selections and empty indexes fail verification or export without a completed bundle.
