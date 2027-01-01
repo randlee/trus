@@ -21,7 +21,7 @@ defineProps<{ item: StoredType }>();
       <article v-for="sign in item.sign_offs" :key="JSON.stringify([sign.stage, sign.reviewer, sign.at])">
         <h3>{{ sign.stage === 'first' ? 'First review' : 'QA review' }}</h3>
         <p>Submitted by {{ sign.reviewer }} · {{ sign.outcome }} · {{ readable(sign.at) }}</p>
-        <p>{{ sign.notes }}</p><p v-if="sign.evidence_digest">Evidence digest: <code>{{ sign.evidence_digest }}</code></p>
+        <p class="review-note">{{ sign.notes }}</p><p v-if="sign.evidence_digest">Evidence digest: <code>{{ sign.evidence_digest }}</code></p>
       </article>
       <p v-if="!item.sign_offs.length">No sign-offs recorded.</p>
     </section>
@@ -36,5 +36,5 @@ th, td { padding: .6rem; text-align: left; vertical-align: top; border-bottom: 1
 td { min-width: 5rem; }
 td:nth-child(2) { min-width: 12rem; }
 h2 { font-size: .9rem; margin: 0; overflow-wrap: anywhere; }
-code { overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; } .review-note { white-space: pre-wrap; font-family: var(--mono); overflow-wrap: anywhere; }
 </style>

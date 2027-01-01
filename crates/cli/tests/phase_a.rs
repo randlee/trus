@@ -10,6 +10,8 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use trus_cli::APP_NAME;
 
+#[path = "phase_a/guarded_add.rs"]
+mod guarded_add;
 #[path = "phase_a/release.rs"]
 mod release;
 

@@ -323,8 +323,28 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 if let Some(old) = tx.get::<TypeRow>(&key(&input.key)).await? {
-                    editable(&old)?;
-                    clear_stage(tx, &input.key, SignOffStage::First).await?;
+                    if let Some(expected) = &input.if_draft_digest {
+                        if read_state(&old)? != TypeState::Draft {
+                            return Err(err(
+                                ErrorCode::StateConflict,
+                                "type is not an unreviewed draft",
+                            ));
+                        }
+                        if old.0[3] != *expected {
+                            return Err(err(ErrorCode::PinMismatch, "pin does not match"));
+                        }
+                        let stage = serde_json::json!(SignOffStage::First).to_string();
+                        let first = filter(&input.key).eq("stage", val(&stage));
+                        if tx.count::<SignRow>(&first).await? != 0 {
+                            return Err(err(
+                                ErrorCode::StateConflict,
+                                "type is not an unreviewed draft",
+                            ));
+                        }
+                    } else {
+                        editable(&old)?;
+                        clear_stage(tx, &input.key, SignOffStage::First).await?;
+                    }
                 }
                 let p = Pin {
                     key: input.key.clone(),

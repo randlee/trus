@@ -1,21 +1,16 @@
 # Capture type source for review with sitr
 
-Use [sitr 0.6.4](https://github.com/randlee/sc-agent/releases/tag/v0.6.4)
+Use [sitr 0.6.5](https://github.com/randlee/sc-agent/releases/tag/v0.6.5)
 in a clean checkout of the source you are reviewing. Set `commit` to the
 approved full commit ID before running the recipe. This example assumes
 `example.rs`, `example.py`, and `example.h` contain a synthetic `DemoPair`
 declaration each. The C example uses `typedef struct PACKED DemoPair { … }
 DemoPair;` and declares `void demo_pair_clear(DemoPair *pair);`.
 
-Check the version and checkout before proceeding. Write captures outside
-the checkout so you can keep the source tree clean.
-
-```sh
-test "$(sitr --version)" = 'sitr 0.6.4' &&
-  test "$(git rev-parse HEAD)" = "$commit" &&
-  test -z "$(git status --porcelain)" &&
-  scratch=$(mktemp -d "${TMPDIR:-/tmp}/sitr-review.XXXXXX")
-```
+Run the capture recipe below as one Bash or zsh block. It checks the exit
+status of sitr and Git before reading their output. Each successful run
+allocates a fresh scratch directory outside the checkout and prints its path
+after writing the captures.
 
 Filter each query by the exact `name` capture and require exactly one match.
 An empty result or more than one match fails the extraction. In CI, treat
@@ -29,7 +24,40 @@ you mask annotation tokens where appropriate and keep the original for
 review. A same-width mask preserves coordinates. The synthetic C typedef
 query matches the typedef itself once, including its body.
 
+For C signatures, use the built-in `function-declarations` query. It covers
+plain returns and returns with one or two pointer levels. It excludes
+definitions with bodies, function pointer declarations, functions returning
+function pointers, and returns with three or more pointer levels. A macro
+can hide a declaration or cut off the start of its captured text, including
+for a pointer return. Read the reported lines from the original file.
+If there are several declarations on one line, resolve the declaration
+boundaries before accepting the capture.
+
+For C#, sitr also supplies `classes`, `interfaces`, and `records`. Partial
+declarations are reported once per part. Both `records` and `structs`
+include record structs, so a combined result can count them twice. Use
+`sitr queries --language csharp` to see the coverage and exclusions,
+including types emitted by source generators.
+
+Use the inclusive, one-based line range to read exact bytes from each original
+file. The Python capture is the class body and header. Include any supporting
+imports or definitions separately when reviewers need them. Keep source commit,
+file, line range and query privately for reproducibility, and review the
+captures before submitting. Use the `rust`, `python`, and `c-abi` keys under
+`definition.renderings`. The stored rendering strings contribute to the
+definition digest, including their whitespace.
+
 ```sh
+(
+set -e
+set -o pipefail
+
+test -n "${commit:-}" &&
+  version=$(sitr --version) && test "$version" = 'sitr 0.6.5' &&
+  head=$(git rev-parse HEAD) && test "$head" = "$commit" &&
+  changes=$(git status --porcelain) && test -z "$changes" &&
+  scratch=$(mktemp -d "${TMPDIR:-/tmp}/sitr-review.XXXXXX") || exit 1
+
 one_match() {
   jq -e --arg name "$1" '
     select(.ok) | [.value[] | select(any(.captures[];
@@ -44,33 +72,9 @@ sitr query --language python --query '(class_definition name: (identifier) @name
 perl -pe 's/\bPACKED\b/" " x length($&)/ge' example.h > "$scratch/masked.h"
 sitr query --language c --query '(type_definition declarator: (type_identifier) @name) @item' \
   "$scratch/masked.h" | one_match DemoPair > "$scratch/c-abi.json"
-```
+sitr query function-declarations --language c "$scratch/masked.h" \
+  | one_match demo_pair_clear > "$scratch/c-signature.json"
 
-For C signatures, query declarations separately. With a macro-prefixed
-pointer return, the reported text can begin after the prefix. Read the
-reported lines from the original file. If there are several declarations
-on one line, resolve the declaration boundaries before accepting that line
-as a capture.
-
-```sh
-sitr query --language c --query '
-  ((comment)* @item . (declaration declarator: [
-    (function_declarator declarator: (identifier) @name)
-    (pointer_declarator declarator: (function_declarator declarator: (identifier) @name))
-    (pointer_declarator declarator: (pointer_declarator declarator: (function_declarator declarator: (identifier) @name)))
-  ]) @item)
-' "$scratch/masked.h" | one_match demo_pair_clear > "$scratch/c-signature.json"
-```
-
-Use the inclusive, one-based line range to read exact bytes from each original
-file. The Python capture is the class body and header. Include any supporting
-imports or definitions separately when reviewers need them. Keep source commit,
-file, line range and query privately for reproducibility, and review the
-captures before submitting. Use the `rust`, `python`, and `c-abi` keys under
-`definition.renderings`. The stored rendering strings contribute to the
-definition digest, including their whitespace.
-
-```sh
 python3 - "$scratch" <<'PYCODE'
 import json
 import sys
@@ -94,6 +98,8 @@ PYCODE
 jq -n --rawfile rust "$scratch/rust.txt" --rawfile python "$scratch/python.txt" \
   --rawfile c "$scratch/c-abi.txt" --rawfile signature "$scratch/c-signature.txt" \
   '{rust:$rust, python:$python, "c-abi":($c + $signature)}' > "$scratch/renderings.json"
+printf 'Captures: %s\n' "$scratch"
+)
 ```
 
 ## Draft interop-1 form

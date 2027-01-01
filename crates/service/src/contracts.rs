@@ -78,6 +78,12 @@ impl<S: ContractStore> Contracts<S> {
             validate_key(reference)?;
         }
         validate_schema_match(d, &input.schema_match)?;
+        if let Some(digest) = &input.if_draft_digest {
+            validate_pin(&Pin {
+                key: input.key.clone(),
+                digest: digest.clone(),
+            })?;
+        }
         self.store.put_draft(input).await
     }
     pub async fn first_review(&self, input: FirstReview) -> Result<(), Fault> {
@@ -239,6 +245,7 @@ mod tests {
     }
     fn input() -> AddRequest {
         AddRequest {
+            if_draft_digest: None,
             key: key(),
             definition: Definition {
                 kind: "object".into(),
@@ -286,6 +293,26 @@ mod tests {
             assert_invalid(app.submit(v).await);
         }
         assert_eq!(app.store.calls().len(), count);
+    }
+    #[tokio::test]
+    async fn guarded_submit_rejects_malformed_digest_before_store() {
+        let app = app(StoreResults {
+            put_draft: Some(Ok(pin_value())),
+            ..Default::default()
+        });
+        for bad in ["a".repeat(63), "A".repeat(64), "g".repeat(64)] {
+            let mut request = input();
+            request.if_draft_digest = Some(bad);
+            assert_eq!(
+                app.submit(request).await.unwrap_err().code,
+                ErrorCode::InputInvalid
+            );
+        }
+        assert!(app.store.calls().is_empty());
+        let mut request = input();
+        request.if_draft_digest = Some("a".repeat(64));
+        app.submit(request.clone()).await.unwrap();
+        assert_eq!(app.store.calls(), vec![StoreCall::PutDraft(request)]);
     }
     #[tokio::test]
     async fn submission_preserves_reference_and_schema_match_faults() {

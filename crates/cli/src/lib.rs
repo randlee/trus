@@ -12,7 +12,7 @@ use api_types::contract::sha256_hex;
 use api_types::contract::{
     AddRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview, Pin, TrusResponse,
     TypeKey, valid_signer_part, validate_key, validate_pin as shared_validate_pin,
-    validate_schema_match,
+    validate_schema_match, validate_version,
 };
 use clap::{CommandFactory, Parser, Subcommand};
 use sc_command::{Envelope, ErrorDocument};
@@ -57,10 +57,17 @@ pub enum Command {
 /// An HTTP operation prepared from its typed command-line arguments.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Operation {
+    method: Method,
     path: String,
     body: Value,
     endpoint: Option<String>,
     json: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Method {
+    Get,
+    Post,
 }
 
 /// Structured parse failure. `--help` carries clap's rendered text.
@@ -183,10 +190,24 @@ enum CliCommand {
         name: Option<String>,
         #[arg(long, requires = "name", conflicts_with_all = ["review", "evidence"])]
         definition: Option<PathBuf>,
+        #[arg(long, requires = "definition", conflicts_with_all = ["review", "evidence"])]
+        if_draft_digest: Option<String>,
+        /// First-review JSON with pin, outcome (pass/fail/skip), and notes. Set ATM_IDENTITY and ATM_TEAM.
         #[arg(long, conflicts_with = "evidence")]
         review: Option<PathBuf>,
         #[arg(long)]
         evidence: Option<PathBuf>,
+    },
+    /// List type versions, optionally filtering by exact version.
+    List {
+        #[arg(long)]
+        version: Option<String>,
+    },
+    /// Show the state, pin and sign-offs for an exact type version.
+    Show {
+        name: String,
+        #[arg(long)]
+        version: String,
     },
     /// Drop an unlocked type version.
     Drop {
@@ -295,13 +316,16 @@ pub fn parse_with_identity(
                     command => break command,
                 }
             };
-            if error.help.is_none() && matches!(command, Some("add" | "drop" | "export")) {
+            if error.help.is_none()
+                && matches!(command, Some("add" | "drop" | "export" | "list" | "show"))
+            {
                 error.code = CONTRACT_INPUT_INVALID;
             }
             error
         })?;
-    let local_op = |path: String, body: Value| {
+    let local_op = |method, path: String, body: Value| {
         Ok(Command::Op(Operation {
+            method,
             path,
             body,
             endpoint: parsed.endpoint,
@@ -312,16 +336,46 @@ pub fn parse_with_identity(
         CliCommand::Add {
             name,
             definition,
+            if_draft_digest,
             review,
             evidence,
         } => {
-            let (path, body) = contract_add(name, definition, review, evidence, identity, team)?;
-            local_op(path.into(), body)
+            let (path, body) = contract_add(
+                name,
+                definition,
+                if_draft_digest,
+                review,
+                evidence,
+                identity,
+                team,
+            )?;
+            local_op(Method::Post, path.into(), body)
+        }
+        CliCommand::List { version } => {
+            let path = match version {
+                Some(version) => {
+                    validate_version(&version)
+                        .map_err(|fault| ParseError::contract_input(fault.message))?;
+                    format!("/trus/types?version={}", version.replace(':', "%3A"))
+                }
+                None => "/trus/types".into(),
+            };
+            local_op(Method::Get, path, Value::Null)
+        }
+        CliCommand::Show { name, version } => {
+            let key = TypeKey { name, version };
+            validate_key(&key).map_err(|fault| ParseError::contract_input(fault.message))?;
+            let path = format!(
+                "/trus/type?name={}&version={}",
+                key.name.replace(':', "%3A"),
+                key.version.replace(':', "%3A")
+            );
+            local_op(Method::Get, path, Value::Null)
         }
         CliCommand::Drop { name, version } => {
             let key = TypeKey { name, version };
             validate_key(&key).map_err(|fault| ParseError::contract_input(fault.message))?;
-            local_op("/trus/types/drop".into(), json!(key))
+            local_op(Method::Post, "/trus/types/drop".into(), json!(key))
         }
         CliCommand::Export {
             name,
@@ -334,6 +388,7 @@ pub fn parse_with_identity(
             };
             validate_pin(&pin)?;
             local_op(
+                Method::Get,
                 format!(
                     "{EXPORT_PATH}?name={}&version={}&digest={}",
                     pin.key.name, pin.key.version, pin.digest
@@ -363,6 +418,7 @@ pub fn parse_with_identity(
                 }
             };
             local_op(
+                Method::Post,
                 sc_command::op_path(op.as_str())
                     .ok_or_else(|| ParseError::usage("invalid operation name"))?,
                 body.map_err(|error| ParseError::usage(error.to_string()))?,
@@ -381,11 +437,23 @@ fn validate_pin(pin: &Pin) -> Result<(), ParseError> {
     })
 }
 
-fn read_submission<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, ParseError> {
-    let bytes = std::fs::read(path)
-        .map_err(|error| ParseError::contract_input(format!("{}: {error}", path.display())))?;
-    serde_json::from_slice(&bytes)
-        .map_err(|error| ParseError::contract_input(format!("{}: {error}", path.display())))
+fn read_submission<T: serde::de::DeserializeOwned>(
+    path: &Path,
+    definition: bool,
+) -> Result<T, ParseError> {
+    let invalid = |error| ParseError::contract_input(format!("{}: {error}", path.display()));
+    let bytes = std::fs::read(path).map_err(|error| invalid(error.to_string()))?;
+    let invalid_json = |error: serde_json::Error| invalid(error.to_string());
+    if definition {
+        let input: Value = serde_json::from_slice(&bytes).map_err(invalid_json)?;
+        // AddRequest also accepts a positional array, with the guard in its fourth slot.
+        if input.get("if_draft_digest").is_some() || input.get(3).is_some() {
+            return Err(ParseError::contract_input(
+                "definition file must omit if_draft_digest; use --if-draft-digest",
+            ));
+        }
+    }
+    serde_json::from_slice(&bytes).map_err(invalid_json)
 }
 
 fn with_reviewer(
@@ -414,13 +482,14 @@ fn with_reviewer(
 fn contract_add(
     name: Option<String>,
     definition: Option<PathBuf>,
+    if_draft_digest: Option<String>,
     review: Option<PathBuf>,
     evidence: Option<PathBuf>,
     identity: Option<&str>,
     team: Option<&str>,
 ) -> Result<(&'static str, Value), ParseError> {
     if let (Some(name), Some(path)) = (name, definition) {
-        let add: AddRequest = read_submission(&path)?;
+        let mut add: AddRequest = read_submission(&path, true)?;
         validate_key(&add.key).map_err(|fault| ParseError::contract_input(fault.message))?;
         if add.key.name != name {
             return Err(ParseError::contract_input(
@@ -432,17 +501,24 @@ fn contract_add(
                 "schema match must bind the exact model and schema hashes",
             ));
         }
+        if let Some(digest) = &if_draft_digest {
+            validate_pin(&Pin {
+                key: add.key.clone(),
+                digest: digest.clone(),
+            })?;
+        }
+        add.if_draft_digest = if_draft_digest;
         return Ok(("/trus/types", json!(add)));
     }
     if let Some(path) = review {
-        let input = with_reviewer(read_submission(&path)?, identity, team)?;
+        let input = with_reviewer(read_submission(&path, false)?, identity, team)?;
         let review: FirstReview = serde_json::from_value(input)
             .map_err(|error| ParseError::contract_input(error.to_string()))?;
         validate_pin(&review.pin)?;
         return Ok(("/trus/types/review", json!(review)));
     }
     if let Some(path) = evidence {
-        let mut input: Value = read_submission(&path)?;
+        let mut input: Value = read_submission(&path, false)?;
         if input["evidence"]["kind"] == "qa" {
             let data = &mut input["evidence"]["data"];
             *data = with_reviewer(data.take(), identity, team)?;
@@ -524,7 +600,7 @@ pub fn map_transport(error: &sc_error::Error) -> sc_error::Error {
 /// The returned status is non-zero when the command fails. The string is the
 /// JSON envelope when `--json` is set.
 pub async fn execute(operation: Operation) -> (ExitCode, String) {
-    execute_inner(operation, post_request)
+    execute_inner(operation, request)
         .await
         .unwrap_or_else(|error| (ExitCode::from(1), error_line(&error, false)))
 }
@@ -541,7 +617,7 @@ fn write_response(mut output: impl std::io::Write, text: &str, exact: bool) -> s
 pub async fn run(operation: Operation) -> ExitCode {
     let contract = operation.path.starts_with("/trus/");
     let exact_export = operation.path.starts_with(EXPORT_PATH) && !operation.json;
-    match execute_inner(operation, post_request).await {
+    match execute_inner(operation, request).await {
         Ok((code, text)) => {
             if contract && code != ExitCode::SUCCESS {
                 eprintln!("{text}");
@@ -596,14 +672,15 @@ fn error_line(error: &sc_error::Error, transport: bool) -> String {
 
 async fn execute_inner(
     Operation {
+        method,
         path,
         body,
         endpoint,
         json,
     }: Operation,
-    post: impl AsyncFnOnce(Option<&str>, &str, &Value, bool) -> Result<Reply, sc_error::Error>,
+    send: impl AsyncFnOnce(Method, Option<&str>, &str, &Value, bool) -> Result<Reply, sc_error::Error>,
 ) -> Result<(ExitCode, String), sc_error::Error> {
-    match post(endpoint.as_deref(), &path, &body, json).await? {
+    match send(method, endpoint.as_deref(), &path, &body, json).await? {
         Reply::Value(value) if path.starts_with("/trus/") => Ok(contract_reply(&path, value, json)),
         Reply::Value(value) => {
             let failed = value.get("ok").and_then(Value::as_bool) != Some(true);
@@ -758,7 +835,8 @@ enum Reply {
     Report(ExitCode, String),
 }
 
-async fn post_request(
+async fn request(
+    method: Method,
     endpoint_flag: Option<&str>,
     path: &str,
     body: &Value,
@@ -767,10 +845,9 @@ async fn post_request(
     let result = async {
         let endpoint = resolve(endpoint_flag)?;
         let client = Client::new(endpoint)?.with_request_timeout(sc_transport::HANDLER_TIMEOUT);
-        if path.starts_with(EXPORT_PATH) {
-            client.get(path).await
-        } else {
-            client.post(path, body).await
+        match method {
+            Method::Get => client.get(path).await,
+            Method::Post => client.post(path, body).await,
         }
     }
     .await;
