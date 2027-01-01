@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase e report — trus</title>
+<link rel="stylesheet" href="../../../assets/phase-report.css">
+<style>body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.t-other{--c:var(--t-other)}body.h-other .bar.t-other,body.h-other .seg-i.t-other{visibility:hidden}</style>
+</head>
+<body class="v-summary z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · trus</div>
+    <h1>Phase e</h1>
+    <div class="meta"><span>Root <b class="mono">trs-phase-e</b></span><span>Generated <b>Fri Jan 1 00:11</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="#summary" data-v="summary">Summary</a><a href="#all" data-v="all">Sprint Gantts</a></nav>
+</header>
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">3</div><div class="l">sprints</div></div><div class="kpi "><div class="n">1</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">27</div><div class="l">tasks</div></div><div class="kpi "><div class="n">3</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">1h 08m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">1</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">40</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
+  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--ink);font-size:14px">1h 08m · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw" style="background:var(--t-other)"></i>other</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row flag" href="#s/trs-phase-e" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:1;--o-elapsed:1;--o-disc:1;--o-tasks:2">
+        <div class="lc"><span class="k">trs-phase-e <span class="pill open">open</span><span class="pill bad">⚠ 37</span></span><span class="t">phase-e: Read contracts safely and harden consumer workflows</span><span class="m">1 round · 8 tasks · 1h 08m</span></div>
+        <div class="tc"><div class="sbar open flag" style="left:4.076%;width:91.848%" data-card data-id="trs-phase-e" data-st="open" data-ti="phase-e: Read contracts safely and harden consumer workflows" data-de="Owner-approved scope: CLI list/show and review help; conditional add preserving concurrent first review; sitr 0.6.5 and failure-safe guide examples; preserve line breaks in review notes. Pre-lock reports, approval-page redesign, and release publication are outside scope." data-m="First assign	Thu Dec 31 23:03
+Closed	open (drawn to generated_at)
+Elapsed	1h 08m
+Active	0.3 h
+Rounds	1
+Tasks	8
+Mix	review 1 · qa 2 · land 2 · other 3
+Discrepancies	37" data-fl="37 discrepancies">
+          <span class="cap">1 round · 1h 08m · open</span><span class="segs"><i class="seg-i t-other" style="left:0.0%;width:3.537%"></i><i class="seg-i t-land" style="left:77.62%;width:12.776%"></i><i class="seg-i t-land" style="left:90.933%;width:0.405%"></i><i class="seg-i t-other" style="left:92.423%;width:2.378%"></i><i class="seg-i t-other" style="left:92.431%;width:0.821%"></i><i class="seg-i t-qa" style="left:92.439%;width:3.923%"></i><i class="seg-i t-qa" style="left:96.396%;width:0.465%"></i></span></div></div>
+        <div class="st"><b>1</b><span>8</span><span>1h 08m</span><span class="bad">⚠ 37</span></div>
+      </a>
+      <a class="sr row flag" href="#s/trs-phase-e_waves-wave_1" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:2;--o-elapsed:2;--o-disc:2;--o-tasks:1">
+        <div class="lc"><span class="k">trs-phase-e.waves-wave_1 <span class="pill closed">closed</span><span class="pill bad">⚠ 2</span></span><span class="t">Wave 1</span><span class="m">1 round · 11 tasks · 36m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:11.515%;width:49.506%" data-card data-id="trs-phase-e.waves-wave_1" data-st="closed" data-ti="Wave 1" data-de="" data-m="First assign	Thu Dec 31 23:09
+Closed	Thu Dec 31 23:45
+Elapsed	36m
+Active	0.6 h
+Rounds	1
+Tasks	11
+Mix	dev 6 · review 1 · qa 1 · land 2 · other 1
+Discrepancies	2" data-fl="2 discrepancies">
+          <span class="cap">1 round · 36m</span><span class="segs"><i class="seg-i t-land" style="left:0.0%;width:1.251%"></i><i class="seg-i t-dev" style="left:2.745%;width:6.503%"></i><i class="seg-i t-dev" style="left:2.759%;width:8.5%"></i><i class="seg-i t-dev" style="left:2.774%;width:24.789%"></i><i class="seg-i t-dev" style="left:9.292%;width:19.995%"></i><i class="seg-i t-dev" style="left:9.306%;width:11.004%"></i><i class="seg-i t-dev" style="left:29.329%;width:36.399%"></i><i class="seg-i t-review" style="left:65.775%;width:11.963%"></i><i class="seg-i t-qa" style="left:65.775%;width:15.437%"></i><i class="seg-i t-other" style="left:81.271%;width:11.551%"></i><i class="seg-i t-land" style="left:93.389%;width:5.003%"></i></span></div></div>
+        <div class="st"><b>1</b><span>11</span><span>36m</span><span class="bad">⚠ 2</span></div>
+      </a>
+      <a class="sr row flag" href="#s/trs-phase-e_waves-wave_2" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:3;--o-elapsed:3;--o-disc:3;--o-tasks:3">
+        <div class="lc"><span class="k">trs-phase-e.waves-wave_2 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">Wave 2</span><span class="m">1 round · 8 tasks · 12m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:57.748%;width:16.881%" data-card data-id="trs-phase-e.waves-wave_2" data-st="closed" data-ti="Wave 2" data-de="" data-m="First assign	Thu Dec 31 23:43
+Closed	Thu Dec 31 23:55
+Elapsed	12m
+Active	0.2 h
+Rounds	1
+Tasks	8
+Mix	fix 4 · review 1 · qa 1 · land 1 · other 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">1 round · 12m</span><span class="segs"><i class="seg-i t-land" style="left:0.0%;width:1.368%"></i><i class="seg-i t-fix" style="left:7.883%;width:54.046%"></i><i class="seg-i t-fix" style="left:7.925%;width:20.483%"></i><i class="seg-i t-fix" style="left:7.967%;width:24.205%"></i><i class="seg-i t-fix" style="left:8.009%;width:18.253%"></i><i class="seg-i t-review" style="left:62.092%;width:17.061%"></i><i class="seg-i t-qa" style="left:62.092%;width:23.85%"></i><i class="seg-i t-other" style="left:86.07%;width:10.384%"></i></span></div></div>
+        <div class="st"><b>1</b><span>8</span><span>12m</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d" style="left:19.041%"><span>23:15</span></div><div class="tk s-fit-d s-fit-p" style="left:39.42%"><span>23:30</span></div><div class="tk s-fit-d" style="left:59.798%"><span>23:45</span></div><div class="tk s-fit-d s-fit-p day" style="left:80.177%"><span>Fri 1</span></div>        <div class="now" style="left:95.924%"></div>
+</div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (40)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s4-c1</td><td class="mono ph">trs-phase-e-ph-s4-c1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s5-c1</td><td class="mono ph">trs-phase-e-ph-s5-c1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e_waves-wave_1/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_1.2</td><td class="mono ph">trs-phase-e.waves-wave_1.2</td><td class="mono ph">trs-phase-e.waves-wave_1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e_waves-wave_1/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f6-c1-2</td><td class="mono ph">trs-phase-e-ph-f6-c1-2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-3</td><td class="mono ph">trs-phase-e-ph-f2-c1-3</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.2</td><td class="mono ph">trs-phase-e.2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-5</td><td class="mono ph">trs-phase-e-ph-f2-c1-5</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records_pass_1</td><td class="mono ph">trs-phase-e.plan-plan_records_pass_1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-5</td><td class="mono ph">trs-phase-e-ph-f4-c1-5</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s3-c1</td><td class="mono ph">trs-phase-e-ph-s3-c1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records</td><td class="mono ph">trs-phase-e.plan-plan_records</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s5-c2</td><td class="mono ph">trs-phase-e-ph-s5-c2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s2-c2</td><td class="mono ph">trs-phase-e-ph-s2-c2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e_waves-wave_1/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_1.1</td><td class="mono ph">trs-phase-e.waves-wave_1.1</td><td class="mono ph">trs-phase-e.waves-wave_1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e_waves-wave_1/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.1</td><td class="mono ph">trs-phase-e.1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_skeleton</td><td class="mono ph">trs-phase-e.plan-plan_skeleton</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_2</td><td class="mono ph">trs-phase-e.waves-wave_2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-1</td><td class="mono ph">trs-phase-e-ph-f4-c1-1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s2-c1</td><td class="mono ph">trs-phase-e-ph-s2-c1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-4</td><td class="mono ph">trs-phase-e-ph-f2-c1-4</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f6-c1-1</td><td class="mono ph">trs-phase-e-ph-f6-c1-1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s1-c1</td><td class="mono ph">trs-phase-e-ph-s1-c1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s6-c1</td><td class="mono ph">trs-phase-e-ph-s6-c1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_wave_cut</td><td class="mono ph">trs-phase-e.plan-plan_wave_cut</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-2</td><td class="mono ph">trs-phase-e-ph-f4-c1-2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-2</td><td class="mono ph">trs-phase-e-ph-f2-c1-2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s1-c2</td><td class="mono ph">trs-phase-e-ph-s1-c2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-4</td><td class="mono ph">trs-phase-e-ph-f4-c1-4</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records_pass_3</td><td class="mono ph">trs-phase-e.plan-plan_records_pass_3</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s3-c2</td><td class="mono ph">trs-phase-e-ph-s3-c2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_wave_1_design</td><td class="mono ph">trs-phase-e.plan-plan_wave_1_design</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-3</td><td class="mono ph">trs-phase-e-ph-f4-c1-3</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c2-1</td><td class="mono ph">trs-phase-e-ph-f2-c2-1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e_waves-wave_2/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_2.wave_end-hexide_wave_report</td><td class="mono ph">trs-phase-e.waves-wave_2.wave_end-hexide_wave_report</td><td class="mono ph">trs-phase-e.waves-wave_2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e_waves-wave_2/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s4-c2</td><td class="mono ph">trs-phase-e-ph-s4-c2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-1</td><td class="mono ph">trs-phase-e-ph-f2-c1-1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records_pass_2</td><td class="mono ph">trs-phase-e.plan-plan_records_pass_2</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_wave_2_design</td><td class="mono ph">trs-phase-e.plan-plan_wave_2_design</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_1</td><td class="mono ph">trs-phase-e.waves-wave_1</td><td class="mono ph">trs-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk derived" data-href="#s/trs-phase-e/t-trs-phase-e_phase_end-hexide_retrospective"><td><b>bead-not-closed</b> (derived)</td><td class="mono">trs-phase-e.phase_end-hexide_retrospective</td><td class="mono ph">trs-phase-e.phase_end-hexide_retrospective</td><td class="mono ph">trs-phase-e</td><td>bead status in_progress</td><td class="ph"><a href="#s/trs-phase-e/t-trs-phase-e_phase_end-hexide_retrospective">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (1)</h3>
+<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/trs-phase-e/t-trs-phase-e_phase_end-hexide_retrospective"><td class="mono"><b>trs-phase-e.phase_end-hexide_retrospective</b></td><td>Hexide retrospective</td><td><span class="pill bad">in_progress</span></td><td class="ph">arch-trus</td><td class="mono ph">trs-phase-e</td><td class="mono ph">trs-phase-e.phase_end-hexide_retrospective · active</td><td class="ph"><a href="#s/trs-phase-e/t-trs-phase-e_phase_end-hexide_retrospective">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel"><h3>Findings triage</h3>
+<h4>trs-phase-e</h4><p>8/8 triaged · 6 fix calls · 4 fix beads · 2.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">trs-phase-e.10</td><td>fix</td><td class="mono">trs-phase-e.waves-wave_2.wave-fix_cli_guard_help</td><td>lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.3</td><td>fix</td><td class="mono">trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse</td><td>contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.4</td><td>declined</td><td class="mono"></td><td>lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.5</td><td>decision</td><td class="mono"></td><td>contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.6</td><td>fix</td><td class="mono">trs-phase-e.waves-wave_2.wave-fix_note_proof</td><td>smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.7</td><td>fix</td><td class="mono">trs-phase-e.waves-wave_2.wave-fix_guide_output</td><td>type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.8</td><td>fix</td><td class="mono">trs-phase-e.waves-wave_2.wave-fix_note_proof</td><td>Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr><tr><td class="mono">trs-phase-e.9</td><td>fix</td><td class="mono">trs-phase-e.waves-wave_2.wave-fix_note_proof</td><td>smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled.</td><td>trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage</td></tr></tbody></table>  <p>Overall: 8/8 triaged · 6 fix calls · 4 fix beads · 2.0</p></section>
+  <section class="panel"><h3>Deferred</h3><div class="none">No deferred items.</div></section>
+</section>
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="#summary" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">6</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">4</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">3</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">4</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">5</span></button><button type="button" class="chip t-other" data-ft="other" aria-pressed="true"><i></i>other <span class="c">5</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="#all/trs-phase-e" data-key="trs-phase-e" class="flag">trs-phase-e <span class="r">1r</span> ⚠</a><a href="#all/trs-phase-e_waves-wave_1" data-key="trs-phase-e_waves-wave_1" class="flag">trs-phase-e.waves-wave_1 <span class="r">1r</span> ⚠</a><a href="#all/trs-phase-e_waves-wave_2" data-key="trs-phase-e_waves-wave_2" class="flag">trs-phase-e.waves-wave_2 <span class="r">1r</span> ⚠</a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk flag" id="b-trs-phase-e" data-key="trs-phase-e">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><span></span><a href="#all/trs-phase-e">all sprint Gantts</a><a href="#s/trs-phase-e_waves-wave_1">trs-phase-e.waves-wave_1 →</a></div>
+    <div class="bh">
+      <span class="id">trs-phase-e</span><span class="ttl">phase-e: Read contracts safely and harden consumer workflows</span>
+      <span class="pill open">open</span><span class="pill bad">⚠ 37 discrepancies</span>      <span class="facts"><span><b>1 round</b></span><span><b>8</b> tasks</span><span><b>1h 08m</b> elapsed</span><span><b>0.3 h</b> active</span><span>Thu Dec 31 23:03 → open (drawn to generated_at)</span></span>
+      <a class="go onlyall" href="#s/trs-phase-e">Open ↗</a>
+    </div>
+<p class="desc onlys">Owner-approved scope: CLI list/show and review help; conditional add preserving concurrent first review; sitr 0.6.5 and failure-safe guide examples; preserve line breaks in review notes. Pre-lock reports, approval-page redesign, and release publication are outside scope.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-other" style="--xl:4.076%;--wl:3.248%;--xc:4.076%;--wc:3.248%"></i><i class="seg-i t-land" style="--xl:75.368%;--wl:11.735%;--xc:75.368%;--wc:11.735%"></i><i class="seg-i t-land" style="--xl:87.596%;--wl:0.372%;--xc:87.596%;--wc:0.372%"></i><i class="seg-i t-other" style="--xl:88.965%;--wl:2.184%;--xc:88.965%;--wc:2.184%"></i><i class="seg-i t-other" style="--xl:88.972%;--wl:0.754%;--xc:88.972%;--wc:0.754%"></i><i class="seg-i t-qa" style="--xl:88.979%;--wl:3.604%;--xc:88.979%;--wc:3.604%"></i><i class="seg-i t-qa" style="--xl:92.614%;--wl:0.427%;--xc:92.614%;--wc:0.427%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.227;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.227">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:88.979%;--wl:4.062%;--xc:88.979%;--wc:4.062%"><span>R1</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="trus-lead">trus-lead</span><span class="n">2</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-land o-completed" id="t-trs-phase-e_phase_end-land_stack" tabindex="0" data-r="0" data-b="trs-phase-e.phase_end-land_stack" style="--xl:75.368%;--wl:11.735%;--xc:75.368%;--wc:11.735%;top:4px" data-card data-id="trs-phase-e.phase_end-land_stack" data-st="closed" data-ti="Land stack" data-de="" data-lb="phase-e · stage:land" data-m="Task	trs-phase-e.phase_end-land_stack
+Type	land · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 31 23:56 by trus-lead
+Started	Thu Dec 31 23:56
+Closed	Fri Jan 1 00:05
+Duration	9m
+Round	before QA rounds
+Prev → next	trs-phase-e.plan_gate → trs-phase-e.phase_end-create_pr" data-fl=""><span class="w" style="width:1.082%"></span><span class="s" style="left:1.082%"></span><span class="l">phase_end-land_stack</span></div><div class="bar t-land o-completed" id="t-trs-phase-e_phase_end-create_pr" tabindex="0" data-r="0" data-b="trs-phase-e.phase_end-create_pr" style="--xl:87.596%;--wl:0.372%;--xc:87.596%;--wc:0.372%;top:4px" data-card data-id="trs-phase-e.phase_end-create_pr" data-st="closed" data-ti="Open phase PR" data-de="" data-lb="phase-e · stage:land" data-m="Task	trs-phase-e.phase_end-create_pr
+Type	land · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Fri Jan 1 00:05 by trus-lead
+Started	Fri Jan 1 00:05
+Closed	Fri Jan 1 00:05
+Duration	0m
+Round	before QA rounds
+Prev → next	trs-phase-e.phase_end-land_stack → trs-phase-e.phase_end-architect_final_review" data-fl=""><span class="w" style="width:85.026%"></span><span class="s" style="left:85.026%"></span><span class="l">phase_end-create_pr</span></div></div>
+        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-trus">arch-trus</span><span class="n">2</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-trs-phase-e_phase_end-architect_final_review" tabindex="0" data-r="0" data-b="trs-phase-e.phase_end-architect_final_review" style="--xl:88.965%;--wl:2.184%;--xc:88.965%;--wc:2.184%;top:4px" data-card data-id="trs-phase-e.phase_end-architect_final_review" data-st="closed" data-ti="Architect final review" data-de="" data-lb="phase-e · stage:triage" data-m="Task	trs-phase-e.phase_end-architect_final_review
+Type	other · bead task
+Agent	arch-trus (architect)
+Outcome	completed
+Assigned	Fri Jan 1 00:06 by trus-lead
+Started	Fri Jan 1 00:06
+Closed	Fri Jan 1 00:08
+Duration	2m
+Round	before QA rounds
+Prev → next	trs-phase-e.phase_end-create_pr → trs-phase-e.phase_end-findings_audit" data-fl=""><span class="w" style="width:18.247%"></span><span class="s" style="left:18.247%"></span><span class="l">phase_end-architect_final_review</span></div><div class="bar t-review o-open flag" id="t-trs-phase-e_phase_end-hexide_retrospective" tabindex="0" data-r="1" data-b="trs-phase-e.phase_end-hexide_retrospective" style="--xl:92.621%;--wl:3.303%;--xc:92.621%;--wc:3.303%;top:4px" data-card data-id="trs-phase-e.phase_end-hexide_retrospective" data-st="in_progress" data-ti="Hexide retrospective" data-de="" data-lb="phase-e · stage:review" data-m="Task	trs-phase-e.phase_end-hexide_retrospective
+Type	review · bead task
+Agent	arch-trus (architect)
+Outcome	active
+Assigned	Fri Jan 1 00:09 by trus-lead
+Started	Fri Jan 1 00:09
+Closed	not closed
+Duration	2m (to generated_at)
+Round	1 of 1
+Chain	trs-phase-e.phase_end-phase_review → trs-phase-e.phase_end-fixes_re_review" data-fl="bead not closed (status in_progress)
+bead-not-closed: bead status in_progress"><span class="w" style="width:13.832%"></span><span class="s" style="left:13.832%"></span><span class="l">phase_end-hexide_retrospective</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 4 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:54px"><span class="nm" title="trus-qa">trus-qa</span><span class="n">4</span></div>
+        <div class="tc ag g-qa" style="height:54px"><div class="bar t-other o-completed" id="t-trs-phase-e_plan_gate" tabindex="0" data-r="0" data-b="trs-phase-e.plan_gate" style="--xl:4.076%;--wl:3.248%;--xc:4.076%;--wc:3.248%;top:4px" data-card data-id="trs-phase-e.plan_gate" data-st="closed" data-ti="Phase E independent quality-manager plan approval" data-de="Review the Phase E execution plan as trus-qa, independently of the prior scope, critical and ceremony reviewers.
+
+- Phase root: trs-phase-e. Plan PR https://github.com/randlee/trus/pull/55, commit d211e1afe72716b9128b508c97ffd13d6aa9bb1b, checkout ~/github/trus-worktrees/plan/phase-e.
+- Execution plan commit: 1d63ce38aa5af7bb9aa5f0c4b7a25b61655d87a4 on integrate/phase-e in ~/github/trus-worktrees/integrate/phase-e.
+- Frozen beads snapshot: &lt;review-snapshot&gt;/snapshot-1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db.jsonl. SHA-256: 1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db. Application baseline: cfa73256d4ab83579a022c7202574ff4bc6419fd.
+- Validator: `BEADS_DIR=~/github/trus/.beads atm-bd verify --phase e --repo &quot;~/github/trus-worktrees/integrate/phase-e&quot;` and `BEADS_DIR=~/github/trus/.beads atm-bd verify --phase e --plan &quot;&lt;review-snapshot&gt;/snapshot-1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db.jsonl&quot;`.
+
+Compare the export with the authoritative live planned root, dev and review beads, the four locked anchors and actual code. Confirm the six Wave 1 sprint limits, critical path 3, width 4, four named artifact edges, aggressive Wave 1 and the actual conservative Wave 2 review/QA/triage and landing edges. Focus on conditional add&#x27;s positive, legacy and no-mutation cases, CLI authored-file guard rejection, guide failure cases, and real browser note layout checks. Confirm the scoped ownership, exact command checks, rating and all findings. For any finding file a bead and send the exact fix needed. Include PASS/FAIL, counts and the snapshot hash in the close reason or comment, and notify arch-trus and trus-lead. This task reviews the plan only.
+" data-lb="phase-e · stage:plan-gate" data-m="Task	trs-phase-e.plan_gate
+Type	other · bead task
+Agent	trus-qa (qa)
+Outcome	completed
+Assigned	Thu Dec 31 23:03 by arch-trus
+Started	Thu Dec 31 23:04
+Closed	Thu Dec 31 23:06
+Duration	2m
+Round	before QA rounds
+Prev → next	— → trs-phase-e.phase_end-land_stack" data-fl=""><span class="w" style="width:4.694%"></span><span class="s" style="left:4.694%"></span><span class="l">plan_gate</span></div><div class="bar t-other o-completed" id="t-trs-phase-e_phase_end-findings_audit" tabindex="0" data-r="0" data-b="trs-phase-e.phase_end-findings_audit" style="--xl:88.972%;--wl:0.754%;--xc:88.972%;--wc:0.754%;top:4px" data-card data-id="trs-phase-e.phase_end-findings_audit" data-st="closed" data-ti="Findings audit" data-de="" data-lb="phase-e · stage:findings-audit" data-m="Task	trs-phase-e.phase_end-findings_audit
+Type	other · bead task
+Agent	trus-qa (qa)
+Outcome	completed
+Assigned	Fri Jan 1 00:06 by trus-lead
+Started	Fri Jan 1 00:06
+Closed	Fri Jan 1 00:07
+Duration	1m
+Round	before QA rounds
+Prev → next	trs-phase-e.phase_end-architect_final_review → trs-phase-e.phase_end-phase_review" data-fl=""><span class="w" style="width:16.942%"></span><span class="s" style="left:16.942%"></span><span class="l">phase_end-findings_audit</span></div><div class="bar t-qa o-completed" id="t-trs-phase-e_phase_end-phase_review" tabindex="0" data-r="1" data-b="trs-phase-e.phase_end-phase_review" style="--xl:88.979%;--wl:3.604%;--xc:88.979%;--wc:3.604%;top:30px" data-card data-id="trs-phase-e.phase_end-phase_review" data-st="closed" data-ti="Phase-end review" data-de="" data-lb="phase-e · stage:qa" data-m="Task	trs-phase-e.phase_end-phase_review
+Type	qa · bead task
+Agent	trus-qa (qa)
+Outcome	completed
+Assigned	Fri Jan 1 00:06 by trus-lead
+Started	Fri Jan 1 00:07
+Closed	Fri Jan 1 00:09
+Duration	3m
+Round	1 of 1
+Chain	trs-phase-e.phase_end-phase_review → trs-phase-e.phase_end-fixes_re_review
+Prev → next	trs-phase-e.phase_end-findings_audit → trs-phase-e.phase_end-fixes_re_review" data-fl=""><span class="w" style="width:21.623%"></span><span class="s" style="left:21.623%"></span><span class="l">phase_end-phase_review</span></div><div class="bar t-qa o-completed" id="t-trs-phase-e_phase_end-fixes_re_review" tabindex="0" data-r="1" data-b="trs-phase-e.phase_end-fixes_re_review" style="--xl:92.614%;--wl:0.427%;--xc:92.614%;--wc:0.427%;top:4px" data-card data-id="trs-phase-e.phase_end-fixes_re_review" data-st="closed" data-ti="Re-review integration fixes" data-de="" data-lb="phase-e · stage:qa" data-m="Task	trs-phase-e.phase_end-fixes_re_review
+Type	qa · bead task
+Agent	trus-qa (qa)
+Outcome	completed
+Assigned	Fri Jan 1 00:09 by trus-lead
+Started	Fri Jan 1 00:09
+Closed	Fri Jan 1 00:09
+Duration	0m
+Round	1 of 1
+Chain	trs-phase-e.phase_end-phase_review → trs-phase-e.phase_end-fixes_re_review
+Prev → next	trs-phase-e.phase_end-phase_review → —" data-fl=""><span class="w" style="width:55.207%"></span><span class="s" style="left:55.207%"></span><span class="l">phase_end-fixes_re_review</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:88.979%;--wl:4.062%;--xc:88.979%;--wc:4.062%"></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:19.041%"><span>23:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:39.42%"><span>23:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:59.798%"><span>23:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p day" style="left:80.177%"><span>Fri 1</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:4.076%">Thu Dec 31 23:03</div><div class="now m-l" style="left:95.924%"><span>generated</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:19.041%"><span>23:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:39.42%"><span>23:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:59.798%"><span>23:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p day" style="left:80.177%"><span>Fri 1</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:4.076%">Thu Dec 31 23:03</div><div class="now m-c" style="left:95.924%"><span>generated</span></div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> trestle, strut, lintel</div>    <section class="disc"><h3>⚠ Discrepancies — trs-phase-e (37)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s4-c1</td><td class="mono ph">trs-phase-e-ph-s4-c1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s5-c1</td><td class="mono ph">trs-phase-e-ph-s5-c1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f6-c1-2</td><td class="mono ph">trs-phase-e-ph-f6-c1-2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-3</td><td class="mono ph">trs-phase-e-ph-f2-c1-3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.2</td><td class="mono ph">trs-phase-e.2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-5</td><td class="mono ph">trs-phase-e-ph-f2-c1-5</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records_pass_1</td><td class="mono ph">trs-phase-e.plan-plan_records_pass_1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-5</td><td class="mono ph">trs-phase-e-ph-f4-c1-5</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s3-c1</td><td class="mono ph">trs-phase-e-ph-s3-c1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records</td><td class="mono ph">trs-phase-e.plan-plan_records</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s5-c2</td><td class="mono ph">trs-phase-e-ph-s5-c2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s2-c2</td><td class="mono ph">trs-phase-e-ph-s2-c2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.1</td><td class="mono ph">trs-phase-e.1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_skeleton</td><td class="mono ph">trs-phase-e.plan-plan_skeleton</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_2</td><td class="mono ph">trs-phase-e.waves-wave_2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-1</td><td class="mono ph">trs-phase-e-ph-f4-c1-1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s2-c1</td><td class="mono ph">trs-phase-e-ph-s2-c1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-4</td><td class="mono ph">trs-phase-e-ph-f2-c1-4</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f6-c1-1</td><td class="mono ph">trs-phase-e-ph-f6-c1-1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s1-c1</td><td class="mono ph">trs-phase-e-ph-s1-c1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s6-c1</td><td class="mono ph">trs-phase-e-ph-s6-c1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_wave_cut</td><td class="mono ph">trs-phase-e.plan-plan_wave_cut</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-2</td><td class="mono ph">trs-phase-e-ph-f4-c1-2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-2</td><td class="mono ph">trs-phase-e-ph-f2-c1-2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s1-c2</td><td class="mono ph">trs-phase-e-ph-s1-c2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-4</td><td class="mono ph">trs-phase-e-ph-f4-c1-4</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records_pass_3</td><td class="mono ph">trs-phase-e.plan-plan_records_pass_3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s3-c2</td><td class="mono ph">trs-phase-e-ph-s3-c2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_wave_1_design</td><td class="mono ph">trs-phase-e.plan-plan_wave_1_design</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f4-c1-3</td><td class="mono ph">trs-phase-e-ph-f4-c1-3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c2-1</td><td class="mono ph">trs-phase-e-ph-f2-c2-1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-s4-c2</td><td class="mono ph">trs-phase-e-ph-s4-c2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e-ph-f2-c1-1</td><td class="mono ph">trs-phase-e-ph-f2-c1-1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_records_pass_2</td><td class="mono ph">trs-phase-e.plan-plan_records_pass_2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.plan-plan_wave_2_design</td><td class="mono ph">trs-phase-e.plan-plan_wave_2_design</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_1</td><td class="mono ph">trs-phase-e.waves-wave_1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e/">show bar →</a></td></tr><tr class="lk derived" data-href="#s/trs-phase-e/t-trs-phase-e_phase_end-hexide_retrospective"><td><b>bead-not-closed</b> (derived)</td><td class="mono">trs-phase-e.phase_end-hexide_retrospective</td><td class="mono ph">trs-phase-e.phase_end-hexide_retrospective</td><td>bead status in_progress</td><td class="ph"><a href="#s/trs-phase-e/t-trs-phase-e_phase_end-hexide_retrospective">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-trs-phase-e_waves-wave_1" data-key="trs-phase-e_waves-wave_1">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/trs-phase-e">← trs-phase-e</a><a href="#all/trs-phase-e_waves-wave_1">all sprint Gantts</a><a href="#s/trs-phase-e_waves-wave_2">trs-phase-e.waves-wave_2 →</a></div>
+    <div class="bh">
+      <span class="id">trs-phase-e.waves-wave_1</span><span class="ttl">Wave 1</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 2 discrepancies</span>      <span class="facts"><span><b>1 round</b></span><span><b>11</b> tasks</span><span><b>36m</b> elapsed</span><span><b>0.6 h</b> active</span><span>Thu Dec 31 23:09 → Thu Dec 31 23:45</span></span>
+      <a class="go onlyall" href="#s/trs-phase-e_waves-wave_1">Open ↗</a>
+    </div>
+    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-land" style="--xl:7.069%;--wl:1.074%;--xc:7.069%;--wc:1.074%"></i><i class="seg-i t-dev" style="--xl:9.426%;--wl:5.584%;--xc:9.426%;--wc:5.584%"></i><i class="seg-i t-dev" style="--xl:9.438%;--wl:7.298%;--xc:9.438%;--wc:7.298%"></i><i class="seg-i t-dev" style="--xl:9.451%;--wl:21.284%;--xc:9.451%;--wc:21.284%"></i><i class="seg-i t-dev" style="--xl:15.047%;--wl:17.168%;--xc:15.047%;--wc:17.168%"></i><i class="seg-i t-dev" style="--xl:15.059%;--wl:9.449%;--xc:15.059%;--wc:9.449%"></i><i class="seg-i t-dev" style="--xl:32.252%;--wl:31.253%;--xc:32.252%;--wc:31.253%"></i><i class="seg-i t-review" style="--xl:63.544%;--wl:10.273%;--xc:63.544%;--wc:10.273%"></i><i class="seg-i t-qa" style="--xl:63.545%;--wl:13.254%;--xc:63.545%;--wc:13.254%"></i><i class="seg-i t-other" style="--xl:76.85%;--wl:9.918%;--xc:76.85%;--wc:9.918%"></i><i class="seg-i t-land" style="--xl:87.255%;--wl:4.296%;--xc:87.255%;--wc:4.296%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:63.545%;--wl:13.254%;--xc:63.545%;--wc:13.254%"><span>R1</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 3 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="trus-lead">trus-lead</span><span class="n">3</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-land o-completed" id="t-trs-phase-e_waves-wave_1_wave-wave_pr" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-wave_pr" style="--xl:7.069%;--wl:1.074%;--xc:7.069%;--wc:1.074%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave-wave_pr" data-st="closed" data-ti="Open and link wave PR" data-de="Before opening the PR, ensure wave/phase-e-1 has a commit beyond integrate/phase-e: use the cut commit if it is ahead, otherwise run `git commit --allow-empty -m &quot;wave 1 start&quot;` on wave/phase-e-1.
+Run `git push -u origin wave/phase-e-1` first.
+Open the PR for wave branch wave/phase-e-1, based on parent layer integrate/phase-e at cfa73256d4ab83579a022c7202574ff4bc6419fd.
+Link the PR into stack 0 on trunk integrate/phase-e with /sc-gh-stack.
+Close only when /sc-gh-stack-view --stack 0 --trunk integrate/phase-e shows this wave PR linked, COHERENT and mergeable.
+" data-lb="phase-e · stage:land" data-m="Task	trs-phase-e.waves-wave_1.wave-wave_pr
+Type	land · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 31 23:09 by trus-lead
+Started	Thu Dec 31 23:09
+Closed	Thu Dec 31 23:09
+Duration	0m
+Round	before QA rounds
+Prev → next	— → trs-phase-e.waves-wave_1.wave-dev_add_contract" data-fl=""><span class="w" style="width:97.777%"></span><span class="s" style="left:97.777%"></span><span class="l">wave-wave_pr</span></div><div class="bar t-review o-completed" id="t-trs-phase-e_waves-wave_1_wave_end-hexide_wave_review_1" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1" style="--xl:63.544%;--wl:10.273%;--xc:63.544%;--wc:10.273%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1" data-st="closed" data-ti="hexide-wave-review" data-de="Assignee: trus-lead (phase lead). Mode: aggressive.
+Use scope and reduction targets from the pour; preserve the selected mode.Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Report bead: trs-phase-e.waves-wave_1.wave_end-hexide_wave_report.
+" data-lb="phase-e · stage:review" data-m="Task	trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1
+Type	review · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 31 23:33 by trus-lead
+Started	Thu Dec 31 23:33
+Closed	Thu Dec 31 23:37
+Duration	4m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-dev_add_integration → trs-phase-e.waves-wave_1.wave_end-quality_wave_review" data-fl=""><span class="w" style="width:8.033%"></span><span class="s" style="left:8.033%"></span><span class="l">wave_end-hexide_wave_review_1</span></div><div class="bar t-land o-completed" id="t-trs-phase-e_waves-wave_1_wave_end-hexide_wave_report" tabindex="0" data-r="1" data-b="trs-phase-e.waves-wave_1.wave_end-hexide_wave_report" style="--xl:87.255%;--wl:4.296%;--xc:87.255%;--wc:4.296%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave_end-hexide_wave_report" data-st="closed" data-ti="hexide-wave-report" data-de="Assignee: trus-lead (phase lead). Render, commit and PR the phase-e wave 1 hexide-review report per references/land-assignment.xml.j2.
+" data-lb="phase-e · stage:land" data-m="Task	trs-phase-e.waves-wave_1.wave_end-hexide_wave_report
+Type	land · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 31 23:43 by trus-lead
+Started	Thu Dec 31 23:43
+Closed	Thu Dec 31 23:45
+Duration	2m
+Round	1 of 1
+Chain	trs-phase-e.waves-wave_1.wave_end-quality_wave_review
+Prev → next	trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage → —" data-fl=""><span class="w" style="width:11.304%"></span><span class="s" style="left:11.304%"></span><span class="l">wave_end-hexide_wave_report</span></div></div>
+        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-trus">arch-trus</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-trs-phase-e_waves-wave_1_wave_end-hexide_wave_triage" tabindex="0" data-r="1" data-b="trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage" style="--xl:76.85%;--wl:9.918%;--xc:76.85%;--wc:9.918%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage" data-st="closed" data-ti="hexide-wave-triage" data-de="Assignee: arch-trus (hexide-bd-architect).
+Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_1.wave_end-hexide_wave_report.
+" data-lb="phase-e · stage:triage" data-m="Task	trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage
+Type	other · bead task
+Agent	arch-trus (architect)
+Outcome	completed
+Assigned	Thu Dec 31 23:39 by trus-lead
+Started	Thu Dec 31 23:39
+Closed	Thu Dec 31 23:43
+Duration	4m
+Round	1 of 1
+Chain	trs-phase-e.waves-wave_1.wave_end-quality_wave_review
+Prev → next	trs-phase-e.waves-wave_1.wave_end-quality_wave_review → trs-phase-e.waves-wave_1.wave_end-hexide_wave_report" data-fl=""><span class="w" style="width:9.793%"></span><span class="s" style="left:9.793%"></span><span class="l">wave_end-hexide_wave_triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 3</span></div><div class="tc gh g-dev"><span class="hid">3 agents · 6 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="trestle">trestle</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-trs-phase-e_waves-wave_1_wave-dev_add_contract" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-dev_add_contract" style="--xl:9.426%;--wl:5.584%;--xc:9.426%;--wc:5.584%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave-dev_add_contract" data-st="closed" data-ti="Define the optional guarded-add payload" data-de="## Deliverables
+
+1. Define the optional wire field and reuse the existing digest format. (ANC-019)
+2. Update shared test support and the existing service and SQLite test constructors. (ANC-019)
+3. Add wire tests for absence, presence and exclusion from the canonical definition. (ANC-019)" data-lb="phase-e · stage:dev" data-m="Task	trs-phase-e.waves-wave_1.wave-dev_add_contract
+Type	dev · bead task
+Agent	trestle (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:10 by trus-lead
+Started	Thu Dec 31 23:10
+Closed	Thu Dec 31 23:12
+Duration	2m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-wave_pr → trs-phase-e.waves-wave_1.wave-dev_guide_guards" data-fl=""><span class="w" style="width:14.413%"></span><span class="s" style="left:14.413%"></span><span class="l">wave-dev_add_contract</span></div><div class="bar t-dev o-completed" id="t-trs-phase-e_waves-wave_1_wave-dev_guarded_store" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-dev_guarded_store" style="--xl:15.059%;--wl:9.449%;--xc:15.059%;--wc:9.449%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave-dev_guarded_store" data-st="closed" data-ti="Enforce guarded writes before review mutation" data-de="## Deliverables
+
+1. Reject malformed digests at the service boundary before invoking the Store. (ANC-019)
+2. Enforce the condition before mutation in the existing SQLite write transaction. (ANC-019)
+3. Add deterministic Store assertions for matching, stale, reviewed and non-Draft cases. (ANC-019)" data-lb="phase-e · stage:dev" data-m="Task	trs-phase-e.waves-wave_1.wave-dev_guarded_store
+Type	dev · bead task
+Agent	trestle (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:12 by trus-lead
+Started	Thu Dec 31 23:13
+Closed	Thu Dec 31 23:16
+Duration	4m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add → trs-phase-e.waves-wave_1.wave-dev_add_integration" data-fl=""><span class="w" style="width:9.246%"></span><span class="s" style="left:9.246%"></span><span class="l">wave-dev_guarded_store</span></div></div>
+        <div class="lc ag g-dev" style="height:54px"><span class="nm" title="strut">strut</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:54px"><div class="bar t-dev o-completed" id="t-trs-phase-e_waves-wave_1_wave-dev_guide_guards" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-dev_guide_guards" style="--xl:9.438%;--wl:7.298%;--xc:9.438%;--wc:7.298%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave-dev_guide_guards" data-st="closed" data-ti="Make guide output fail closed and update sitr queries" data-de="## Deliverables
+
+1. Make pin and definition export fail closed and preserve prior outputs on errors. (ANC-020)
+2. Pin sitr 0.6.5 and use the released C function query with the documented exclusions. (ANC-020)
+3. Replay Bash and zsh examples with both failed prerequisites and a positive control. (ANC-020)" data-lb="phase-e · stage:dev" data-m="Task	trs-phase-e.waves-wave_1.wave-dev_guide_guards
+Type	dev · bead task
+Agent	strut (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:10 by trus-lead
+Started	Thu Dec 31 23:10
+Closed	Thu Dec 31 23:13
+Duration	3m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-dev_add_contract → trs-phase-e.waves-wave_1.wave-dev_review_notes" data-fl=""><span class="w" style="width:7.485%"></span><span class="s" style="left:7.485%"></span><span class="l">wave-dev_guide_guards</span></div><div class="bar t-dev o-completed" id="t-trs-phase-e_waves-wave_1_wave-dev_cli_reads_and_add" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add" style="--xl:15.047%;--wl:17.168%;--xc:15.047%;--wc:17.168%;top:30px" data-card data-id="trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add" data-st="closed" data-ti="List and show exact types and expose guarded add" data-de="## Deliverables
+
+1. Add list and exact show using existing GET routes and preserve the CLI output conventions. (ANC-018/019)
+2. Add the scoped definition precondition and expand help for the review arguments. (ANC-018/019)
+3. Verify methods, encoding, states, faults and legacy transport behavior with controlled fixtures. (ANC-018/019)" data-lb="phase-e · stage:dev" data-m="Task	trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add
+Type	dev · bead task
+Agent	strut (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:12 by trus-lead
+Started	Thu Dec 31 23:13
+Closed	Thu Dec 31 23:20
+Duration	7m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-dev_review_notes → trs-phase-e.waves-wave_1.wave-dev_guarded_store" data-fl=""><span class="w" style="width:12.913%"></span><span class="s" style="left:12.913%"></span><span class="l">wave-dev_cli_reads_and_add</span></div></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="lintel">lintel</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-trs-phase-e_waves-wave_1_wave-dev_review_notes" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-dev_review_notes" style="--xl:9.451%;--wl:21.284%;--xc:9.451%;--wc:21.284%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave-dev_review_notes" data-st="closed" data-ti="Preserve review note line breaks" data-de="## Deliverables
+
+1. Preserve multiline text in the existing approval and evidence note displays. (ANC-021)
+2. Test the displays with exact multiline input and a narrow viewport. (ANC-021)
+3. Rebuild and verify the committed release UI payload. (ANC-021)" data-lb="phase-e · stage:dev" data-m="Task	trs-phase-e.waves-wave_1.wave-dev_review_notes
+Type	dev · bead task
+Agent	lintel (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:10 by trus-lead
+Started	Thu Dec 31 23:10
+Closed	Thu Dec 31 23:19
+Duration	9m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-dev_guide_guards → trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add" data-fl=""><span class="w" style="width:1.723%"></span><span class="s" style="left:1.723%"></span><span class="l">wave-dev_review_notes</span></div><div class="bar t-dev o-completed" id="t-trs-phase-e_waves-wave_1_wave-dev_add_integration" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_1.wave-dev_add_integration" style="--xl:32.252%;--wl:31.253%;--xc:32.252%;--wc:31.253%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave-dev_add_integration" data-st="closed" data-ti="Prove guarded add through the CLI and daemon" data-de="## Deliverables
+
+1. Prove guarded add and exact CLI reads through the running daemon with controlled fixtures. (ANC-018/019)
+2. Regenerate and check the committed API contracts. (ANC-018/019)
+3. Validate crate sizes and adjust only measured eligible ceilings if needed. (ANC-018/019)" data-lb="phase-e · stage:dev" data-m="Task	trs-phase-e.waves-wave_1.wave-dev_add_integration
+Type	dev · bead task
+Agent	lintel (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:20 by trus-lead
+Started	Thu Dec 31 23:20
+Closed	Thu Dec 31 23:33
+Duration	13m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_1.wave-dev_guarded_store → trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1" data-fl=""><span class="w" style="width:1.825%"></span><span class="s" style="left:1.825%"></span><span class="l">wave-dev_add_integration</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="trus-qa">trus-qa</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-trs-phase-e_waves-wave_1_wave_end-quality_wave_review" tabindex="0" data-r="1" data-b="trs-phase-e.waves-wave_1.wave_end-quality_wave_review" style="--xl:63.545%;--wl:13.254%;--xc:63.545%;--wc:13.254%;top:4px" data-card data-id="trs-phase-e.waves-wave_1.wave_end-quality_wave_review" data-st="closed" data-ti="quality-wave-review" data-de="Assignee: trus-qa. Wave: 1. Mode: aggressive.
+Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_1.wave_end-hexide_wave_report.
+" data-lb="phase-e · stage:qa" data-m="Task	trs-phase-e.waves-wave_1.wave_end-quality_wave_review
+Type	qa · bead task
+Agent	trus-qa (qa)
+Outcome	completed
+Assigned	Thu Dec 31 23:33 by trus-lead
+Started	Thu Dec 31 23:33
+Closed	Thu Dec 31 23:39
+Duration	6m
+Round	1 of 1
+Chain	trs-phase-e.waves-wave_1.wave_end-quality_wave_review
+Prev → next	trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1 → trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage" data-fl=""><span class="w" style="width:1.303%"></span><span class="s" style="left:1.303%"></span><span class="l">wave_end-quality_wave_review</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:63.545%;--wl:13.254%;--xc:63.545%;--wc:13.254%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:20.122%"><span>23:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:55.466%"><span>23:30</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:90.81%"><span>23:45</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:7.069%">Thu Dec 31 23:09</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:20.122%"><span>23:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:55.466%"><span>23:30</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:90.81%"><span>23:45</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:7.069%">Thu Dec 31 23:09</div>        </div>
+      </div>
+    </div>
+    <section class="disc"><h3>⚠ Discrepancies — trs-phase-e.waves-wave_1 (2)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/trs-phase-e_waves-wave_1/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_1.2</td><td class="mono ph">trs-phase-e.waves-wave_1.2</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e_waves-wave_1/">show bar →</a></td></tr><tr class="lk" data-href="#s/trs-phase-e_waves-wave_1/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_1.1</td><td class="mono ph">trs-phase-e.waves-wave_1.1</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e_waves-wave_1/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-trs-phase-e_waves-wave_2" data-key="trs-phase-e_waves-wave_2">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/trs-phase-e_waves-wave_1">← trs-phase-e.waves-wave_1</a><a href="#all/trs-phase-e_waves-wave_2">all sprint Gantts</a><span></span></div>
+    <div class="bh">
+      <span class="id">trs-phase-e.waves-wave_2</span><span class="ttl">Wave 2</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>1 round</b></span><span><b>8</b> tasks</span><span><b>12m</b> elapsed</span><span><b>0.2 h</b> active</span><span>Thu Dec 31 23:43 → Thu Dec 31 23:55</span></span>
+      <a class="go onlyall" href="#s/trs-phase-e_waves-wave_2">Open ↗</a>
+    </div>
+    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-land" style="--xl:16.282%;--wl:0.922%;--xc:16.282%;--wc:0.922%"></i><i class="seg-i t-fix" style="--xl:21.598%;--wl:36.446%;--xc:21.598%;--wc:36.446%"></i><i class="seg-i t-fix" style="--xl:21.626%;--wl:13.813%;--xc:21.626%;--wc:13.813%"></i><i class="seg-i t-fix" style="--xl:21.654%;--wl:16.324%;--xc:21.654%;--wc:16.324%"></i><i class="seg-i t-fix" style="--xl:21.683%;--wl:12.309%;--xc:21.683%;--wc:12.309%"></i><i class="seg-i t-review" style="--xl:58.154%;--wl:11.505%;--xc:58.154%;--wc:11.505%"></i><i class="seg-i t-qa" style="--xl:58.155%;--wl:16.083%;--xc:58.155%;--wc:16.083%"></i><i class="seg-i t-other" style="--xl:74.324%;--wl:7.003%;--xc:74.324%;--wc:7.003%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:58.155%;--wl:16.083%;--xc:58.155%;--wc:16.083%"><span>R1</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="trus-lead">trus-lead</span><span class="n">2</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-land o-completed" id="t-trs-phase-e_waves-wave_2_wave-wave_pr" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_2.wave-wave_pr" style="--xl:16.282%;--wl:0.922%;--xc:16.282%;--wc:0.922%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave-wave_pr" data-st="closed" data-ti="Open and link wave PR" data-de="Before opening the PR, ensure wave/phase-e-2 has a commit beyond wave/phase-e-1: use the cut commit if it is ahead, otherwise run `git commit --allow-empty -m &quot;wave 2 start&quot;` on wave/phase-e-2.
+Run `git push -u origin wave/phase-e-2` first.
+Open the PR for wave branch wave/phase-e-2, based on parent layer wave/phase-e-1 at 2a1f21088e86fab2e9783015c50ae4cff60ad98a.
+Link the PR into stack 58 on trunk integrate/phase-e with /sc-gh-stack.
+Close only when /sc-gh-stack-view --stack 58 --trunk integrate/phase-e shows this wave PR linked, COHERENT and mergeable.
+" data-lb="phase-e · stage:land" data-m="Task	trs-phase-e.waves-wave_2.wave-wave_pr
+Type	land · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 31 23:43 by trus-lead
+Started	Thu Dec 31 23:43
+Closed	Thu Dec 31 23:43
+Duration	0m
+Round	before QA rounds
+Prev → next	— → trs-phase-e.waves-wave_2.wave-fix_note_proof" data-fl=""><span class="w" style="width:93.451%"></span><span class="s" style="left:93.451%"></span><span class="l">wave-wave_pr</span></div><div class="bar t-review o-completed" id="t-trs-phase-e_waves-wave_2_wave_end-hexide_wave_review_1" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1" style="--xl:58.154%;--wl:11.505%;--xc:58.154%;--wc:11.505%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1" data-st="closed" data-ti="hexide-wave-review" data-de="Assignee: trus-lead (phase lead). Mode: conservative.
+Use scope and reduction targets from the pour; preserve the selected mode.Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Report bead: trs-phase-e.waves-wave_2.wave_end-hexide_wave_report.
+" data-lb="phase-e · stage:review" data-m="Task	trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1
+Type	review · bead task
+Agent	trus-lead (phase-lead)
+Outcome	completed
+Assigned	Thu Dec 31 23:51 by trus-lead
+Started	Thu Dec 31 23:51
+Closed	Thu Dec 31 23:53
+Duration	2m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse → trs-phase-e.waves-wave_2.wave_end-quality_wave_review" data-fl=""><span class="w" style="width:11.828%"></span><span class="s" style="left:11.828%"></span><span class="l">wave_end-hexide_wave_review_1</span></div></div>
+        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-trus">arch-trus</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-trs-phase-e_waves-wave_2_wave_end-hexide_wave_triage" tabindex="0" data-r="1" data-b="trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage" style="--xl:74.324%;--wl:7.003%;--xc:74.324%;--wc:7.003%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage" data-st="closed" data-ti="hexide-wave-triage" data-de="Assignee: arch-trus (hexide-bd-architect).
+Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_2.wave_end-hexide_wave_report.
+" data-lb="phase-e · stage:triage" data-m="Task	trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage
+Type	other · bead task
+Agent	arch-trus (architect)
+Outcome	completed
+Assigned	Thu Dec 31 23:54 by trus-lead
+Started	Thu Dec 31 23:54
+Closed	Thu Dec 31 23:55
+Duration	1m
+Round	1 of 1
+Chain	trs-phase-e.waves-wave_2.wave_end-quality_wave_review
+Prev → next	trs-phase-e.waves-wave_2.wave_end-quality_wave_review → —" data-fl=""><span class="w" style="width:24.037%"></span><span class="s" style="left:24.037%"></span><span class="l">wave_end-hexide_wave_triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 3</span></div><div class="tc gh g-dev"><span class="hid">3 agents · 4 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="trestle">trestle</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-trs-phase-e_waves-wave_2_wave-fix_store_guard_reuse" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse" style="--xl:21.683%;--wl:12.309%;--xc:21.683%;--wc:12.309%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse" data-st="closed" data-ti="Reuse pin and sign-off checks in the guarded add transaction" data-de="Fix trs-phase-e.3 (ANC-019, REQ-TRS-0002). Reuse the existing checked pin comparator, adjusting it to take the digest if needed, and share the stage-filter construction with clear_stage. Use one source for the guard state-conflict message; keep check order state, digest, first-review count, and keep the legacy unguarded branch. No schema or store API change. Keep the existing deterministic fault-order and full persisted-state tests. Report measured no-growth and any net reduction using the crate checker. Leave the Store cap unchanged." data-lb="phase-e · stage:fix" data-m="Task	trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse
+Type	fix · bead task
+Agent	trestle (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:44 by trus-lead
+Started	Thu Dec 31 23:44
+Closed	Thu Dec 31 23:46
+Duration	2m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_2.wave-fix_guide_output → trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1" data-fl=""><span class="w" style="width:19.414%"></span><span class="s" style="left:19.414%"></span><span class="l">wave-fix_store_guard_reuse</span></div></div>
+        <div class="lc ag g-dev" style="height:54px"><span class="nm" title="strut">strut</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:54px"><div class="bar t-fix o-completed" id="t-trs-phase-e_waves-wave_2_wave-fix_cli_guard_help" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_2.wave-fix_cli_guard_help" style="--xl:21.626%;--wl:13.813%;--xc:21.626%;--wc:13.813%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave-fix_cli_guard_help" data-st="closed" data-ti="Explain guarded-add semantics in CLI help" data-de="Fix trs-phase-e.10 (ANC-019, REQ-TRS-0005). Add one help line explaining that the flag allows insertion if absent or replacement only for an unreviewed Draft with the supplied digest. Extend the existing help test to assert those semantics. No parsing, validation or transport changes. Measure the formatter-stable production count; if it is exactly 827, set the CLI ceiling to 827 only. Any higher count goes back to the architect." data-lb="phase-e · stage:fix" data-m="Task	trs-phase-e.waves-wave_2.wave-fix_cli_guard_help
+Type	fix · bead task
+Agent	strut (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:44 by trus-lead
+Started	Thu Dec 31 23:44
+Closed	Thu Dec 31 23:47
+Duration	3m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_2.wave-fix_note_proof → trs-phase-e.waves-wave_2.wave-fix_guide_output" data-fl=""><span class="w" style="width:11.439%"></span><span class="s" style="left:11.439%"></span><span class="l">wave-fix_cli_guard_help</span></div><div class="bar t-fix o-completed" id="t-trs-phase-e_waves-wave_2_wave-fix_guide_output" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_2.wave-fix_guide_output" style="--xl:21.654%;--wl:16.324%;--xc:21.654%;--wc:16.324%;top:30px" data-card data-id="trs-phase-e.waves-wave_2.wave-fix_guide_output" data-st="closed" data-ti="Refuse directories in the guide export destinations" data-de="Fix trs-phase-e.7 (ANC-020). In the existing export subshell, reject a directory at pin.json, definition.json or locked-type.json before fetching or publishing output. Prove all three cases in Bash and zsh by making each target a directory separately, seeding the other two destinations and asserting nonzero status, no nested output and unchanged sentinel files. Retain a success case and the existing failed-prerequisite case. Docs only." data-lb="phase-e · stage:fix" data-m="Task	trs-phase-e.waves-wave_2.wave-fix_guide_output
+Type	fix · bead task
+Agent	strut (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:44 by trus-lead
+Started	Thu Dec 31 23:47
+Closed	Thu Dec 31 23:47
+Duration	3m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_2.wave-fix_cli_guard_help → trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse" data-fl=""><span class="w" style="width:87.556%"></span><span class="s" style="left:87.556%"></span><span class="l">wave-fix_guide_output</span></div></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="lintel">lintel</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-trs-phase-e_waves-wave_2_wave-fix_note_proof" tabindex="0" data-r="0" data-b="trs-phase-e.waves-wave_2.wave-fix_note_proof" style="--xl:21.598%;--wl:36.446%;--xc:21.598%;--wc:36.446%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave-fix_note_proof" data-st="closed" data-ti="Prove review note newline and wrapping and share its style" data-de="Fix trs-phase-e.6, .8, .9 (ANC-021). In both existing browser checks, assert exact note text including the literal newline using textContent after visibility, retain computed pre-wrap and the bounded-width overflow assertion, and use a single long unbroken alphanumeric token. Prove on a disposable fixture that replacing the displayed newline with a space fails the exact text check and that disabling overflow-wrap fails the overflow check. Use controlled readiness with no sleeps. Move the identical review-note declaration from Approval.vue and Evidence.vue into existing pages.css, preserving pre-wrap, mono font and overflow-wrap. Stage updated generated UI assets before checking them. Record both negative controls and the normal browser pass (use the installed Chromium with Node 22.24.0 on the shared Mac). No view behavior beyond the equivalent shared styling." data-lb="phase-e · stage:fix" data-m="Task	trs-phase-e.waves-wave_2.wave-fix_note_proof
+Type	fix · bead task
+Agent	lintel (dev)
+Outcome	completed
+Assigned	Thu Dec 31 23:44 by trus-lead
+Started	Thu Dec 31 23:44
+Closed	Thu Dec 31 23:51
+Duration	7m
+Round	before QA rounds
+Prev → next	trs-phase-e.waves-wave_2.wave-wave_pr → trs-phase-e.waves-wave_2.wave-fix_cli_guard_help" data-fl=""><span class="w" style="width:4.723%"></span><span class="s" style="left:4.723%"></span><span class="l">wave-fix_note_proof</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="trus-qa">trus-qa</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-trs-phase-e_waves-wave_2_wave_end-quality_wave_review" tabindex="0" data-r="1" data-b="trs-phase-e.waves-wave_2.wave_end-quality_wave_review" style="--xl:58.155%;--wl:16.083%;--xc:58.155%;--wc:16.083%;top:4px" data-card data-id="trs-phase-e.waves-wave_2.wave_end-quality_wave_review" data-st="closed" data-ti="quality-wave-review" data-de="Assignee: trus-qa. Wave: 2. Mode: conservative.
+Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_2.wave_end-hexide_wave_report.
+" data-lb="phase-e · stage:qa" data-m="Task	trs-phase-e.waves-wave_2.wave_end-quality_wave_review
+Type	qa · bead task
+Agent	trus-qa (qa)
+Outcome	completed
+Assigned	Thu Dec 31 23:51 by trus-lead
+Started	Thu Dec 31 23:51
+Closed	Thu Dec 31 23:54
+Duration	3m
+Round	1 of 1
+Chain	trs-phase-e.waves-wave_2.wave_end-quality_wave_review
+Prev → next	trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1 → trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage" data-fl=""><span class="w" style="width:4.912%"></span><span class="s" style="left:4.912%"></span><span class="l">wave_end-quality_wave_review</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:58.155%;--wl:16.083%;--xc:58.155%;--wc:16.083%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:24.471%"><span>23:45</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:16.282%">Thu Dec 31 23:43</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:24.471%"><span>23:45</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:16.282%">Thu Dec 31 23:43</div>        </div>
+      </div>
+    </div>
+    <section class="disc"><h3>⚠ Discrepancies — trs-phase-e.waves-wave_2 (1)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/trs-phase-e_waves-wave_2/"><td><b>bead-closed-no-task-close</b></td><td class="mono">trs-phase-e.waves-wave_2.wave_end-hexide_wave_report</td><td class="mono ph">trs-phase-e.waves-wave_2.wave_end-hexide_wave_report</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/trs-phase-e_waves-wave_2/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+</section>
+<div class="foot">Built by <code>python -m atm_bd.phase_report_layout phase-report.json phase-report.html --tz America/Los_Angeles</code>. Source generated_at 2027-01-01T08:11:35.491323Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script src="../../../assets/phase-report.js"></script>
+</body>
+</html>

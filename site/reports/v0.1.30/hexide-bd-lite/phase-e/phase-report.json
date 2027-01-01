@@ -1,0 +1,3346 @@
+{
+ "phase": "e",
+ "team": "trus",
+ "root": "trs-phase-e",
+ "generated_at": "2027-01-01T08:11:35.491323Z",
+ "sprints": [
+  {
+   "id": "trs-phase-e",
+   "title": "phase-e: Read contracts safely and harden consumer workflows",
+   "description": "Owner-approved scope: CLI list/show and review help; conditional add preserving concurrent first review; sitr 0.6.5 and failure-safe guide examples; preserve line breaks in review notes. Pre-lock reports, approval-page redesign, and release publication are outside scope.",
+   "status": "open",
+   "created_at": "2027-01-01T06:50:20Z",
+   "closed_at": null,
+   "children": [
+    "trs-phase-e-ph-f2-c1-1",
+    "trs-phase-e-ph-f2-c1-2",
+    "trs-phase-e-ph-f2-c1-3",
+    "trs-phase-e-ph-f2-c1-4",
+    "trs-phase-e-ph-f2-c1-5",
+    "trs-phase-e-ph-f2-c2-1",
+    "trs-phase-e-ph-f4-c1-1",
+    "trs-phase-e-ph-f4-c1-2",
+    "trs-phase-e-ph-f4-c1-3",
+    "trs-phase-e-ph-f4-c1-4",
+    "trs-phase-e-ph-f4-c1-5",
+    "trs-phase-e-ph-f6-c1-1",
+    "trs-phase-e-ph-f6-c1-2",
+    "trs-phase-e-ph-s1-c1",
+    "trs-phase-e-ph-s1-c2",
+    "trs-phase-e-ph-s2-c1",
+    "trs-phase-e-ph-s2-c2",
+    "trs-phase-e-ph-s3-c1",
+    "trs-phase-e-ph-s3-c2",
+    "trs-phase-e-ph-s4-c1",
+    "trs-phase-e-ph-s4-c2",
+    "trs-phase-e-ph-s5-c1",
+    "trs-phase-e-ph-s5-c2",
+    "trs-phase-e-ph-s6-c1",
+    "trs-phase-e.1",
+    "trs-phase-e.10",
+    "trs-phase-e.2",
+    "trs-phase-e.3",
+    "trs-phase-e.4",
+    "trs-phase-e.5",
+    "trs-phase-e.6",
+    "trs-phase-e.7",
+    "trs-phase-e.8",
+    "trs-phase-e.9",
+    "trs-phase-e.phase_end-architect_final_review",
+    "trs-phase-e.phase_end-complete_pr",
+    "trs-phase-e.phase_end-create_pr",
+    "trs-phase-e.phase_end-findings_audit",
+    "trs-phase-e.phase_end-fixes_re_review",
+    "trs-phase-e.phase_end-hexide_retrospective",
+    "trs-phase-e.phase_end-land_stack",
+    "trs-phase-e.phase_end-phase_review",
+    "trs-phase-e.phase_end-stop_phase",
+    "trs-phase-e.plan-plan_records",
+    "trs-phase-e.plan-plan_records_pass_1",
+    "trs-phase-e.plan-plan_records_pass_2",
+    "trs-phase-e.plan-plan_records_pass_3",
+    "trs-phase-e.plan-plan_skeleton",
+    "trs-phase-e.plan-plan_wave_1_design",
+    "trs-phase-e.plan-plan_wave_2_design",
+    "trs-phase-e.plan-plan_wave_cut",
+    "trs-phase-e.plan_gate",
+    "trs-phase-e.stack",
+    "trs-phase-e.waves-wave_1",
+    "trs-phase-e.waves-wave_2"
+   ],
+   "blocked_hours": 0.0
+  },
+  {
+   "id": "trs-phase-e.waves-wave_1",
+   "title": "Wave 1",
+   "description": "",
+   "status": "closed",
+   "created_at": "2027-01-01T06:52:36Z",
+   "closed_at": "2027-01-01T07:45:54Z",
+   "children": [
+    "trs-phase-e.waves-wave_1.1",
+    "trs-phase-e.waves-wave_1.2",
+    "trs-phase-e.waves-wave_1.wave-dev_add_contract",
+    "trs-phase-e.waves-wave_1.wave-dev_add_integration",
+    "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add",
+    "trs-phase-e.waves-wave_1.wave-dev_guarded_store",
+    "trs-phase-e.waves-wave_1.wave-dev_guide_guards",
+    "trs-phase-e.waves-wave_1.wave-dev_review_notes",
+    "trs-phase-e.waves-wave_1.wave-wave_pr",
+    "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report",
+    "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1",
+    "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage",
+    "trs-phase-e.waves-wave_1.wave_end-quality_wave_review"
+   ],
+   "blocked_hours": 0.0
+  },
+  {
+   "id": "trs-phase-e.waves-wave_2",
+   "title": "Wave 2",
+   "description": "",
+   "status": "closed",
+   "created_at": "2027-01-01T06:52:36Z",
+   "closed_at": "2027-01-01T07:55:55Z",
+   "children": [
+    "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+    "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+    "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+    "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+    "trs-phase-e.waves-wave_2.wave-wave_pr",
+    "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report",
+    "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1",
+    "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage",
+    "trs-phase-e.waves-wave_2.wave_end-quality_wave_review"
+   ],
+   "blocked_hours": 0.0
+  }
+ ],
+ "tasks": [
+  {
+   "task_id": "trs-phase-e.plan_gate",
+   "bead_id": "trs-phase-e.plan_gate",
+   "sprint_id": "trs-phase-e",
+   "type": "plan-gate",
+   "agent": "trus-qa",
+   "role": "qa",
+   "assigner": "arch-trus",
+   "assigned_at": "2027-01-01T07:03:59.059206+00:00",
+   "started_at": "2027-01-01T07:04:05.792966+00:00",
+   "closed_at": "2027-01-01T07:06:22.519753+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-wave_pr",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-wave_pr",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "land",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:09:27.615692+00:00",
+   "started_at": "2027-01-01T07:09:54.360464+00:00",
+   "closed_at": "2027-01-01T07:09:54.968406+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-dev_add_contract",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-dev_add_contract",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "dev",
+   "agent": "trestle",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:10:27.637943+00:00",
+   "started_at": "2027-01-01T07:10:48.131423+00:00",
+   "closed_at": "2027-01-01T07:12:49.823869+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-dev_guide_guards",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-dev_guide_guards",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "dev",
+   "agent": "strut",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:10:27.948871+00:00",
+   "started_at": "2027-01-01T07:10:41.858111+00:00",
+   "closed_at": "2027-01-01T07:13:33.788875+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-dev_review_notes",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-dev_review_notes",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "dev",
+   "agent": "lintel",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:10:28.263301+00:00",
+   "started_at": "2027-01-01T07:10:37.603215+00:00",
+   "closed_at": "2027-01-01T07:19:30.251509+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "dev",
+   "agent": "strut",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:12:50.767288+00:00",
+   "started_at": "2027-01-01T07:13:47.219566+00:00",
+   "closed_at": "2027-01-01T07:20:07.937574+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-dev_guarded_store",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-dev_guarded_store",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "dev",
+   "agent": "trestle",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:12:51.079343+00:00",
+   "started_at": "2027-01-01T07:13:13.323867+00:00",
+   "closed_at": "2027-01-01T07:16:51.675913+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave-dev_add_integration",
+   "bead_id": "trs-phase-e.waves-wave_1.wave-dev_add_integration",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "dev",
+   "agent": "lintel",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:20:08.869400+00:00",
+   "started_at": "2027-01-01T07:20:23.389353+00:00",
+   "closed_at": "2027-01-01T07:33:24.697700+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1",
+   "bead_id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "review",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:33:25.700995+00:00",
+   "started_at": "2027-01-01T07:33:46.712944+00:00",
+   "closed_at": "2027-01-01T07:37:47.267502+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave_end-quality_wave_review",
+   "bead_id": "trs-phase-e.waves-wave_1.wave_end-quality_wave_review",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "qa",
+   "agent": "trus-qa",
+   "role": "qa",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:33:25.705237+00:00",
+   "started_at": "2027-01-01T07:33:30.102381+00:00",
+   "closed_at": "2027-01-01T07:39:03.207208+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage",
+   "bead_id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "triage",
+   "agent": "arch-trus",
+   "role": "architect",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:39:04.506169+00:00",
+   "started_at": "2027-01-01T07:39:29.239327+00:00",
+   "closed_at": "2027-01-01T07:43:17.055565+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report",
+   "bead_id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report",
+   "sprint_id": "trs-phase-e.waves-wave_1",
+   "type": "land",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:43:29.458915+00:00",
+   "started_at": "2027-01-01T07:43:41.824412+00:00",
+   "closed_at": "2027-01-01T07:45:18.853723+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave-wave_pr",
+   "bead_id": "trs-phase-e.waves-wave_2.wave-wave_pr",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "land",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:43:29.464795+00:00",
+   "started_at": "2027-01-01T07:43:38.992762+00:00",
+   "closed_at": "2027-01-01T07:43:39.660475+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+   "bead_id": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "fix",
+   "agent": "lintel",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:44:28.236286+00:00",
+   "started_at": "2027-01-01T07:44:47.267612+00:00",
+   "closed_at": "2027-01-01T07:51:11.165279+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+   "bead_id": "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "fix",
+   "agent": "strut",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:44:28.550155+00:00",
+   "started_at": "2027-01-01T07:44:46.018057+00:00",
+   "closed_at": "2027-01-01T07:47:01.258296+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+   "bead_id": "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "fix",
+   "agent": "strut",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:44:28.862874+00:00",
+   "started_at": "2027-01-01T07:47:06.863076+00:00",
+   "closed_at": "2027-01-01T07:47:29.319868+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+   "bead_id": "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "fix",
+   "agent": "trestle",
+   "role": "dev",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:44:29.174929+00:00",
+   "started_at": "2027-01-01T07:44:55.593833+00:00",
+   "closed_at": "2027-01-01T07:46:45.257310+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1",
+   "bead_id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "review",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:51:12.379638+00:00",
+   "started_at": "2027-01-01T07:51:27.424378+00:00",
+   "closed_at": "2027-01-01T07:53:19.575050+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave_end-quality_wave_review",
+   "bead_id": "trs-phase-e.waves-wave_2.wave_end-quality_wave_review",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "qa",
+   "agent": "trus-qa",
+   "role": "qa",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:51:12.384233+00:00",
+   "started_at": "2027-01-01T07:51:21.119116+00:00",
+   "closed_at": "2027-01-01T07:54:10.197053+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage",
+   "bead_id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage",
+   "sprint_id": "trs-phase-e.waves-wave_2",
+   "type": "triage",
+   "agent": "arch-trus",
+   "role": "architect",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:54:11.144677+00:00",
+   "started_at": "2027-01-01T07:54:29.752727+00:00",
+   "closed_at": "2027-01-01T07:55:28.559769+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-land_stack",
+   "bead_id": "trs-phase-e.phase_end-land_stack",
+   "sprint_id": "trs-phase-e",
+   "type": "land",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T07:56:27.644266+00:00",
+   "started_at": "2027-01-01T07:56:33.253887+00:00",
+   "closed_at": "2027-01-01T08:05:05.904491+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-create_pr",
+   "bead_id": "trs-phase-e.phase_end-create_pr",
+   "sprint_id": "trs-phase-e",
+   "type": "land",
+   "agent": "trus-lead",
+   "role": "phase-lead",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T08:05:27.683914+00:00",
+   "started_at": "2027-01-01T08:05:41.663698+00:00",
+   "closed_at": "2027-01-01T08:05:44.125694+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-architect_final_review",
+   "bead_id": "trs-phase-e.phase_end-architect_final_review",
+   "sprint_id": "trs-phase-e",
+   "type": "triage",
+   "agent": "arch-trus",
+   "role": "architect",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T08:06:28.152452+00:00",
+   "started_at": "2027-01-01T08:06:45.752237+00:00",
+   "closed_at": "2027-01-01T08:08:04.602990+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-findings_audit",
+   "bead_id": "trs-phase-e.phase_end-findings_audit",
+   "sprint_id": "trs-phase-e",
+   "type": "findings-audit",
+   "agent": "trus-qa",
+   "role": "qa",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T08:06:28.463176+00:00",
+   "started_at": "2027-01-01T08:06:34.105291+00:00",
+   "closed_at": "2027-01-01T08:07:01.765836+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-phase_review",
+   "bead_id": "trs-phase-e.phase_end-phase_review",
+   "sprint_id": "trs-phase-e",
+   "type": "qa",
+   "agent": "trus-qa",
+   "role": "qa",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T08:06:28.777971+00:00",
+   "started_at": "2027-01-01T08:07:03.186859+00:00",
+   "closed_at": "2027-01-01T08:09:07.907070+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-fixes_re_review",
+   "bead_id": "trs-phase-e.phase_end-fixes_re_review",
+   "sprint_id": "trs-phase-e",
+   "type": "qa",
+   "agent": "trus-qa",
+   "role": "qa",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T08:09:09.284172+00:00",
+   "started_at": "2027-01-01T08:09:19.688977+00:00",
+   "closed_at": "2027-01-01T08:09:28.131142+00:00",
+   "outcome": "completed"
+  },
+  {
+   "task_id": "trs-phase-e.phase_end-hexide_retrospective",
+   "bead_id": "trs-phase-e.phase_end-hexide_retrospective",
+   "sprint_id": "trs-phase-e",
+   "type": "review",
+   "agent": "arch-trus",
+   "role": "architect",
+   "assigner": "trus-lead",
+   "assigned_at": "2027-01-01T08:09:09.595258+00:00",
+   "started_at": "2027-01-01T08:09:29.775122+00:00",
+   "closed_at": null,
+   "outcome": "active"
+  }
+ ],
+ "beads": {
+  "trs-phase-e": {
+   "title": "phase-e: Read contracts safely and harden consumer workflows",
+   "description": "Owner-approved scope: CLI list/show and review help; conditional add preserving concurrent first review; sitr 0.6.5 and failure-safe guide examples; preserve line breaks in review notes. Pre-lock reports, approval-page redesign, and release publication are outside scope.",
+   "status": "open",
+   "close_reason": "",
+   "type": "epic",
+   "labels": [
+    "phase-e",
+    "scope:epic"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": null,
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:50:20.191Z",
+     "id": "trs-phase-e",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f2-c1-1": {
+   "title": "phase-e plan important: PLAN-SCOPE-001 QA-UNFRIENDLY",
+   "description": "Unstructured, duplicate descriptions and acceptance criteria on all six tasks.\n\n## Correction\nAdd numbered deliverables tied to anchors and use distinct acceptance and commands.\n\n## Targets\nAll six wave 1 dev beads",
+   "status": "closed",
+   "close_reason": "Resolved in authoritative sprint checklists and the Phase E boundary map. No scope or dependency changes.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:45Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:44.924Z",
+     "id": "trs-phase-e-ph-f2-c1-1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:14.636Z",
+     "id": "trs-phase-e-ph-f2-c1-1",
+     "l": "2027-01-01T06:57:44.225Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f2-c1-2": {
+   "title": "phase-e plan important: PLAN-SCOPE-002 GAP",
+   "description": "Service/Store literal edits are outside contract ownership.\n\n## Correction\nName both exact files and scope the overlap to existing AddRequest literals.\n\n## Targets\ncrates/service/src/contracts.rs\ncrates/store-sqlite/tests/contract.rs",
+   "status": "closed",
+   "close_reason": "Resolved in authoritative sprint checklists and the Phase E boundary map. No scope or dependency changes.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:45Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:44.924Z",
+     "id": "trs-phase-e-ph-f2-c1-2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:14.636Z",
+     "id": "trs-phase-e-ph-f2-c1-2",
+     "l": "2027-01-01T06:57:44.225Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f2-c1-3": {
+   "title": "phase-e plan important: PLAN-SCOPE-003 GAP",
+   "description": "Integration coverage accepts one positive case and omits explicit legacy behavior.\n\n## Correction\nRequire independently asserted absent-key, matching Draft, legacy add, and reviewed outcomes.\n\n## Targets\ndev_add_integration\nANC-019",
+   "status": "closed",
+   "close_reason": "Resolved in authoritative sprint checklists and the Phase E boundary map. No scope or dependency changes.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:45Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:44.924Z",
+     "id": "trs-phase-e-ph-f2-c1-3",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:14.636Z",
+     "id": "trs-phase-e-ph-f2-c1-3",
+     "l": "2027-01-01T06:57:44.225Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f2-c1-4": {
+   "title": "phase-e plan important: PLAN-SCOPE-004 GAP",
+   "description": "Guarded CLI example lacks required positional name.\n\n## Correction\nUse exact grammar; exercise conflicts with review/evidence modes.\n\n## Targets\ndev_cli_reads_and_add\ncrates/cli/src/lib.rs",
+   "status": "closed",
+   "close_reason": "Resolved in authoritative sprint checklists and the Phase E boundary map. No scope or dependency changes.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:45Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:44.924Z",
+     "id": "trs-phase-e-ph-f2-c1-4",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:14.636Z",
+     "id": "trs-phase-e-ph-f2-c1-4",
+     "l": "2027-01-01T06:57:44.225Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f2-c1-5": {
+   "title": "phase-e plan important: PLAN-SCOPE-005 QA-UNFRIENDLY",
+   "description": "Root lacks named boundary and artifact edges; assembly and guide use the wrong boundary.\n\n## Correction\nAdd root maps and point both lanes to trus-integration.\n\n## Targets\ntrs-phase-e\nboundaries/trus-integration/boundary.md",
+   "status": "closed",
+   "close_reason": "Resolved in authoritative sprint checklists and the Phase E boundary map. No scope or dependency changes.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:45Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:44.924Z",
+     "id": "trs-phase-e-ph-f2-c1-5",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:14.636Z",
+     "id": "trs-phase-e-ph-f2-c1-5",
+     "l": "2027-01-01T06:57:44.225Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f2-c2-1": {
+   "title": "phase-e plan minor: PLAN-SCOPE-M1 VAGUE",
+   "description": "Contract brief says to validate the precondition.\n\n## Correction\nDefine the optional wire field and reuse the existing digest format.\n\n## Targets\ntrs-phase-e.waves-wave_1.wave-dev_add_contract",
+   "status": "closed",
+   "close_reason": "Clarified contract ownership. Service owns validation before the port call.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:minor",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:58:48Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:58:47.746Z",
+     "id": "trs-phase-e-ph-f2-c2-1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:58:47.183Z",
+     "id": "trs-phase-e-ph-f2-c2-1",
+     "l": "2027-01-01T06:58:47.605Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f4-c1-1": {
+   "title": "phase-e plan important: PLAN-CRIT-001 BOUNDARY-RISK",
+   "description": "Authored definition file decoded as AddRequest can acquire if_draft_digest silently, including without CLI flag.\n\n## Correction\nReject authored top-level if_draft_digest whether or not the flag is supplied. Keep direct HTTP support. Test accepted flag, legacy file and both rejections.\n\n## Targets\ncrates/cli/src/lib.rs:423\ncrates/schema/src/contract.rs:129",
+   "status": "closed",
+   "close_reason": "Required checks are now explicit in the authoritative sprint acceptance criteria, paths and commands.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:59Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:58.717Z",
+     "id": "trs-phase-e-ph-f4-c1-1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.193Z",
+     "id": "trs-phase-e-ph-f4-c1-1",
+     "l": "2027-01-01T07:01:58.496Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f4-c1-2": {
+   "title": "phase-e plan important: PLAN-CRIT-002 FALSE-CLOSURE",
+   "description": "DOM-only tests cannot prove actual narrow viewport wrapping in both views.\n\n## Correction\nAdd controlled Playwright assertions in existing smoke spec for exact text and token fit in both views at fixed width.\n\n## Targets\nui/vitest.config.ts:3\nui/test/smoke.spec.ts:201",
+   "status": "closed",
+   "close_reason": "Required checks are now explicit in the authoritative sprint acceptance criteria, paths and commands.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:59Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:58.717Z",
+     "id": "trs-phase-e-ph-f4-c1-2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.193Z",
+     "id": "trs-phase-e-ph-f4-c1-2",
+     "l": "2027-01-01T07:01:58.496Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f4-c1-3": {
+   "title": "phase-e plan important: PLAN-CRIT-003 CONTRA",
+   "description": "Release verification runs before staging changed hashed asset paths.\n\n## Correction\nStage only release-ui additions/deletions between write and check.\n\n## Targets\nscripts/release_ui.py:54",
+   "status": "closed",
+   "close_reason": "Required checks are now explicit in the authoritative sprint acceptance criteria, paths and commands.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:59Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:58.717Z",
+     "id": "trs-phase-e-ph-f4-c1-3",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.193Z",
+     "id": "trs-phase-e-ph-f4-c1-3",
+     "l": "2027-01-01T07:01:58.496Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f4-c1-4": {
+   "title": "phase-e plan important: PLAN-CRIT-004 GAP",
+   "description": "A shell test can appear to pass despite a failed producer, e.g. git status exits nonzero with empty stdout.\n\n## Correction\nCheck each prerequisite producer exit status before using its output and exercise nonzero status with otherwise acceptable stdout in both shells.\n\n## Targets\ndocs/user/sitr-review.md:14\ndocs/user/sitr-review.md:16",
+   "status": "closed",
+   "close_reason": "Required checks are now explicit in the authoritative sprint acceptance criteria, paths and commands.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:59Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:58.717Z",
+     "id": "trs-phase-e-ph-f4-c1-4",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.193Z",
+     "id": "trs-phase-e-ph-f4-c1-4",
+     "l": "2027-01-01T07:01:58.496Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f4-c1-5": {
+   "title": "phase-e plan important: PLAN-CRIT-005 GAP",
+   "description": "Integration omits documented Node configuration and shipped-artifact gates.\n\n## Correction\nUse SC_UI_NODE pointing to resolved node for just test and include just build-cli and just build-daemon.\n\n## Targets\n.claude/project/quality-policy.md:9\n.github/workflows/ci.yml:60",
+   "status": "closed",
+   "close_reason": "Required checks are now explicit in the authoritative sprint acceptance criteria, paths and commands.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:important",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:59Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:58.717Z",
+     "id": "trs-phase-e-ph-f4-c1-5",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.193Z",
+     "id": "trs-phase-e-ph-f4-c1-5",
+     "l": "2027-01-01T07:01:58.496Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f6-c1-1": {
+   "title": "phase-e plan minor: CQA-F001 bloat",
+   "description": "Root design duplicates the full intent and outcomes.\n\n## Correction\nKeep boundary and artifact tables in design and refer to the intent for the approved intake.\n\n## Targets\ndocs/plans/phase-e/intent.md:3",
+   "status": "closed",
+   "close_reason": "Removed duplicate wording while retaining the boundary map and executable Playwright and payload checks.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:minor",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:03:48Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:48.281Z",
+     "id": "trs-phase-e-ph-f6-c1-1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:47.068Z",
+     "id": "trs-phase-e-ph-f6-c1-1",
+     "l": "2027-01-01T07:03:48.127Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-f6-c1-2": {
+   "title": "phase-e plan minor: CQA-F002 bloat",
+   "description": "Generic narrow viewport and staging instructions duplicate the concrete test and command criteria.\n\n## Correction\nKeep the concrete Playwright and staging checks and cut the earlier generic directions.\n\n## Targets\ntrs-phase-e.waves-wave_1.wave-dev_review_notes:acceptance_criteria:1",
+   "status": "closed",
+   "close_reason": "Removed duplicate wording while retaining the boundary map and executable Playwright and payload checks.",
+   "type": "bug",
+   "labels": [
+    "phase-e",
+    "severity:minor",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:03:48Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:48.281Z",
+     "id": "trs-phase-e-ph-f6-c1-2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:47.068Z",
+     "id": "trs-phase-e-ph-f6-c1-2",
+     "l": "2027-01-01T07:03:48.127Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s1-c1": {
+   "title": "phase-e: plan hardening step 1 cycle 1 (arch-trus)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-1.md`, cycle 1, routed to arch-trus.",
+   "status": "closed",
+   "close_reason": "PASS at 966fed57bb97886878ef957d4e64948455b22140; 6 sprints, critical path 3, width 4, must_follow 4; owner scope and all closure work represented.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:54:30Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:54:30.351Z",
+     "id": "trs-phase-e-ph-s1-c1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:54:30.186Z",
+     "id": "trs-phase-e-ph-s1-c1",
+     "l": "2027-01-01T06:54:30.186Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s1-c2": {
+   "title": "phase-e: plan hardening step 1 cycle 2 (arch-trus)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-1.md`, cycle 2, routed to arch-trus.",
+   "status": "closed",
+   "close_reason": "PASS at d211e1afe72716b9128b508c97ffd13d6aa9bb1b. Six numbered checklists, five findings resolved. Depth 3, width 4, 4 artifact handoffs.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:45Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:45.125Z",
+     "id": "trs-phase-e-ph-s1-c2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:15.553Z",
+     "id": "trs-phase-e-ph-s1-c2",
+     "l": "2027-01-01T06:57:44.924Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s2-c1": {
+   "title": "phase-e: plan hardening step 2 cycle 1 (plan-scope-reviewer)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-2.md`, cycle 1, routed to plan-scope-reviewer.",
+   "status": "closed",
+   "close_reason": "FAIL: 0 blocking, 5 important, 0 minor. 966fed57. Fingerprint phase-e-checklists-boundary-map-literal-fence-guard-acceptance-cli-grammar. Depth 3, width 4, four edges: contract to Store (type), contract to CLI (type), Store to integration (transaction guard), CLI to integration (grammar and transport).",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:2"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:57:14Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:13.704Z",
+     "id": "trs-phase-e-ph-s2-c1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:54:30.574Z",
+     "id": "trs-phase-e-ph-s2-c1",
+     "l": "2027-01-01T06:55:05.877Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s2-c2": {
+   "title": "phase-e: plan hardening step 2 cycle 2 (plan-scope-reviewer)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-2.md`, cycle 2, routed to plan-scope-reviewer.",
+   "status": "closed",
+   "close_reason": "PASS at d211e1a. 0 blocking, 0 important, 1 minor wording. Fingerprint phase-e-r2-no-open-structural-findings. 3 depth, 4 width, 4 edges: typed request to Store and CLI, transaction guard and CLI grammar to integration.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:2"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:58:47Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:58:47.005Z",
+     "id": "trs-phase-e-ph-s2-c2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:57:45.381Z",
+     "id": "trs-phase-e-ph-s2-c2",
+     "l": "2027-01-01T06:57:45.381Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s3-c1": {
+   "title": "phase-e: plan hardening step 3 cycle 1 (arch-trus)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-3.md`, cycle 1, routed to arch-trus.",
+   "status": "closed",
+   "close_reason": "PASS. Scoped to six approved sprints. Minor wording fixed; depth 3, width 4, four artifact edges unchanged.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:3"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T06:58:48Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:58:47.885Z",
+     "id": "trs-phase-e-ph-s3-c1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:58:47.395Z",
+     "id": "trs-phase-e-ph-s3-c1",
+     "l": "2027-01-01T06:58:47.746Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s3-c2": {
+   "title": "phase-e: plan hardening step 3 cycle 2 (arch-trus)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-3.md`, cycle 2, routed to arch-trus.",
+   "status": "closed",
+   "close_reason": "PASS. Five critical findings addressed in the existing lanes. Graph remains depth 3, width 4, four named artifact dependencies.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:3"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:59Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:58.875Z",
+     "id": "trs-phase-e-ph-s3-c2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.903Z",
+     "id": "trs-phase-e-ph-s3-c2",
+     "l": "2027-01-01T07:01:58.717Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s4-c1": {
+   "title": "phase-e: plan hardening step 4 cycle 1 (critical-plan-reviewer)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-4.md`, cycle 1, routed to critical-plan-reviewer.",
+   "status": "closed",
+   "close_reason": "FAIL at d211e1a, five Important, zero blocking/minor. Fingerprint phase-e-critical-r1-cli-precondition-source-browser-layout-payload-staging-guide-producer-status-integration-gates. Depth 3, width 4, existing four artifact edges unchanged.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:4"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:01:29Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:29.348Z",
+     "id": "trs-phase-e-ph-s4-c1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:58:48.084Z",
+     "id": "trs-phase-e-ph-s4-c1",
+     "l": "2027-01-01T07:01:29.193Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s4-c2": {
+   "title": "phase-e: plan hardening step 4 cycle 2 (critical-plan-reviewer)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-4.md`, cycle 2, routed to critical-plan-reviewer.",
+   "status": "closed",
+   "close_reason": "PASS at d211e1a. 0 blocking, 0 important, 0 minor. Fingerprint phase-e-critical-r2-all-five-resolved-b213b85d0f56423264919ce54d6159920ae417e06a33d9e2edfe11496af5ebd2. Depth 3, width 4, four artifact dependencies unchanged.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:4"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:02:51Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:02:50.947Z",
+     "id": "trs-phase-e-ph-s4-c2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:01:59.131Z",
+     "id": "trs-phase-e-ph-s4-c2",
+     "l": "2027-01-01T07:02:23.226Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s5-c1": {
+   "title": "phase-e: plan hardening step 5 cycle 1 (arch-trus)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-5.md`, cycle 1, routed to arch-trus.",
+   "status": "closed",
+   "close_reason": "PASS. Wave 1 and final closeout graph verified. Aggressive first, conservative final. No open planning findings. Six dev sprints, depth 3, width 4 and four artifact edges.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:5"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:02:55Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:02:54.897Z",
+     "id": "trs-phase-e-ph-s5-c1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:02:51.166Z",
+     "id": "trs-phase-e-ph-s5-c1",
+     "l": "2027-01-01T07:02:51.166Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s5-c2": {
+   "title": "phase-e: plan hardening step 5 cycle 2 (arch-trus)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-5.md`, cycle 2, routed to arch-trus.",
+   "status": "closed",
+   "close_reason": "PASS. Applied both minor ceremony findings. No open plan findings. Unchanged critical path 3, width 4, and four dependencies.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:5"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:03:48Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:48.425Z",
+     "id": "trs-phase-e-ph-s5-c2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:47.806Z",
+     "id": "trs-phase-e-ph-s5-c2",
+     "l": "2027-01-01T07:03:48.281Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e-ph-s6-c1": {
+   "title": "phase-e: plan hardening step 6 cycle 1 (ceremony-qa)",
+   "description": "Run `.atm-bd/plan-hardening/steps/step-6.md`, cycle 1, routed to ceremony-qa.",
+   "status": "closed",
+   "close_reason": "Two minor wording findings at d211e1a, no blocking/important. Fingerprint c0b4fdc584c10b904cb279d2ec6f0157d2c9a667325801eacbdc05179ebfdac1. Depth 3, width 4 and four artifact edges before and after. Route to Step 5.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-hardening",
+    "step:6"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:03:47Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:03:47.232Z",
+     "id": "trs-phase-e-ph-s6-c1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:02:55.112Z",
+     "id": "trs-phase-e-ph-s6-c1",
+     "l": "2027-01-01T07:03:47.068Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.1": {
+   "title": "phase-e plan minor: TQ-PE-1 The guide sprint adds timeout readback wording that no anchor, intent row or deliverable covers and nothing checks",
+   "description": "trs-phase-e.waves-wave_1.wave-dev_guide_guards, acceptance: \"Add the observed Draft timeout readback wording without implying automatic retry.\" This is beta finding 20 (beta-findings-2-triage.md: \"Guide next\", 6-10 lines). It is not in intent.md, in ANC-020 (trs-m90, trs-92n), in the three numbered deliverables or in REQ-TRS-0008 changes, and no bead tracks it. The dev is not told what the wording must say, so QA cannot pass or fail it, and the records do not show that the owner approved it. Not blocking. Exact fix, one of: (a) if the owner approved it, add it to ANC-020 and intent.md with this check: after RUNTIME.REQUEST_TIMEOUT read the exact name and version with GET /trus/type; a matching pin and submission means stored, do not resend; resend only when it is absent and no one else is editing or reviewing that key; otherwise reconcile first; no automatic retry. (b) Otherwise cut the sentence from the guide acceptance and leave finding 20 for a later phase.",
+   "status": "closed",
+   "close_reason": "Removed unanchored timeout readback sentence from the Phase E guide acceptance criteria. Approved prerequisites/output handling and sitr scope remain.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "severity:minor",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:06:56Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:06:56.257Z",
+     "id": "trs-phase-e.1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:06:09.742Z",
+     "id": "trs-phase-e.1",
+     "l": "2027-01-01T07:06:56.122Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.10": {
+   "title": "trus add --help shows --if-draft-digest with no description",
+   "description": "Minor, not blocking. crates/cli/src/lib.rs:193-194 at 2a1f210:\n#[arg(long, requires = \"definition\", conflicts_with_all = [\"review\", \"evidence\"])]\nif_draft_digest: Option<String>,\nRecord: ANC-019 / REQ-TRS-0005. Impact: 'trus add --help' prints the flag with an empty description, and no file under README.md or docs/user mentions it, so a consumer cannot learn what the guard permits or refuses. Smallest fix: one doc comment on the field, e.g. 'Replace only a missing type or an unreviewed Draft with this digest.' (+1 line; CLI is at its 826-line ceiling, so the architect must allow for it).",
+   "status": "closed",
+   "close_reason": "fixed 96f982ffe528838993a7c7d473ecbb0a415b8583",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:54:05Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:54:05.523Z",
+     "id": "trs-phase-e.10",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:38:51.706Z",
+     "id": "trs-phase-e.10",
+     "l": "2027-01-01T07:54:05.371Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.2": {
+   "title": "phase-e plan minor: TQ-PE-2 The add-integration sprint owns crates/cli/tests/phase_a/** but not the module root phase_a.rs",
+   "description": "trs-phase-e.waves-wave_1.wave-dev_add_integration, owned_paths and paths: crates/cli/tests/phase_a/**. The test binary root is crates/cli/tests/phase_a.rs, which declares the submodules (line 14: mod release;) and holds the fixture helpers (add_request at line 119, add at line 130). Under the listed paths the sprint cannot declare a new guarded-add test module or extend a helper, so the tests must go into phase_a/release.rs or the dev leaves the owned paths. No other Wave 1 sprint owns phase_a.rs. Not blocking. Exact fix: add crates/cli/tests/phase_a.rs to owned_paths and paths of that bead.",
+   "status": "closed",
+   "close_reason": "Explicitly granted crates/cli/tests/phase_a.rs to the integration sprint for module wiring and existing fixture helpers.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "severity:minor",
+    "stage:plan-finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:06:56Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:06:56.4Z",
+     "id": "trs-phase-e.2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:06:09.951Z",
+     "id": "trs-phase-e.2",
+     "l": "2027-01-01T07:06:56.257Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.3": {
+   "title": "A-1 minor store-sqlite/src/contract.rs:326-343: the guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define",
+   "description": "Rule: one source of truth; no duplicated code (Hexide excess list: duplicated, provided already).\nEvidence (crates/store-sqlite/src/contract.rs):\n    if old.0[3] != *expected {\n        return Err(err(ErrorCode::PinMismatch, \"pin does not match\"));\n    let stage = serde_json::json!(SignOffStage::First).to_string();\n    let first = filter(&input.key).eq(\"stage\", val(&stage));\n    fn checked(row: &TypeRow, pin: &Pin)   // line 131, same comparison and fault\nThe stage filter is also written in clear_stage (line 258), and the \"type is not an unreviewed draft\" fault is written twice in the guard.\nWhy: the pin comparison and the sign-off stage encoding each have two definitions; a change to one can leave the guard disagreeing with clear_stage.\nSmallest change: checked() takes the digest (&str) and the guard calls it; add a stage_filter(key, stage) helper used by clear_stage and the guard; bind the StateConflict fault once. Keep the check order. About -5 lines.\nremoves: 5\n",
+   "status": "closed",
+   "close_reason": "fixed 0a371499143b02963e1cc90b78c4e0fb4fd7ca21",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "scope:epic",
+    "stage:finding",
+    "wave-1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:54:05Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:54:04.802Z",
+     "id": "trs-phase-e.3",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:36:17.849Z",
+     "id": "trs-phase-e.3",
+     "l": "2027-01-01T07:53:19.837Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.4": {
+   "title": "A-2 minor cli/src/lib.rs:440-456: the authored-guard refusal threads a flag and a positional-slot case through the shared file reader",
+   "description": "Rule: no code without a requirement that needs it; smallest code. The sprint requires refusing an authored top-level if_draft_digest key; no record requires refusing a null in the fourth slot of a positional array.\nEvidence (crates/cli/src/lib.rs:440-456):\n    fn read_submission<T: ...>(path: &Path, definition: bool)\n    // AddRequest also accepts a positional array, with the guard in its fourth slot.\n    if input.get(\"if_draft_digest\").is_some() || input.get(3).is_some() {\nWhy: a rule for definition files only is threaded as a flag through the reader shared with review and evidence files, which now pass `false`.\nSmallest change: restore read_submission<T>(path) to its base form. In contract_add, after the typed read, refuse when add.if_draft_digest.is_some() (this covers a non-null positional value) or read_submission::<Value>(&path)?.get(\"if_draft_digest\").is_some() (this covers an explicit null key). The typed decode stays on the raw bytes, so duplicate and unknown fields are still refused. The file is read twice; the value sent is the one checked by is_some, so a non-null guard cannot pass through. Only behaviour change: a positional null fourth slot is accepted as unguarded, and that case in transport_json.rs goes. About -10 lines.\nremoves: 10\n",
+   "status": "closed",
+   "close_reason": "declined: lib.rs:440\u2013456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "scope:epic",
+    "stage:finding",
+    "wave-1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:41:34Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:41:34.176Z",
+     "id": "trs-phase-e.4",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:36:18.098Z",
+     "id": "trs-phase-e.4",
+     "l": "2027-01-01T07:41:34.03Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.5": {
+   "title": "A-3 minor store-sqlite/src/contract.rs:148-229: load and used_by each build a Pin from the same stored columns",
+   "description": "Rule: one source of truth; no duplicated code. Found in the aggressive sweep of a reduce crate; the code predates this wave.\nEvidence (crates/store-sqlite/src/contract.rs):\n    load:     let k = TypeKey { name: row.0[0].clone(), version: row.0[1].clone(), };\n              let p = Pin { key: k.clone(), digest: row.0[3].clone(), };\n    used_by:  used_by.push(Pin { key: TypeKey { name: candidate.0[0].clone(), version: candidate.0[1].clone(), }, digest: candidate.0[3].clone(), });\nWhy: the mapping from stored columns to a Pin is written twice by column index.\nSmallest change: add pin_of(row: &TypeRow) -> Pin and use it in load and used_by. About -4 lines.\nremoves: 4\n",
+   "status": "closed",
+   "close_reason": "decision: contract.rs:148\u2013229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "phase-f-carry",
+    "scope:epic",
+    "stage:finding",
+    "wave-1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:41:35Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:41:34.545Z",
+     "id": "trs-phase-e.5",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:36:19.068Z",
+     "id": "trs-phase-e.5",
+     "l": "2027-01-01T07:41:34.39Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.6": {
+   "title": "B-1 important ui/test/smoke.spec.ts:192-193,234-235: the browser test does not check that the note keeps its line break, because toHaveText collapses whitespace",
+   "description": "Rule: ANC-021 check \"check exact text, newline preservation and wrapping\"; sprint acceptance \"Verify exact multiline text\".\n\nEvidence:\n  ui/test/smoke.spec.ts:192  await expect(firstNote).toHaveText(reviewNote);\n  ui/test/smoke.spec.ts:193  expect(await firstNote.evaluate(element => getComputedStyle(element).whiteSpace)).toBe('pre-wrap');\n  ui/test/smoke.spec.ts:234  await expect(qaNote).toHaveText(reviewNote);\n\nWhy: Playwright 1.51 toHaveText with a string passes normalizeWhiteSpace: true, which replaces every whitespace run with one space on both sides. A view that rendered the note with the newline replaced by a space would still pass every assertion. The computed-style check covers the CSS rule, not the submitted text. The product code renders correctly today; this is a gap in the required check.\n\nSmallest change: in each view replace the toHaveText and whiteSpace lines with `await expect(note).toBeVisible();` and `expect(await note.innerText()).toBe(reviewNote);` (innerText reflects rendered line breaks). Line delta: 0. removes: 0.",
+   "status": "closed",
+   "close_reason": "fixed fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "scope:epic",
+    "stage:finding",
+    "wave-1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:54:05Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:54:04.935Z",
+     "id": "trs-phase-e.6",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:37:04.802Z",
+     "id": "trs-phase-e.6",
+     "l": "2027-01-01T07:54:04.802Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.7": {
+   "title": "B-2 minor docs/user/type-release.md:150-152: the export block reports success without writing the file when an output name is a directory",
+   "description": "Rule: errors as values (a step that did not produce its output must not report success).\n\nEvidence:\n  docs/user/type-release.md:150  mv \"$stage/pin.json\" pin.json &&\n  docs/user/type-release.md:151  mv \"$stage/definition.json\" definition.json &&\n  docs/user/type-release.md:152  mv \"$stage/locked-type.json\" locked-type.json\n\nObserved with stub programs in bash and zsh: when pin.json, definition.json or locked-type.json is a directory, mv puts the staged file inside it and the block exits 0. The redirections the block replaced would have failed. The precondition is unusual.\n\nSmallest change: before the fetch add one guard, `for f in pin.json definition.json locked-type.json; do test ! -d \"$f\" || exit 1; done`. Line delta: +1. removes: 0.",
+   "status": "closed",
+   "close_reason": "fixed c458fd0dabf6a8d2ca4f5838f276986280a2b632",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "scope:epic",
+    "stage:finding",
+    "wave-1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:54:05Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:54:05.084Z",
+     "id": "trs-phase-e.7",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:37:05.022Z",
+     "id": "trs-phase-e.7",
+     "l": "2027-01-01T07:54:04.935Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.8": {
+   "title": "B-3 minor ui/src/contracts/Approval.vue:153: the review-note style is written twice, here and in Evidence.vue:39, instead of once in the shared page stylesheet",
+   "description": "Rule: one source of truth.\n\nEvidence:\n  ui/src/contracts/Approval.vue:153  .approval-card summary { cursor: pointer; font-weight: 600; } .review-note { white-space: pre-wrap; font-family: var(--mono); overflow-wrap: anywhere; }\n  ui/src/contracts/Evidence.vue:39  code { overflow-wrap: anywhere; } .review-note { white-space: pre-wrap; font-family: var(--mono); overflow-wrap: anywhere; }\n\nWhy: the same note presentation has two definitions that can drift, each appended to an unrelated rule line. ui/src/contracts/pages.css is already loaded globally by App.vue.\n\nSmallest change: delete both scoped copies and add the one .review-note rule to pages.css; regenerate release-ui. Source line delta: +1 physical line (the copies share lines with other rules), one duplicate declaration removed. removes: 0.",
+   "status": "closed",
+   "close_reason": "fixed fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "scope:epic",
+    "stage:finding",
+    "wave-1"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:54:05Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:54:05.227Z",
+     "id": "trs-phase-e.8",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:37:05.215Z",
+     "id": "trs-phase-e.8",
+     "l": "2027-01-01T07:54:05.084Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.9": {
+   "title": "Review-note smoke test cannot fail when long tokens stop wrapping",
+   "description": "Important, not blocking. ui/test/smoke.spec.ts:28 at 2a1f210:\nconst reviewNote = `Checked the exact submission.\\nFollow-up: ${'long-review-token-'.repeat(30)}`;\nThe token contains hyphens, which are normal line-break points, so it is not a long unbroken token. Record: ANC-021 (long tokens wrap; the narrow-viewport check must detect overflow). Impact: the scrollWidth <= clientWidth assertions pass with wrapping disabled. Evidence in a disposable clone: set .review-note overflow-wrap to normal in Approval.vue and Evidence.vue, rebuild, run test:e2e: 1 passed. Same break with 'longreviewtoken'.repeat(30): fails at the firstNote scrollWidth assertion (expected true, received false). With the committed CSS and the unbroken token it passes, so the product wraps correctly today. Smallest fix: use 'longreviewtoken'.repeat(30) on that line (net 0 lines).",
+   "status": "closed",
+   "close_reason": "fixed fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:finding"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:54:05Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:54:05.371Z",
+     "id": "trs-phase-e.9",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:38:51.428Z",
+     "id": "trs-phase-e.9",
+     "l": "2027-01-01T07:54:05.227Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-architect_final_review": {
+   "title": "Architect final review",
+   "description": "",
+   "status": "closed",
+   "close_reason": "Architect PASS at 8a201d3 (PR 60). Reviewed tree landed intact; six accepted finding fixes are ancestors and no phase-end architecture finding. Crate limits, boundary lint, phase validator and diff checks pass. Panel: phase-end/architect_final_review.json.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:triage"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": "2027-01-01T08:06:45Z",
+   "closed_at": "2027-01-01T08:08:04Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T08:08:03.979Z",
+     "id": "trs-phase-e.phase_end-architect_final_review",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T08:06:44.981Z",
+     "id": "trs-phase-e.phase_end-architect_final_review",
+     "l": "2027-01-01T08:07:02.252Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-architect_final_review",
+     "l": "2027-01-01T08:06:33.356Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-complete_pr": {
+   "title": "Complete PR to base",
+   "description": "",
+   "status": "open",
+   "close_reason": "",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": null,
+   "closed_at": null,
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-complete_pr",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-create_pr": {
+   "title": "Open phase PR",
+   "description": "",
+   "status": "closed",
+   "close_reason": "Phase PR https://github.com/randlee/trus/pull/60",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T08:05:41Z",
+   "closed_at": "2027-01-01T08:05:44Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T08:05:43.82Z",
+     "id": "trs-phase-e.phase_end-create_pr",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T08:05:41.261Z",
+     "id": "trs-phase-e.phase_end-create_pr",
+     "l": "2027-01-01T08:05:43.596Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-create_pr",
+     "l": "2027-01-01T08:05:06.22Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-findings_audit": {
+   "title": "Findings audit",
+   "description": "",
+   "status": "closed",
+   "close_reason": "8 findings at 8a201d3: 6 fixed and landed, 2 rejected (1 declined, 1 deferred), 0 unresolved",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:findings-audit"
+   ],
+   "claimed_by": "trus-qa",
+   "started_at": "2027-01-01T08:06:33Z",
+   "closed_at": "2027-01-01T08:07:01Z",
+   "history": [
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T08:07:01.061Z",
+     "id": "trs-phase-e.phase_end-findings_audit",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T08:06:33.356Z",
+     "id": "trs-phase-e.phase_end-findings_audit",
+     "l": "2027-01-01T08:06:44.981Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-findings_audit",
+     "l": "2027-01-01T08:05:49.947Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-fixes_re_review": {
+   "title": "Re-review integration fixes",
+   "description": "",
+   "status": "closed",
+   "close_reason": "PASS at 8a201d3: head unchanged since phase review; no integration fixes; 8 findings closed",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:qa"
+   ],
+   "claimed_by": "trus-qa",
+   "started_at": "2027-01-01T08:09:19Z",
+   "closed_at": "2027-01-01T08:09:28Z",
+   "history": [
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T08:09:27.766Z",
+     "id": "trs-phase-e.phase_end-fixes_re_review",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T08:09:19.334Z",
+     "id": "trs-phase-e.phase_end-fixes_re_review",
+     "l": "2027-01-01T08:09:19.334Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-fixes_re_review",
+     "l": "2027-01-01T08:09:07.219Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-hexide_retrospective": {
+   "title": "Hexide retrospective",
+   "description": "",
+   "status": "in_progress",
+   "close_reason": "",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:review"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": "2027-01-01T08:09:29Z",
+   "closed_at": null,
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T08:09:29.382Z",
+     "id": "trs-phase-e.phase_end-hexide_retrospective",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-hexide_retrospective",
+     "l": "2027-01-01T08:09:27.766Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-land_stack": {
+   "title": "Land stack",
+   "description": "",
+   "status": "closed",
+   "close_reason": "Stack 58 (PR 56, 57) merged into integrate/phase-e at 3b40c47; tree equals reviewed fd5c04c",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T07:56:33Z",
+   "closed_at": "2027-01-01T08:05:05Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T08:05:05.192Z",
+     "id": "trs-phase-e.phase_end-land_stack",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:56:32.872Z",
+     "id": "trs-phase-e.phase_end-land_stack",
+     "l": "2027-01-01T07:56:32.872Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-land_stack",
+     "l": "2027-01-01T07:55:55.38Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-phase_review": {
+   "title": "Phase-end review",
+   "description": "",
+   "status": "closed",
+   "close_reason": "PASS at 8a201d3: no new findings; all gates, just test, phase_a and browser smoke pass",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:qa"
+   ],
+   "claimed_by": "trus-qa",
+   "started_at": "2027-01-01T08:07:02Z",
+   "closed_at": "2027-01-01T08:09:07Z",
+   "history": [
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T08:09:07.219Z",
+     "id": "trs-phase-e.phase_end-phase_review",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T08:07:02.252Z",
+     "id": "trs-phase-e.phase_end-phase_review",
+     "l": "2027-01-01T08:08:03.979Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-phase_review",
+     "l": "2027-01-01T08:07:01.061Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.phase_end-stop_phase": {
+   "title": "Stop phase",
+   "description": "",
+   "status": "open",
+   "close_reason": "",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": null,
+   "closed_at": null,
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:53:39.801Z",
+     "id": "trs-phase-e.phase_end-stop_phase",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_records": {
+   "title": "plan-records",
+   "description": "Assignee: arch-trus. Write the phase's new REQ, ADR and NFR records.",
+   "status": "closed",
+   "close_reason": "Updated CLI, Store and Web requirement text with the owner-approved anchors.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:34Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:34.629Z",
+     "id": "trs-phase-e.plan-plan_records",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_records",
+     "l": "2027-01-01T06:52:34.33Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_records_pass_1": {
+   "title": "plan-records-pass-1",
+   "description": "Assignee: arch-trus. Records pass 1 of 3: every record in the repo against the new records and the plan.",
+   "status": "closed",
+   "close_reason": "Verified the Phase E records, boundaries and locked scope against the pinned develop baseline.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:35Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:34.93Z",
+     "id": "trs-phase-e.plan-plan_records_pass_1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_records_pass_1",
+     "l": "2027-01-01T06:52:34.629Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_records_pass_2": {
+   "title": "plan-records-pass-2",
+   "description": "Assignee: arch-trus. Records pass 2 of 3: every record in the repo against the new records and the plan.",
+   "status": "closed",
+   "close_reason": "Verified the Phase E records, boundaries and locked scope against the pinned develop baseline.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:35Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:35.237Z",
+     "id": "trs-phase-e.plan-plan_records_pass_2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_records_pass_2",
+     "l": "2027-01-01T06:52:34.93Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_records_pass_3": {
+   "title": "plan-records-pass-3",
+   "description": "Assignee: arch-trus. Records pass 3 of 3: every record in the repo against the new records and the plan.",
+   "status": "closed",
+   "close_reason": "Verified the Phase E records, boundaries and locked scope against the pinned develop baseline.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:35Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:35.502Z",
+     "id": "trs-phase-e.plan-plan_records_pass_3",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_records_pass_3",
+     "l": "2027-01-01T06:52:35.237Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_skeleton": {
+   "title": "plan-skeleton",
+   "description": "Assignee: arch-trus. Lay out the plan by wave and parallel track, maximizing parallel work.",
+   "status": "closed",
+   "close_reason": "Plan skeleton in plan.toml: six wave-one sprints and a conservative fix-only wave.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:34Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:34.33Z",
+     "id": "trs-phase-e.plan-plan_skeleton",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_skeleton",
+     "l": "2027-01-01T06:51:01.27Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_wave_1_design": {
+   "title": "plan-wave-1-design",
+   "description": "Assignee: arch-trus. Design wave 1: traits, structs and enums in the plan, prototyped and cited by commit.",
+   "status": "closed",
+   "close_reason": "Designed optional guard through the existing request, transaction and CLI. Verified the 0.6.5 C signature spans and Rust/C# probe in scratch.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:36Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:35.749Z",
+     "id": "trs-phase-e.plan-plan_wave_1_design",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_wave_1_design",
+     "l": "2027-01-01T06:52:35.502Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_wave_2_design": {
+   "title": "plan-wave-2-design",
+   "description": "Assignee: arch-trus. Design wave 2: traits, structs and enums in the plan, prototyped and cited by commit.",
+   "status": "closed",
+   "close_reason": "Reserved final conservative fixes only; no speculative implementation.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:52:36Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:52:36.141Z",
+     "id": "trs-phase-e.plan-plan_wave_2_design",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_wave_2_design",
+     "l": "2027-01-01T06:52:35.749Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan-plan_wave_cut": {
+   "title": "plan-wave-cut",
+   "description": "Assignee: arch-trus. Cut the waves into sprints from the wave designs.",
+   "status": "closed",
+   "close_reason": "Six scoped sprints, four artifact edges, aggressive Wave 1 review attached and conservative Wave 2 reserved.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": null,
+   "closed_at": "2027-01-01T06:53:40Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:53:40.095Z",
+     "id": "trs-phase-e.plan-plan_wave_cut",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:50:58.242Z",
+     "id": "trs-phase-e.plan-plan_wave_cut",
+     "l": "2027-01-01T06:53:39.936Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.plan_gate": {
+   "title": "Phase E independent quality-manager plan approval",
+   "description": "Review the Phase E execution plan as trus-qa, independently of the prior scope, critical and ceremony reviewers.\n\n- Phase root: trs-phase-e. Plan PR https://github.com/randlee/trus/pull/55, commit d211e1afe72716b9128b508c97ffd13d6aa9bb1b, checkout ~/github/trus-worktrees/plan/phase-e.\n- Execution plan commit: 1d63ce38aa5af7bb9aa5f0c4b7a25b61655d87a4 on integrate/phase-e in ~/github/trus-worktrees/integrate/phase-e.\n- Frozen beads snapshot: <review-snapshot>/snapshot-1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db.jsonl. SHA-256: 1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db. Application baseline: cfa73256d4ab83579a022c7202574ff4bc6419fd.\n- Validator: `BEADS_DIR=~/github/trus/.beads atm-bd verify --phase e --repo \"~/github/trus-worktrees/integrate/phase-e\"` and `BEADS_DIR=~/github/trus/.beads atm-bd verify --phase e --plan \"<review-snapshot>/snapshot-1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db.jsonl\"`.\n\nCompare the export with the authoritative live planned root, dev and review beads, the four locked anchors and actual code. Confirm the six Wave 1 sprint limits, critical path 3, width 4, four named artifact edges, aggressive Wave 1 and the actual conservative Wave 2 review/QA/triage and landing edges. Focus on conditional add's positive, legacy and no-mutation cases, CLI authored-file guard rejection, guide failure cases, and real browser note layout checks. Confirm the scoped ownership, exact command checks, rating and all findings. For any finding file a bead and send the exact fix needed. Include PASS/FAIL, counts and the snapshot hash in the close reason or comment, and notify arch-trus and trus-lead. This task reviews the plan only.\n",
+   "status": "closed",
+   "close_reason": "Phase E plan gate PASS (trus-qa). Snapshot SHA-256 1308226c249a910eaa74c5217930faf7766e66a695249a9af7793bc2deb240db, plan PR 55 at d211e1a, execution commit 1d63ce3. 0 blocking, 2 minor: trs-phase-e.1 (TQ-PE-1), trs-phase-e.2 (TQ-PE-2). Confirmed: 6 Wave 1 sprints, critical path 3, width 4, 4 artifact edges, Wave 1 aggressive, Wave 2 conservative with review/QA/triage and landing edges; validator valid for repo and committed export; export equals scratch snapshot and matched live beads.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:plan-gate"
+   ],
+   "claimed_by": "trus-qa",
+   "started_at": "2027-01-01T07:04:06Z",
+   "closed_at": "2027-01-01T07:06:22Z",
+   "history": [
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:06:22.371Z",
+     "id": "trs-phase-e.plan_gate",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:04:06.258Z",
+     "id": "trs-phase-e.plan_gate",
+     "l": "2027-01-01T07:06:09.951Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:03:58.523Z",
+     "id": "trs-phase-e.plan_gate",
+     "l": "2027-01-01T07:03:58.88Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.stack": {
+   "title": "phase-e: stack",
+   "description": "",
+   "status": "closed",
+   "close_reason": "Stack 58 landed at 3b40c47",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:stack"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T08:05:06Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T08:05:06.22Z",
+     "id": "trs-phase-e.stack",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T06:50:20.191Z",
+     "id": "trs-phase-e.stack",
+     "l": "2027-01-01T08:05:05.192Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1": {
+   "title": "Wave 1",
+   "description": "",
+   "status": "closed",
+   "close_reason": "All wave 1 steps closed. Frozen head 2a1f210, PR 56; report PR 59.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:wave"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": null,
+   "closed_at": "2027-01-01T07:45:54Z",
+   "history": [
+    {
+     "assignee": "",
+     "f": "2027-01-01T07:45:54.264Z",
+     "id": "trs-phase-e.waves-wave_1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "",
+     "f": "2027-01-01T07:02:23.099Z",
+     "id": "trs-phase-e.waves-wave_1",
+     "l": "2027-01-01T07:45:33.903Z",
+     "status": "open"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:52:36.622Z",
+     "id": "trs-phase-e.waves-wave_1",
+     "l": "2027-01-01T07:02:22.982Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.1": {
+   "title": "Phase E Store guarded-add crate budget ruling",
+   "description": "Draft Store +21 (951 to 972) and Service +6 (301 to 307), task +27 of 34. Store growth is required by ANC-019 to check state, digest and prior first review inside the write transaction before mutation, including fail/skip reviews that leave Draft. This was forecast (+24 Store), with the old ceiling 951 still in force ahead of Integration. No new abstraction, migration or ceiling beyond the planning envelope is justified. Use the existing Tx count for first reviews and keep legacy editability and clearing only in the unguarded branch to avoid duplicate work. Preserve current fault ordering and all deterministic tests. Approve this task at no more than the current measured +21 Store and +6 Service following the focused cleanup and scoped validation. Integration owns the final exact measured Store ceiling, at or below 972 on this ruling. Do not round up to 975. Keep the wave freeze gated on the crate line check and report the before/after and reason at wave and phase end.",
+   "status": "closed",
+   "close_reason": "Approved the bounded Store delta for the specified transaction guard. Integration sets the exact measured ceiling only; final line-limit validation remains required.",
+   "type": "task",
+   "labels": [
+    "budget-triage",
+    "phase-e",
+    "stage:decision"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:15:16Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:15:16.387Z",
+     "id": "trs-phase-e.waves-wave_1.1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:15:15.98Z",
+     "id": "trs-phase-e.waves-wave_1.1",
+     "l": "2027-01-01T07:15:16.247Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.2": {
+   "title": "Phase E CLI guarded-add and read budget ruling",
+   "description": "Draft 835 minus 754 = +81 against +60. Baseline ceiling 754, planned integration ceiling 814. Approved recut is to pass explicit Method through execute_inner, remove send_operation, and preserve the existing three report-only checks by updating callback signatures only. Require a new measured breakdown before any cap decision. Preserve typed from_slice after authored key preflight; Value-only would collapse duplicate keys.",
+   "status": "closed",
+   "close_reason": "Bounded recut verified; approve +72 production (12 above estimate) to preserve authored-file validation while exposing the guarded HTTP option. Integration owns measured ceiling <=826.",
+   "type": "task",
+   "labels": [
+    "budget-triage",
+    "phase-e",
+    "stage:decision"
+   ],
+   "claimed_by": null,
+   "started_at": null,
+   "closed_at": "2027-01-01T07:19:51Z",
+   "history": [
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:19:51.047Z",
+     "id": "trs-phase-e.waves-wave_1.2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": null,
+     "f": "2027-01-01T07:18:47.447Z",
+     "id": "trs-phase-e.waves-wave_1.2",
+     "l": "2027-01-01T07:19:50.901Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-dev_add_contract": {
+   "title": "Define the optional guarded-add payload",
+   "description": "## Deliverables\n\n1. Define the optional wire field and reuse the existing digest format. (ANC-019)\n2. Update shared test support and the existing service and SQLite test constructors. (ANC-019)\n3. Add wire tests for absence, presence and exclusion from the canonical definition. (ANC-019)",
+   "status": "closed",
+   "close_reason": "fixed at 876937dbd6ae7734a5af4edf732bc1c4a67fb811",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:dev"
+   ],
+   "claimed_by": "trestle",
+   "started_at": "2027-01-01T07:10:43Z",
+   "closed_at": "2027-01-01T07:12:45Z",
+   "history": [
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:12:45.027Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_add_contract",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:10:42.931Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_add_contract",
+     "l": "2027-01-01T07:10:59.445Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_add_contract",
+     "l": "2027-01-01T07:10:41.495Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-dev_add_integration": {
+   "title": "Prove guarded add through the CLI and daemon",
+   "description": "## Deliverables\n\n1. Prove guarded add and exact CLI reads through the running daemon with controlled fixtures. (ANC-018/019)\n2. Regenerate and check the committed API contracts. (ANC-018/019)\n3. Validate crate sizes and adjust only measured eligible ceilings if needed. (ANC-018/019)",
+   "status": "closed",
+   "close_reason": "fixed at 2a1f21088e86fab2e9783015c50ae4cff60ad98a",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:dev"
+   ],
+   "claimed_by": "lintel",
+   "started_at": "2027-01-01T07:20:23Z",
+   "closed_at": "2027-01-01T07:33:24Z",
+   "history": [
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:33:24.335Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_add_integration",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:20:23.041Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_add_integration",
+     "l": "2027-01-01T07:25:06.227Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_add_integration",
+     "l": "2027-01-01T07:20:07.527Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add": {
+   "title": "List and show exact types and expose guarded add",
+   "description": "## Deliverables\n\n1. Add list and exact show using existing GET routes and preserve the CLI output conventions. (ANC-018/019)\n2. Add the scoped definition precondition and expand help for the review arguments. (ANC-018/019)\n3. Verify methods, encoding, states, faults and legacy transport behavior with controlled fixtures. (ANC-018/019)",
+   "status": "closed",
+   "close_reason": "fixed at 56222b9ec8c3bf9f5dee97cbfeb79e1e59da7521",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:dev"
+   ],
+   "claimed_by": "strut",
+   "started_at": "2027-01-01T07:13:47Z",
+   "closed_at": "2027-01-01T07:20:07Z",
+   "history": [
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:20:07.527Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:13:46.842Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add",
+     "l": "2027-01-01T07:19:51.047Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_cli_reads_and_add",
+     "l": "2027-01-01T07:13:28.18Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-dev_guarded_store": {
+   "title": "Enforce guarded writes before review mutation",
+   "description": "## Deliverables\n\n1. Reject malformed digests at the service boundary before invoking the Store. (ANC-019)\n2. Enforce the condition before mutation in the existing SQLite write transaction. (ANC-019)\n3. Add deterministic Store assertions for matching, stale, reviewed and non-Draft cases. (ANC-019)",
+   "status": "closed",
+   "close_reason": "fixed at 1fdee9aa74ed800ee68a497ee22093b8ebfe0c2e; Store ceiling update assigned to Integration",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:dev"
+   ],
+   "claimed_by": "trestle",
+   "started_at": "2027-01-01T07:13:09Z",
+   "closed_at": "2027-01-01T07:16:46Z",
+   "history": [
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:16:46.073Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_guarded_store",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:13:08.549Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_guarded_store",
+     "l": "2027-01-01T07:16:29.855Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_guarded_store",
+     "l": "2027-01-01T07:12:45.027Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-dev_guide_guards": {
+   "title": "Make guide output fail closed and update sitr queries",
+   "description": "## Deliverables\n\n1. Make pin and definition export fail closed and preserve prior outputs on errors. (ANC-020)\n2. Pin sitr 0.6.5 and use the released C function query with the documented exclusions. (ANC-020)\n3. Replay Bash and zsh examples with both failed prerequisites and a positive control. (ANC-020)",
+   "status": "closed",
+   "close_reason": "fixed at bf3d2e6f3d8f5a3b79a3fc99d5192ce2972e7f05; docs only, diff check passed; both Bash and zsh preserve prior files on five export and seven sitr failure cases, including producers that print acceptable output then fail; live exact pin/definition and sitr 0.6.5 captures pass; released C spans/exclusions and C# partial/overlap verified",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:dev"
+   ],
+   "claimed_by": "strut",
+   "started_at": "2027-01-01T07:10:41Z",
+   "closed_at": "2027-01-01T07:13:28Z",
+   "history": [
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:13:28.18Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_guide_guards",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:10:41.495Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_guide_guards",
+     "l": "2027-01-01T07:13:08.549Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_guide_guards",
+     "l": "2027-01-01T07:10:37.247Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-dev_review_notes": {
+   "title": "Preserve review note line breaks",
+   "description": "## Deliverables\n\n1. Preserve multiline text in the existing approval and evidence note displays. (ANC-021)\n2. Test the displays with exact multiline input and a narrow viewport. (ANC-021)\n3. Rebuild and verify the committed release UI payload. (ANC-021)",
+   "status": "closed",
+   "close_reason": "Fixed at e67ce0bfb70e32736627cb6b7dc7e2796e8a4f5c",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:dev"
+   ],
+   "claimed_by": "lintel",
+   "started_at": "2027-01-01T07:10:37Z",
+   "closed_at": "2027-01-01T07:19:20Z",
+   "history": [
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:19:19.703Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_review_notes",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:10:37.247Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_review_notes",
+     "l": "2027-01-01T07:18:47.57Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-dev_review_notes",
+     "l": "2027-01-01T07:09:54.667Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave-wave_pr": {
+   "title": "Open and link wave PR",
+   "description": "Before opening the PR, ensure wave/phase-e-1 has a commit beyond integrate/phase-e: use the cut commit if it is ahead, otherwise run `git commit --allow-empty -m \"wave 1 start\"` on wave/phase-e-1.\nRun `git push -u origin wave/phase-e-1` first.\nOpen the PR for wave branch wave/phase-e-1, based on parent layer integrate/phase-e at cfa73256d4ab83579a022c7202574ff4bc6419fd.\nLink the PR into stack 0 on trunk integrate/phase-e with /sc-gh-stack.\nClose only when /sc-gh-stack-view --stack 0 --trunk integrate/phase-e shows this wave PR linked, COHERENT and mergeable.\n",
+   "status": "closed",
+   "close_reason": "PR 56 (https://github.com/randlee/trus/pull/56) open at 2f10d2caf74cbcffec91d80c3fa489659ac9d8cf, base integrate/phase-e at 1167e887302646caedecbc8150a09c79f55ee8f0, mergeable. Not linked: gh stack link needs at least two PRs, so the stack is created when the wave 2 PR opens (same as phase b wave 1, PR 32).",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T07:09:54Z",
+   "closed_at": "2027-01-01T07:09:54Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:09:54.667Z",
+     "id": "trs-phase-e.waves-wave_1.wave-wave_pr",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:09:53.991Z",
+     "id": "trs-phase-e.waves-wave_1.wave-wave_pr",
+     "l": "2027-01-01T07:09:53.991Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:52:37.389Z",
+     "id": "trs-phase-e.waves-wave_1.wave-wave_pr",
+     "l": "2027-01-01T07:09:16.37Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report": {
+   "title": "hexide-wave-report",
+   "description": "Assignee: trus-lead (phase lead). Render, commit and PR the phase-e wave 1 hexide-review report per references/land-assignment.xml.j2.\n",
+   "status": "closed",
+   "close_reason": "Report PR https://github.com/randlee/trus/pull/59",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T07:43:41Z",
+   "closed_at": "2027-01-01T07:45:32Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:45:33.903Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:43:40.923Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report",
+     "l": "2027-01-01T07:44:49.858Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:53:15.608Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_report",
+     "l": "2027-01-01T07:43:28.827Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1": {
+   "title": "hexide-wave-review",
+   "description": "Assignee: trus-lead (phase lead). Mode: aggressive.\nUse scope and reduction targets from the pour; preserve the selected mode.Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Report bead: trs-phase-e.waves-wave_1.wave_end-hexide_wave_report.\n",
+   "status": "closed",
+   "close_reason": "Two aggressive reviews of 2a1f21088e86fab2e9783015c50ae4cff60ad98a. 0 blocking, 1 important (trs-phase-e.6, browser test gap, product code correct), 5 minor (.3 .4 .5 .7 .8). Guard order and refusals confirmed by reading; guide blocks run in bash and zsh with stubs. Not run: builds, browser test, real sitr 0.6.5 (QA scope). Report: wave-1/hexide_wave_review_1.json",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:review"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T07:33:46Z",
+   "closed_at": "2027-01-01T07:37:47Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:37:47.639Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:33:46.251Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1",
+     "l": "2027-01-01T07:37:05.215Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:53:15.608Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_review_1",
+     "l": "2027-01-01T07:33:44.368Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage": {
+   "title": "hexide-wave-triage",
+   "description": "Assignee: arch-trus (hexide-bd-architect).\nBase commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_1.wave_end-hexide_wave_report.\n",
+   "status": "closed",
+   "close_reason": "Frozen 2a1f210: eight findings triaged, six accepted under four Wave 2 fixes, one declined for parser compatibility and one pre-existing item deferred. Both final reviews depend on all four fixes. Panel: wave-1/architect.json.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:triage"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": "2027-01-01T07:39:29Z",
+   "closed_at": "2027-01-01T07:43:16Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T07:43:16.418Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T07:39:28.696Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage",
+     "l": "2027-01-01T07:42:59.237Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T06:53:15.608Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage",
+     "l": "2027-01-01T07:39:02.628Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_1.wave_end-quality_wave_review": {
+   "title": "quality-wave-review",
+   "description": "Assignee: trus-qa. Wave: 1. Mode: aggressive.\nBase commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_1.wave_end-hexide_wave_report.\n",
+   "status": "closed",
+   "close_reason": "PASS at 2a1f210: 1 important (trs-phase-e.9), 1 minor (trs-phase-e.10), none blocking",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:qa"
+   ],
+   "claimed_by": "trus-qa",
+   "started_at": "2027-01-01T07:33:30Z",
+   "closed_at": "2027-01-01T07:39:02Z",
+   "history": [
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:39:02.628Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-quality_wave_review",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:33:30.526Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-quality_wave_review",
+     "l": "2027-01-01T07:38:51.706Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T06:53:15.608Z",
+     "id": "trs-phase-e.waves-wave_1.wave_end-quality_wave_review",
+     "l": "2027-01-01T07:33:24.335Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2": {
+   "title": "Wave 2",
+   "description": "",
+   "status": "closed",
+   "close_reason": "Frozen head fd5c04c, PR 57: conservative review and QA pass, 0 new findings; report PR 59",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:wave"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": null,
+   "closed_at": "2027-01-01T07:55:55Z",
+   "history": [
+    {
+     "assignee": "",
+     "f": "2027-01-01T07:55:55.38Z",
+     "id": "trs-phase-e.waves-wave_2",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "",
+     "f": "2027-01-01T07:02:23.226Z",
+     "id": "trs-phase-e.waves-wave_2",
+     "l": "2027-01-01T07:55:55.076Z",
+     "status": "open"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T06:52:36.622Z",
+     "id": "trs-phase-e.waves-wave_2",
+     "l": "2027-01-01T07:02:23.099Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help": {
+   "title": "Explain guarded-add semantics in CLI help",
+   "description": "Fix trs-phase-e.10 (ANC-019, REQ-TRS-0005). Add one help line explaining that the flag allows insertion if absent or replacement only for an unreviewed Draft with the supplied digest. Extend the existing help test to assert those semantics. No parsing, validation or transport changes. Measure the formatter-stable production count; if it is exactly 827, set the CLI ceiling to 827 only. Any higher count goes back to the architect.",
+   "status": "closed",
+   "close_reason": "fixed at 96f982ffe528838993a7c7d473ecbb0a415b8583",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:fix"
+   ],
+   "claimed_by": "strut",
+   "started_at": "2027-01-01T07:44:42Z",
+   "closed_at": "2027-01-01T07:46:32Z",
+   "history": [
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:46:39.873Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:44:44.416Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+     "l": "2027-01-01T07:46:19.012Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:41:05.653Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+     "l": "2027-01-01T07:43:40.923Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave-fix_guide_output": {
+   "title": "Refuse directories in the guide export destinations",
+   "description": "Fix trs-phase-e.7 (ANC-020). In the existing export subshell, reject a directory at pin.json, definition.json or locked-type.json before fetching or publishing output. Prove all three cases in Bash and zsh by making each target a directory separately, seeding the other two destinations and asserting nonzero status, no nested output and unchanged sentinel files. Retain a success case and the existing failed-prerequisite case. Docs only.",
+   "status": "closed",
+   "close_reason": "fixed at c458fd0dabf6a8d2ca4f5838f276986280a2b632",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:fix"
+   ],
+   "claimed_by": "strut",
+   "started_at": "2027-01-01T07:46:43Z",
+   "closed_at": "2027-01-01T07:47:28Z",
+   "history": [
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:47:27.997Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:46:43.284Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+     "l": "2027-01-01T07:46:43.284Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "strut",
+     "f": "2027-01-01T07:41:05.653Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+     "l": "2027-01-01T07:46:39.873Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave-fix_note_proof": {
+   "title": "Prove review note newline and wrapping and share its style",
+   "description": "Fix trs-phase-e.6, .8, .9 (ANC-021). In both existing browser checks, assert exact note text including the literal newline using textContent after visibility, retain computed pre-wrap and the bounded-width overflow assertion, and use a single long unbroken alphanumeric token. Prove on a disposable fixture that replacing the displayed newline with a space fails the exact text check and that disabling overflow-wrap fails the overflow check. Use controlled readiness with no sleeps. Move the identical review-note declaration from Approval.vue and Evidence.vue into existing pages.css, preserving pre-wrap, mono font and overflow-wrap. Stage updated generated UI assets before checking them. Record both negative controls and the normal browser pass (use the installed Chromium with Node 22.24.0 on the shared Mac). No view behavior beyond the equivalent shared styling.",
+   "status": "closed",
+   "close_reason": "fixed at fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:fix"
+   ],
+   "claimed_by": "lintel",
+   "started_at": "2027-01-01T07:44:45Z",
+   "closed_at": "2027-01-01T07:51:10Z",
+   "history": [
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:51:10.516Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:44:45.354Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+     "l": "2027-01-01T07:47:27.997Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "lintel",
+     "f": "2027-01-01T07:41:05.653Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+     "l": "2027-01-01T07:44:44.416Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse": {
+   "title": "Reuse pin and sign-off checks in the guarded add transaction",
+   "description": "Fix trs-phase-e.3 (ANC-019, REQ-TRS-0002). Reuse the existing checked pin comparator, adjusting it to take the digest if needed, and share the stage-filter construction with clear_stage. Use one source for the guard state-conflict message; keep check order state, digest, first-review count, and keep the legacy unguarded branch. No schema or store API change. Keep the existing deterministic fault-order and full persisted-state tests. Report measured no-growth and any net reduction using the crate checker. Leave the Store cap unchanged.",
+   "status": "closed",
+   "close_reason": "fixed at 0a371499143b02963e1cc90b78c4e0fb4fd7ca21",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:fix"
+   ],
+   "claimed_by": "trestle",
+   "started_at": "2027-01-01T07:44:47Z",
+   "closed_at": "2027-01-01T07:46:18Z",
+   "history": [
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:46:19.012Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:44:49.858Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+     "l": "2027-01-01T07:45:54.264Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trestle",
+     "f": "2027-01-01T07:41:05.653Z",
+     "id": "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+     "l": "2027-01-01T07:44:45.354Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave-wave_pr": {
+   "title": "Open and link wave PR",
+   "description": "Before opening the PR, ensure wave/phase-e-2 has a commit beyond wave/phase-e-1: use the cut commit if it is ahead, otherwise run `git commit --allow-empty -m \"wave 2 start\"` on wave/phase-e-2.\nRun `git push -u origin wave/phase-e-2` first.\nOpen the PR for wave branch wave/phase-e-2, based on parent layer wave/phase-e-1 at 2a1f21088e86fab2e9783015c50ae4cff60ad98a.\nLink the PR into stack 58 on trunk integrate/phase-e with /sc-gh-stack.\nClose only when /sc-gh-stack-view --stack 58 --trunk integrate/phase-e shows this wave PR linked, COHERENT and mergeable.\n",
+   "status": "closed",
+   "close_reason": "PR 57 (https://github.com/randlee/trus/pull/57) open at b70819ce9f93ab6e1a03303ec91f6ffe65c8d472 on wave/phase-e-1 at 2a1f21088e86fab2e9783015c50ae4cff60ad98a, linked with PR 56 in stack 58, trunk integrate/phase-e. Chain check: every head pushed, chain linear, PR bases consistent, merges clean. Both mergeable.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": null,
+   "closed_at": "2027-01-01T07:43:27Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:43:28.827Z",
+     "id": "trs-phase-e.waves-wave_2.wave-wave_pr",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:02:21.431Z",
+     "id": "trs-phase-e.waves-wave_2.wave-wave_pr",
+     "l": "2027-01-01T07:43:16.418Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report": {
+   "title": "hexide-wave-report",
+   "description": "Assignee: trus-lead (phase lead). Render, commit and PR the phase-e wave 2 hexide-review report per references/land-assignment.xml.j2.\n",
+   "status": "closed",
+   "close_reason": "Frozen head fd5c04c, PR 57: conservative review and QA pass, 0 new findings; report PR 59",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:land"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T07:55:34Z",
+   "closed_at": "2027-01-01T07:55:55Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:55:55.076Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:55:33.664Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report",
+     "l": "2027-01-01T07:55:50.523Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:02:22.209Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report",
+     "l": "2027-01-01T07:55:28.27Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1": {
+   "title": "hexide-wave-review",
+   "description": "Assignee: trus-lead (phase lead). Mode: conservative.\nUse scope and reduction targets from the pour; preserve the selected mode.Base commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Report bead: trs-phase-e.waves-wave_2.wave_end-hexide_wave_report.\n",
+   "status": "closed",
+   "close_reason": "Conservative review at fd5c04c: 0 findings, all six wave 1 findings resolved",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:review"
+   ],
+   "claimed_by": "trus-lead",
+   "started_at": "2027-01-01T07:51:27Z",
+   "closed_at": "2027-01-01T07:53:20Z",
+   "history": [
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:53:19.837Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:51:26.786Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1",
+     "l": "2027-01-01T07:53:19.026Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-lead",
+     "f": "2027-01-01T07:02:22.209Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_review_1",
+     "l": "2027-01-01T07:51:26.433Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage": {
+   "title": "hexide-wave-triage",
+   "description": "Assignee: arch-trus (hexide-bd-architect).\nBase commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_2.wave_end-hexide_wave_report.\n",
+   "status": "closed",
+   "close_reason": "PASS at fd5c04c. Conservative Hexide and QA closed, no new findings and all six accepted Wave 1 findings verified fixed. Crate limits pass; 2 Store lines removed. Final report and stack landing can proceed.",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:triage"
+   ],
+   "claimed_by": "arch-trus",
+   "started_at": "2027-01-01T07:54:29Z",
+   "closed_at": "2027-01-01T07:55:28Z",
+   "history": [
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T07:55:28.27Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T07:54:29.379Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage",
+     "l": "2027-01-01T07:55:14.17Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "arch-trus",
+     "f": "2027-01-01T07:02:22.209Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_triage",
+     "l": "2027-01-01T07:54:09.791Z",
+     "status": "open"
+    }
+   ]
+  },
+  "trs-phase-e.waves-wave_2.wave_end-quality_wave_review": {
+   "title": "quality-wave-review",
+   "description": "Assignee: trus-qa. Wave: 2. Mode: conservative.\nBase commit: cfa73256d4ab83579a022c7202574ff4bc6419fd. Frozen commit: . Report bead: trs-phase-e.waves-wave_2.wave_end-hexide_wave_report.\n",
+   "status": "closed",
+   "close_reason": "PASS at fd5c04c: no new findings; .3 .6 .7 .8 .9 .10 fixed",
+   "type": "task",
+   "labels": [
+    "phase-e",
+    "stage:qa"
+   ],
+   "claimed_by": "trus-qa",
+   "started_at": "2027-01-01T07:51:20Z",
+   "closed_at": "2027-01-01T07:54:10Z",
+   "history": [
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:54:09.791Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-quality_wave_review",
+     "l": "2027-01-01T08:10:41.892Z",
+     "status": "closed"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:51:20.587Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-quality_wave_review",
+     "l": "2027-01-01T07:54:05.523Z",
+     "status": "in_progress"
+    },
+    {
+     "assignee": "trus-qa",
+     "f": "2027-01-01T07:02:22.209Z",
+     "id": "trs-phase-e.waves-wave_2.wave_end-quality_wave_review",
+     "l": "2027-01-01T07:51:10.516Z",
+     "status": "open"
+    }
+   ]
+  }
+ },
+ "discrepancies": [
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s4-c1",
+   "task_id": "trs-phase-e-ph-s4-c1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s5-c1",
+   "task_id": "trs-phase-e-ph-s5-c1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.waves-wave_1.2",
+   "task_id": "trs-phase-e.waves-wave_1.2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f6-c1-2",
+   "task_id": "trs-phase-e-ph-f6-c1-2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f2-c1-3",
+   "task_id": "trs-phase-e-ph-f2-c1-3",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.2",
+   "task_id": "trs-phase-e.2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f2-c1-5",
+   "task_id": "trs-phase-e-ph-f2-c1-5",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_records_pass_1",
+   "task_id": "trs-phase-e.plan-plan_records_pass_1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f4-c1-5",
+   "task_id": "trs-phase-e-ph-f4-c1-5",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s3-c1",
+   "task_id": "trs-phase-e-ph-s3-c1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_records",
+   "task_id": "trs-phase-e.plan-plan_records",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s5-c2",
+   "task_id": "trs-phase-e-ph-s5-c2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s2-c2",
+   "task_id": "trs-phase-e-ph-s2-c2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.waves-wave_1.1",
+   "task_id": "trs-phase-e.waves-wave_1.1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.1",
+   "task_id": "trs-phase-e.1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_skeleton",
+   "task_id": "trs-phase-e.plan-plan_skeleton",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.waves-wave_2",
+   "task_id": "trs-phase-e.waves-wave_2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f4-c1-1",
+   "task_id": "trs-phase-e-ph-f4-c1-1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s2-c1",
+   "task_id": "trs-phase-e-ph-s2-c1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f2-c1-4",
+   "task_id": "trs-phase-e-ph-f2-c1-4",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f6-c1-1",
+   "task_id": "trs-phase-e-ph-f6-c1-1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s1-c1",
+   "task_id": "trs-phase-e-ph-s1-c1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s6-c1",
+   "task_id": "trs-phase-e-ph-s6-c1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_wave_cut",
+   "task_id": "trs-phase-e.plan-plan_wave_cut",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f4-c1-2",
+   "task_id": "trs-phase-e-ph-f4-c1-2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f2-c1-2",
+   "task_id": "trs-phase-e-ph-f2-c1-2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s1-c2",
+   "task_id": "trs-phase-e-ph-s1-c2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f4-c1-4",
+   "task_id": "trs-phase-e-ph-f4-c1-4",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_records_pass_3",
+   "task_id": "trs-phase-e.plan-plan_records_pass_3",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s3-c2",
+   "task_id": "trs-phase-e-ph-s3-c2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_wave_1_design",
+   "task_id": "trs-phase-e.plan-plan_wave_1_design",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f4-c1-3",
+   "task_id": "trs-phase-e-ph-f4-c1-3",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f2-c2-1",
+   "task_id": "trs-phase-e-ph-f2-c2-1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report",
+   "task_id": "trs-phase-e.waves-wave_2.wave_end-hexide_wave_report",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-s4-c2",
+   "task_id": "trs-phase-e-ph-s4-c2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e-ph-f2-c1-1",
+   "task_id": "trs-phase-e-ph-f2-c1-1",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_records_pass_2",
+   "task_id": "trs-phase-e.plan-plan_records_pass_2",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.plan-plan_wave_2_design",
+   "task_id": "trs-phase-e.plan-plan_wave_2_design",
+   "detail": "bead is closed without a task close"
+  },
+  {
+   "kind": "bead-closed-no-task-close",
+   "bead_id": "trs-phase-e.waves-wave_1",
+   "task_id": "trs-phase-e.waves-wave_1",
+   "detail": "bead is closed without a task close"
+  }
+ ],
+ "warnings": [],
+ "findings": {
+  "sections": [
+   {
+    "id": "trs-phase-e",
+    "triage": [
+     {
+      "finding": "trs-phase-e.10",
+      "call": "fix",
+      "fix_bead": "trs-phase-e.waves-wave_2.wave-fix_cli_guard_help",
+      "reason": "lib.rs:193\u2013194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.3",
+      "call": "fix",
+      "fix_bead": "trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse",
+      "reason": "contract.rs:326\u2013343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.4",
+      "call": "declined",
+      "fix_bead": null,
+      "reason": "lib.rs:440\u2013456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.5",
+      "call": "decision",
+      "fix_bead": null,
+      "reason": "contract.rs:148\u2013229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.6",
+      "call": "fix",
+      "fix_bead": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+      "reason": "smoke.spec.ts:192\u2013193 and 234\u2013235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.7",
+      "call": "fix",
+      "fix_bead": "trs-phase-e.waves-wave_2.wave-fix_guide_output",
+      "reason": "type-release.md:150\u2013152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.8",
+      "call": "fix",
+      "fix_bead": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+      "reason": "Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     },
+     {
+      "finding": "trs-phase-e.9",
+      "call": "fix",
+      "fix_bead": "trs-phase-e.waves-wave_2.wave-fix_note_proof",
+      "reason": "smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled.",
+      "decided_by": "trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage"
+     }
+    ],
+    "ratio": {
+     "findings": 8,
+     "triaged": 8,
+     "fix_calls": 6,
+     "fix_beads": 4,
+     "per_fix": 2.0
+    }
+   }
+  ],
+  "ratio": {
+   "findings": 8,
+   "triaged": 8,
+   "fix_calls": 6,
+   "fix_beads": 4,
+   "per_fix": 2.0
+  }
+ },
+ "deferred": []
+}
