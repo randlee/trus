@@ -18,6 +18,7 @@
 
 - Expose the version before/after, types with status and a Draft count and filter, and a single type view with changes, schema, renderings, samples, history, evidence and every current sign-off with its submitted agent@team, stage, outcome, notes and time.
 - Render reports from stored evidence for each repo, language and case, showing outcome, evidence, Git URL and exact commit.
+- Preserve submitted line breaks in review notes in the existing Approval and Evidence views. Long text must wrap at narrow widths.
 - Use the presentation baseline for web pages and offer group review and actions in the signed-in interface.
 
 ### Rationale
