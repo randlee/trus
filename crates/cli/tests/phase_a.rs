@@ -14,6 +14,8 @@ use trus_cli::APP_NAME;
 mod bundle_export;
 #[path = "phase_a/guarded_add.rs"]
 mod guarded_add;
+#[path = "phase_a/phase_f.rs"]
+mod phase_f;
 #[path = "phase_a/release.rs"]
 mod release;
 
