@@ -48,11 +48,11 @@ async fn ready_route(State(stores): State<Stores>) -> Envelope<ReadyBody> {
 use std::net::IpAddr;
 
 use api_types::contract::{
-    AddRequest, CommentRequest, ContractApplication, DropRequest, ErrorCode, EvidenceRequest,
-    ExportDocument, Fault, FirstReview, GroupRequest, GroupReview, Pin, RejectRequest, SessionInfo,
-    SignInRequest, StoredType, TrusRequest, TrusResponse, TypeKey, TypeSummary,
+    ActivityPage, ActivityQuery, AddRequest, CommentRequest, ContractApplication, DropRequest,
+    ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview, GroupRequest, GroupReview, Pin,
+    RejectRequest, SessionInfo, SignInRequest, StoredType, TrusRequest, TrusResponse, TypeKey,
+    TypeSummary,
 };
-use api_types::history::{ActivityPage, ActivityQuery};
 use axum::{
     Json,
     extract::{
@@ -488,9 +488,6 @@ async fn sign_out<A: ContractApplication>(
     }
 }
 
-#[derive(Clone)]
-struct HistoryState<A>(A);
-
 #[derive(Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 struct HistoryQuery {
@@ -508,7 +505,7 @@ struct HistoryQuery {
         (status = 400, description = "Invalid history query", body = ContractFailure),
         (status = 500, description = "Activity unavailable", body = ContractFailure)))]
 async fn history_page<A: ContractApplication>(
-    State(HistoryState(application)): State<HistoryState<A>>,
+    State(state): State<ContractState<A>>,
     query: Result<Query<HistoryQuery>, QueryRejection>,
 ) -> Response {
     let input = match query {
@@ -519,21 +516,7 @@ async fn history_page<A: ContractApplication>(
         Ok(query) => query,
         Err(fault) => return fault_response(fault),
     };
-    dispatch(application, TrusRequest::History(query), None).await
-}
-
-/// Constructs the public History read for an activity-capable service.
-pub fn history_routes<A: ContractApplication>(application: A) -> OpenApiRouter {
-    OpenApiRouter::new()
-        .routes(routes!(history_page))
-        .with_state(HistoryState(application))
-}
-
-pub(crate) fn history_openapi() -> utoipa::openapi::OpenApi {
-    #[derive(OpenApi)]
-    #[openapi(paths(history_page))]
-    struct HistoryApi;
-    HistoryApi::openapi()
+    dispatch(state.application, TrusRequest::History(query), None).await
 }
 
 macro_rules! contract_endpoints {
@@ -565,6 +548,7 @@ contract_endpoints!(
     list_types,
     show_type,
     export_type,
+    history_page,
     review_group,
     transition_group,
     sign_in,

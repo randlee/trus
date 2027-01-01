@@ -484,6 +484,7 @@ fn state_free_openapi_describes_the_exact_live_routes_and_statuses() {
         ),
         ("/trus/export", "get", &["200", "400", "404", "409", "500"]),
         ("/trus/type", "get", &["200", "400", "404", "500"]),
+        ("/trus/history", "get", &["200", "400", "500"]),
         ("/trus/group/review", "post", &["200", "400", "401", "500"]),
         (
             "/trus/group",
