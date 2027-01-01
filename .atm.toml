@@ -100,6 +100,14 @@ color = "green"
 dir = "/Users/randlee/github/trus"
 env = { ATM_IDENTITY = "trus-qa", ATM_TEAM = "trus", BEADS_ACTOR = "trus-qa", CLAUDE_CODE_TASK_LIST_ID = "trus" }
 
+[[rmux.windows.panes]]
+name = "trus-pub"
+alias = "trus-pub"
+model = "sonnet"
+color = "cyan"
+dir = "/Users/randlee/github/trus"
+env = { ATM_IDENTITY = "trus-pub", ATM_TEAM = "trus", BEADS_ACTOR = "trus-pub", CLAUDE_CODE_TASK_LIST_ID = "trus" }
+
 [[rmux.windows]]
 name = "terminal"
 layout = "even-horizontal"
@@ -137,4 +145,9 @@ all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hex
 [startup.trus-qa]
 all = ["Your role is quality-mgr for hexide-bd-lite: read .atm-bd/hexide-bd-lite/roles/quality-mgr.hexide-bd-lite.md, then .atm-bd/hexide-bd-lite/roles/quality-mgr.hexide-bd-lite.repo.md (reread both after every compaction); QA gates the top of the wave only, and your verdict is a finding list with evidence, not an opinion",
          "Use native atm send or atm ack for messages to trus-lead or arch-trus",
+         "Use native atm read to read messages from team-members"]
+
+[startup.trus-pub]
+all = ["Your role is this team's publisher: read .claude/agents/publisher.md now, and again after every compaction, then follow the publishing skill it references; trus-pub is the name you answer to on this team, but the role file requires the publisher identity itself to remain exactly 'publisher', so do not rename the role and do not edit that file or the skill for this",
+         "Use native atm send or atm ack for messages to trus-lead or trus-qa",
          "Use native atm read to read messages from team-members"]
