@@ -1,0 +1,91 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "phase-e",
+  "intent_ref": "docs/plans/phase-e/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-018",
+      "summary": "CLI reads and review help",
+      "source_type": "owner",
+      "source_ref": "trs-g0d, trs-35k",
+      "statement": "CLI lists types, shows one exact version and describes first-review input.",
+      "quote": "i approve what you listed",
+      "deterministic_check": "CLI fixture asserts HTTP GET, state, pin, sign-offs, missing version and help outcomes.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source bead checked and a deterministic closing case named."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T06:51:00.577999+00:00",
+          "reason": "Owner confirmed the Phase E intake scope in chat."
+        }
+      ]
+    },
+    {
+      "id": "ANC-019",
+      "summary": "Atomic conditional add",
+      "source_type": "owner",
+      "source_ref": "trs-9nn",
+      "statement": "An opt-in conditional add protects reviews across read and write.",
+      "quote": "i approve what you listed",
+      "deterministic_check": "Order a first-review write before guarded add and verify no mutation for pass, fail and skip.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source bead checked and a deterministic closing case named."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T06:51:00.578223+00:00",
+          "reason": "Owner confirmed the Phase E intake scope in chat."
+        }
+      ]
+    },
+    {
+      "id": "ANC-020",
+      "summary": "Failure-safe export and sitr guide",
+      "source_type": "owner",
+      "source_ref": "trs-m90, trs-92n",
+      "statement": "Guide examples preserve prior artifacts on failure and use verified sitr 0.6.5 built-ins.",
+      "quote": "i approve what you listed",
+      "deterministic_check": "Synthetic fixture verifies exact bytes, failure guards and query results.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source bead checked and a deterministic closing case named."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T06:51:00.578227+00:00",
+          "reason": "Owner confirmed the Phase E intake scope in chat."
+        }
+      ]
+    },
+    {
+      "id": "ANC-021",
+      "summary": "Review note line breaks",
+      "source_type": "owner",
+      "source_ref": "trs-ru7",
+      "statement": "Existing Approval and Evidence views preserve line breaks in stored notes.",
+      "quote": "i approve what you listed",
+      "deterministic_check": "Both pages preserve exact text and wrap a long token at narrow width.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Source bead checked and a deterministic closing case named."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T06:51:00.578230+00:00",
+          "reason": "Owner confirmed the Phase E intake scope in chat."
+        }
+      ]
+    }
+  ]
+}
