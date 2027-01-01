@@ -94,7 +94,7 @@
       "source_ref": "trs-phase-e.5, trs-phase-a.267, trs-i5do",
       "statement": "Deferred read cleanup and regression proof",
       "quote": "Also address any deferred issues.",
-      "deterministic_check": "Store read results remain stable and controlled browser test fails when the approved behavior is deliberately broken.",
+      "deterministic_check": "Shared Store row-to-pin helper preserves read results; controlled browser tests fail when the approved behavior is broken.",
       "status": "locked",
       "screen": {
         "result": "pass",
