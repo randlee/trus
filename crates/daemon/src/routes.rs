@@ -45,13 +45,14 @@ async fn ready_route(State(stores): State<Stores>) -> Envelope<ReadyBody> {
     )
 }
 
-use std::net::IpAddr;
+use std::{net::IpAddr, sync::Arc};
 
 use api_types::contract::{
     AddRequest, CommentRequest, ContractApplication, ErrorCode, EvidenceRequest, ExportDocument,
     Fault, FirstReview, GroupRequest, GroupReview, Pin, RejectRequest, SessionInfo, SignInRequest,
     StoredType, TrusRequest, TrusResponse, TypeKey, TypeSummary,
 };
+use api_types::history::{ActivityPage, ActivityQuery, ActivityResponse, ContractActivityRead};
 use axum::{
     Json,
     extract::{
@@ -485,6 +486,47 @@ async fn sign_out<A: ContractApplication>(
         Ok(secure) => set_cookie(SignedOut { signed_out: true }, "", 0, secure),
         Err(error) => fault_response(error),
     }
+}
+
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct HistoryQuery {
+    /// Exclusive positive decimal event ID.
+    before: Option<String>,
+    /// Page size from 1 through 100. Defaults to 50.
+    #[param(minimum = 1, maximum = 100)]
+    limit: Option<u16>,
+}
+
+#[utoipa::path(get, path = "/trus/history",
+    description = "List committed contract activity, newest first.",
+    params(HistoryQuery),
+    responses((status = 200, description = "Activity page", body = ContractSuccess<ActivityPage>),
+        (status = 400, description = "Invalid history query", body = ContractFailure),
+        (status = 500, description = "Activity unavailable", body = ContractFailure)))]
+async fn history_page<R: ContractActivityRead + 'static>(
+    State(reader): State<Arc<R>>,
+    query: Result<Query<HistoryQuery>, QueryRejection>,
+) -> Response {
+    let input = match query {
+        Ok(Query(input)) => input,
+        Err(error) => return bad_input(error.body_text()),
+    };
+    let query = match ActivityQuery::new(input.before.as_deref(), input.limit) {
+        Ok(query) => query,
+        Err(fault) => return fault_response(fault),
+    };
+    match reader.activity_page(query).await {
+        Ok(page) => Json(ActivityResponse::Ok(page)).into_response(),
+        Err(fault) => fault_response(fault),
+    }
+}
+
+/// Constructs the public History read for an activity-capable service.
+pub fn history_routes<R: ContractActivityRead + 'static>(reader: Arc<R>) -> OpenApiRouter {
+    OpenApiRouter::new()
+        .routes(routes!(history_page))
+        .with_state(reader)
 }
 
 macro_rules! contract_endpoints {
