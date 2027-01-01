@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { expect, test, type APIResponse } from '@playwright/test';
+import { expect, test, type APIResponse, type Locator } from '@playwright/test';
 import type {
   Action, AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse, TypeKey, TypeSummary,
 } from '../src/contracts/wire';
@@ -20,6 +20,18 @@ async function data<T>(response: APIResponse): Promise<T> {
 
 function utc(at: number) {
   return new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' });
+}
+
+async function expectDiscussionNote(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const style = await locator.evaluate(element => {
+    const own = getComputedStyle(element), parent = element.parentElement;
+    return { whiteSpace: own.whiteSpace, overflowWrap: own.overflowWrap, fontFamily: own.fontFamily,
+      parentFontFamily: parent ? getComputedStyle(parent).fontFamily : '' };
+  });
+  expect(style.whiteSpace).toBe('pre-wrap');
+  expect(style.overflowWrap).toBe('anywhere');
+  expect(style.fontFamily).toBe(style.parentFontFamily);
 }
 
 test('real daemon renders release comparisons, references, evidence, and group confirmation', async ({ page, request }) => {
@@ -186,20 +198,28 @@ test('real daemon renders release comparisons, references, evidence, and group c
     }
   };
   await page.getByRole('link', { name: 'Rust::Rejected', exact: true }).click();
-  const rejectionReason = 'Reject this result; revise the sample.';
+  const rejectionReason = 'Reject this result;\nrevise the sample.';
   await page.getByRole('button', { name: 'History', exact: true }).click();
   const discussion = page.getByRole('region', { name: 'Discussion' });
   await discussion.getByLabel('Rejection reason').fill(rejectionReason);
   await discussion.getByRole('button', { name: 'Reject proposal', exact: true }).click();
   await expect(page.getByText('Type rejected. Rust::Rejected · 0.1', { exact: true })).toBeVisible();
+  const activeRejection = discussion.getByText(`Active rejection: ${rejectionReason}`, { exact: true });
+  const discussionEntry = discussion.getByText(`Rejected · ${rejectionReason}`, { exact: true });
+  await expectDiscussionNote(activeRejection);
+  await expectDiscussionNote(discussionEntry);
+  expect(await activeRejection.evaluate(element => element.textContent)).toBe(`Active rejection: ${rejectionReason}`);
+  expect(await discussionEntry.evaluate(element => element.textContent)).toBe(`Rejected · ${rejectionReason}`);
   await navigation.getByRole('button', { name: 'Types', exact: true }).click();
   const rejectedRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Rust::Rejected', exact: true }) });
   const rejectionStatus = rejectedRow.getByText('Rejected', { exact: true });
   await expect(rejectionStatus).toBeVisible();
-  await expect(rejectedRow.getByText(rejectionReason, { exact: true })).toBeVisible();
+  const compactReason = rejectedRow.locator('.discussion-note');
+  await expectDiscussionNote(compactReason);
+  expect(await compactReason.evaluate(element => element.textContent)).toBe(rejectionReason);
   await page.setViewportSize({ width: 390, height: 900 });
   await expect(rejectionStatus).toBeVisible();
-  await expect(rejectedRow.locator('.review-note')).toHaveText(rejectionReason);
+  await expectDiscussionNote(compactReason);
   await page.reload();
   await expect(rejectedRow.getByText('Rejected', { exact: true })).toBeVisible();
   await rejectedRow.getByRole('link', { name: 'Rust::Rejected', exact: true }).click();

@@ -171,7 +171,8 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
     if (auth === sessionGeneration && currentType(next, stamp)) viewError.value = cause instanceof Error ? cause.message : String(cause);
   } finally { if (stamp === viewReadStamp) typeLoading.value = false; }
 }
-async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, message: string): Promise<boolean> {
+async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, action: 'comment' | 'reject' | 'withdraw'): Promise<boolean> {
+  const message = { comment: ['Comment added.', 'Comment'], reject: ['Type rejected.', 'Rejection'], withdraw: ['Rejection withdrawn.', 'Withdrawal'] }[action];
   const active = route.value, item = detail.value, auth = sessionGeneration, stamp = viewReadStamp;
   if (discussionBusy.value || active.kind !== 'type' || !item || !currentSummary.value || !session.value) return false;
   discussionBusy.value = true;
@@ -180,13 +181,13 @@ async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, me
   try {
     await write(item);
     if (auth !== sessionGeneration) return false;
-    actionOutcome.value = `${message} ${item.pin.key.name} · ${item.pin.key.version}`;
+    actionOutcome.value = `${message[0]} ${item.pin.key.name} · ${item.pin.key.version}`;
     if (currentType(active, stamp)) await loadType(active, undefined, stamp, true);
     return true;
   } catch (cause) {
     if (auth !== sessionGeneration) return false;
     const unknown = cause instanceof TrusError && ['CONNECTION', 'UNAVAILABLE'].includes(cause.code);
-    actionOutcome.value = `${message} ${item.pin.key.name} · ${item.pin.key.version} ${unknown ? 'outcome unknown' : 'refused'}: ${cause instanceof Error ? cause.message : String(cause)}`;
+    actionOutcome.value = `${message[1]} for ${item.pin.key.name} · ${item.pin.key.version} ${unknown ? 'outcome unknown' : 'refused'}: ${cause instanceof Error ? cause.message : String(cause)}`;
     fail(cause, auth, false);
     return false;
   } finally {
@@ -194,11 +195,11 @@ async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, me
   }
 }
 function addComment(text: string) {
-  return writeDiscussion(item => api.comment({ pin: item.pin, text }), 'Comment added.');
+  return writeDiscussion(item => api.comment({ pin: item.pin, text }), 'comment');
 }
 function decideType(action: 'reject' | 'withdraw', reason: string) {
   return writeDiscussion(item => api.reject({ target: { pin: item.pin, review_token: item.review_token }, action, reason }),
-    action === 'reject' ? 'Type rejected.' : 'Rejection withdrawn.');
+    action);
 }
 const discussionWrite = { comment: addComment, decision: decideType };
 async function enterRoute(next: Route, old: Route, state: unknown) {

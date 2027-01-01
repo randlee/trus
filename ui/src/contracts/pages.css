@@ -26,7 +26,8 @@ input[type="checkbox"] { width: 18px; height: 18px; padding: 0; accent-color: va
 .page-state--draft, .page-state--locked { color: var(--wait, #8a5300); background: var(--waitbg, #fdf0d9); }
 .page-state--proposed { color: var(--accent, #1f4fd8); background: var(--accent-bg, #e8eefd); }
 .page-state--ready, .page-state--released { color: var(--ok, #14713d); background: var(--okbg, #e2f4e9); }
-.review-note { white-space: pre-wrap; font-family: var(--mono); overflow-wrap: anywhere; }
+.review-note, .discussion-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-note { font-family: var(--mono); }
 .page-actionbar { position: fixed; z-index: 10; inset: auto 0 0; padding: .75rem 1rem; background: var(--card, #fff); border-top: 1px solid var(--bd, #dfe3e9); box-shadow: 0 -4px 18px rgba(0,0,0,.12); }
 .page-actionbar__inner { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; width: min(1192px, 100%); margin: auto; }
 .page-actionbar__spacer { flex: 1; } .page-actionbar__primary { border-color: var(--accent, #1f4fd8); background: var(--accent, #1f4fd8); color: var(--on-accent, #fff); }

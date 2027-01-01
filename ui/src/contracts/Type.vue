@@ -212,7 +212,7 @@ function diff(before: string, after: string) {
       <h2>Evidence</h2>
       <Evidence :item="item" />
     </section>
-    <section v-if="tab === 'history'" :id="`history-${item.pin.digest}`" class="type-card"><h2>History</h2><ol><li v-for="(entry, index) in item.history" :key="`${entry.at}/${entry.action}/${entry.actor}/${index}`">{{ entry.action }} · {{ entry.actor }} · {{ readable(entry.at) }}</li></ol><Discussion v-if="discussionWrite" :item="item" :summary="summary" :session="session" :busy="discussionBusy ?? false" :write="discussionWrite" /></section>
+    <section v-if="tab === 'history'" :id="`history-${item.pin.digest}`" class="type-card"><h2>History</h2><ol><li v-for="(entry, index) in item.history" :key="`${entry.at}/${entry.action}/${entry.actor}/${index}`">{{ entry.action }} · {{ entry.actor }} · {{ readable(entry.at) }}</li></ol><Discussion v-if="discussionWrite" :key="item.pin.digest" :item="item" :summary="summary" :session="session" :busy="discussionBusy ?? false" :write="discussionWrite" /></section>
   </section>
 </template>
 <style scoped>

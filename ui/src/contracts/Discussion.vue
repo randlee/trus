@@ -18,9 +18,9 @@ async function decide(action: 'reject' | 'withdraw') {
 </script>
 <template>
   <section aria-label="Discussion"><h2>Discussion</h2>
-    <p v-if="activeRejection" class="type-notice review-note">Active rejection: {{ activeRejection.text }}</p>
+    <p v-if="activeRejection" class="type-notice discussion-note">Active rejection: {{ activeRejection.text }}</p>
     <ol><li v-for="entry in item.discussion ?? []" :key="entry.sequence">
-      <p class="review-note">{{ entry.kind === 'rejected' ? 'Rejected' : entry.kind === 'withdrawal' ? 'Withdrawal' : 'Comment' }} · {{ entry.text }}</p>
+      <p class="discussion-note">{{ entry.kind === 'rejected' ? 'Rejected' : entry.kind === 'withdrawal' ? 'Withdrawal' : 'Comment' }} · {{ entry.text }}</p>
       <p>{{ entry.author.attribution === 'session' ? 'Signed in' : 'Submitted identity' }}: {{ entry.author.name }} · {{ readable(entry.at) }}</p>
       <p v-if="!current(entry)">Earlier pin: {{ entry.pin.key.name }} · {{ entry.pin.key.version }} ({{ entry.pin.digest }})</p>
     </li></ol>
