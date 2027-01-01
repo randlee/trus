@@ -34,6 +34,7 @@ const selections = computed(() => {
     const cases = row ? evidenceCases(row.current) : [], requiredCases = row?.current.definition.required_cases.length ?? 0;
     return { selected, row, after, before, prior, changes: after && before ? compareFields(before, after) : [],
       sourceChanged: row && prior && JSON.stringify(sourceFiles(row.current)) !== JSON.stringify(sourceFiles(prior)),
+      samplesChanged: row?.prior && JSON.stringify(row.current.definition.samples) !== JSON.stringify(row.prior.definition.samples),
       signs: row?.current.sign_offs.filter(sign => sign.stage === stage) ?? [],
       cases, requiredCases };
   }) ?? [];
@@ -83,6 +84,21 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
                 <td>{{ change.before ? facts(change.before) : '—' }}</td><td>{{ change.after ? facts(change.after) : '—' }}</td>
               </tr></tbody>
             </table>
+            <section aria-label="Sample comparison">
+              <h3>Examples</h3>
+              <p v-if="entry.samplesChanged && !entry.changes.length && !entry.sourceChanged" role="status">Only examples changed; projected fields are unchanged.</p>
+              <template v-for="side in [{ label: 'Current', samples: entry.row.current.definition.samples }, { label: 'Previous', samples: entry.prior?.definition.samples }]" :key="side.label">
+                <section v-if="side.samples" :aria-label="`${side.label} samples`">
+                  <p v-if="!side.samples.length">No {{ side.label.toLowerCase() }} examples.</p>
+                  <article v-for="sample in side.samples" :key="sample.id">
+                    <h5>{{ sample.id }}</h5>
+                    <p>Source: {{ sample.source }} · Valid: {{ sample.valid }}</p>
+                    <p>Input</p><pre>{{ sample.input }}</pre>
+                    <p>Expected output</p><pre>{{ sample.expected ?? 'No expected value' }}</pre>
+                  </article>
+                </section>
+              </template>
+            </section>
             <details>
               <summary>Exact stored source</summary>
               <template v-for="side in [{ label: 'Current', item: entry.row.current }, { label: 'Previous', item: entry.prior }]" :key="side.label">
