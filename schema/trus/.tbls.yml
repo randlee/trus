@@ -43,3 +43,10 @@ comments:
       version: Contract version value.
       sequence: Contract sequence value.
       data: Contract data value.
+  - table: discussion
+    tableComment: Append-only comments and decisions across revisions of a type version.
+    columnComments:
+      name: Contract name.
+      version: Contract version.
+      sequence: Per-version entry sequence.
+      data: Serialized entry including its exact pin, author, text, and timestamp.

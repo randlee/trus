@@ -1,5 +1,8 @@
 //! Report-only CLI. `daemon start` is the one command that execs the daemon.
 
+mod bundle;
+mod export;
+
 use std::ffi::OsStr;
 use std::fmt;
 #[cfg(unix)]
@@ -10,9 +13,9 @@ use std::process::ExitCode;
 #[cfg(test)]
 use api_types::contract::sha256_hex;
 use api_types::contract::{
-    AddRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview, Pin, TrusResponse,
-    TypeKey, valid_signer_part, validate_key, validate_pin as shared_validate_pin,
-    validate_schema_match, validate_version,
+    AddRequest, CommentRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview,
+    Pin, TrusResponse, TypeKey, valid_signer_part, validate_key,
+    validate_pin as shared_validate_pin, validate_schema_match, validate_version,
 };
 use clap::{CommandFactory, Parser, Subcommand};
 use sc_command::{Envelope, ErrorDocument};
@@ -48,6 +51,15 @@ pub enum Command {
     /// Exec the daemon binary. Report-only commands never produce this.
     DaemonStart {
         /// `--json` was present.
+        json: bool,
+    },
+    /// Verify a bundle without contacting the daemon.
+    Verify { path: PathBuf, json: bool },
+    /// Export a snapshot of the selected catalogue state.
+    BundleExport {
+        state: String,
+        out: PathBuf,
+        endpoint: Option<String>,
         json: bool,
     },
     /// A report-only operation.
@@ -190,7 +202,7 @@ enum CliCommand {
         name: Option<String>,
         #[arg(long, requires = "name", conflicts_with_all = ["review", "evidence"])]
         definition: Option<PathBuf>,
-        /// Insert if absent, or replace only an unreviewed Draft with the supplied digest.
+        /// Insert if absent, or replace an unreviewed Draft with the expected digest; an actively rejected Draft requires a different definition and matching expected digest.
         #[arg(long, requires = "definition", conflicts_with_all = ["review", "evidence"])]
         if_draft_digest: Option<String>,
         /// First-review JSON with pin, outcome (pass/fail/skip), and notes. Set ATM_IDENTITY and ATM_TEAM.
@@ -218,11 +230,30 @@ enum CliCommand {
     },
     /// Export the canonical bytes of a pinned type version.
     Export {
+        #[arg(required_unless_present = "all", conflicts_with = "all")]
+        name: Option<String>,
+        #[arg(long, required_unless_present = "all", conflicts_with = "all")]
+        version: Option<String>,
+        #[arg(long, required_unless_present = "all", conflicts_with = "all")]
+        digest: Option<String>,
+        #[arg(long, requires_all = ["state", "out"])]
+        all: bool,
+        #[arg(long, requires = "all", value_parser = ["locked", "released"])]
+        state: Option<String>,
+        #[arg(long, requires = "all")]
+        out: Option<PathBuf>,
+    },
+    /// Verify a bundle or a definition with an adjacent pin.json.
+    Verify { path: PathBuf },
+    /// Submit a plain-text comment on an exact pin.
+    Comment {
         name: String,
         #[arg(long)]
         version: String,
         #[arg(long)]
         digest: String,
+        #[arg(long)]
+        file: PathBuf,
     },
     /// Daemon process commands.
     Daemon {
@@ -318,7 +349,10 @@ pub fn parse_with_identity(
                 }
             };
             if error.help.is_none()
-                && matches!(command, Some("add" | "drop" | "export" | "list" | "show"))
+                && matches!(
+                    command,
+                    Some("add" | "drop" | "export" | "list" | "show" | "comment" | "verify")
+                )
             {
                 error.code = CONTRACT_INPUT_INVALID;
             }
@@ -329,7 +363,7 @@ pub fn parse_with_identity(
             method,
             path,
             body,
-            endpoint: parsed.endpoint,
+            endpoint: parsed.endpoint.clone(),
             json: parsed.json,
         }))
     };
@@ -382,20 +416,59 @@ pub fn parse_with_identity(
             name,
             version,
             digest,
+            all,
+            state,
+            out,
+        } => {
+            if all {
+                return match (state, out) {
+                    (Some(state), Some(out)) => Ok(Command::BundleExport {
+                        state,
+                        out,
+                        endpoint: parsed.endpoint,
+                        json: parsed.json,
+                    }),
+                    _ => Err(ParseError::contract_input(
+                        "batch export requires state and output",
+                    )),
+                };
+            }
+            let (Some(name), Some(version), Some(digest)) = (name, version, digest) else {
+                return Err(ParseError::contract_input(
+                    "export requires name, version and digest",
+                ));
+            };
+            let pin = Pin {
+                key: TypeKey { name, version },
+                digest,
+            };
+            validate_pin(&pin)?;
+            local_op(Method::Get, export_path(&pin), Value::Null)
+        }
+        CliCommand::Verify { path } => Ok(Command::Verify {
+            path,
+            json: parsed.json,
+        }),
+        CliCommand::Comment {
+            name,
+            version,
+            digest,
+            file,
         } => {
             let pin = Pin {
                 key: TypeKey { name, version },
                 digest,
             };
             validate_pin(&pin)?;
-            local_op(
-                Method::Get,
-                format!(
-                    "{EXPORT_PATH}?name={}&version={}&digest={}",
-                    pin.key.name, pin.key.version, pin.digest
-                ),
-                Value::Null,
-            )
+            let reviewer = reviewer_identity(identity, team)?;
+            let text = std::fs::read_to_string(&file)
+                .map_err(|e| ParseError::contract_input(format!("{}: {e}", file.display())))?;
+            let body = CommentRequest {
+                pin,
+                text,
+                submitted_by: Some(reviewer),
+            };
+            local_op(Method::Post, "/trus/types/comment".into(), json!(body))
         }
         CliCommand::Daemon {
             action: DaemonAction::Start,
@@ -426,6 +499,13 @@ pub fn parse_with_identity(
             )
         }
     }
+}
+
+fn export_path(pin: &Pin) -> String {
+    format!(
+        "{EXPORT_PATH}?name={}&version={}&digest={}",
+        pin.key.name, pin.key.version, pin.digest
+    )
 }
 
 fn validate_pin(pin: &Pin) -> Result<(), ParseError> {
@@ -470,14 +550,18 @@ fn with_reviewer(
             "sign-off file must omit reviewer",
         ));
     }
+    object.insert("reviewer".into(), json!(reviewer_identity(identity, team)?));
+    Ok(fields)
+}
+
+fn reviewer_identity(identity: Option<&str>, team: Option<&str>) -> Result<String, ParseError> {
     let identity = identity
         .filter(|part| valid_signer_part(part))
         .ok_or_else(|| ParseError::contract_input("set a valid ATM_IDENTITY"))?;
     let team = team
         .filter(|part| valid_signer_part(part))
         .ok_or_else(|| ParseError::contract_input("set a valid ATM_TEAM"))?;
-    object.insert("reviewer".into(), json!(format!("{identity}@{team}")));
-    Ok(fields)
+    Ok(format!("{identity}@{team}"))
 }
 
 fn contract_add(
@@ -543,10 +627,7 @@ fn fault_text(fault: Fault, json: bool) -> String {
 }
 
 fn unavailable() -> Fault {
-    Fault {
-        code: ErrorCode::Unavailable,
-        message: "unexpected daemon response".into(),
-    }
+    local_fault("unexpected daemon response")
 }
 
 fn contract_reply(path: &str, mut body: Value, json: bool) -> (ExitCode, String) {
@@ -1102,4 +1183,42 @@ mod operation_tests {
         );
         assert_eq!(body["input"], serde_json::json!({}));
     }
+}
+
+fn local_fault(error: impl ToString) -> Fault {
+    Fault {
+        code: ErrorCode::Unavailable,
+        message: error.to_string(),
+    }
+}
+
+fn local_result(result: Result<(), Fault>, json: bool) -> ExitCode {
+    if let Err(fault) = result {
+        let diagnostic = if json {
+            fault_text(fault, true)
+        } else {
+            fault.message
+        };
+        eprintln!("{diagnostic}");
+        return ExitCode::from(1);
+    }
+    if json {
+        println!("{}", json!(TrusResponse::Ok(())));
+    }
+    ExitCode::SUCCESS
+}
+
+/// Verify a portable bundle locally.
+pub fn verify(path: &Path, json: bool) -> ExitCode {
+    local_result(bundle::verify_target(path).map_err(local_fault), json)
+}
+
+/// Export the initially selected catalogue state as a portable bundle.
+pub async fn export_bundle(
+    state: &str,
+    out: &Path,
+    endpoint: Option<&str>,
+    json: bool,
+) -> ExitCode {
+    local_result(export::run(state, out, endpoint).await, json)
 }

@@ -3,7 +3,7 @@ import { computed, watch } from 'vue';
 import PageHeader from './PageHeader.vue';
 import { formatRoute, type CatalogueTab, type Route, type TypeTab } from './routes';
 import { displayStatus, readable } from './state';
-import type { Action, Pin, TypeKey, TypeSummary } from './wire';
+import { samePin, type Action, type Pin, type TypeKey, type TypeSummary } from './wire';
 
 type CatalogueFilters = Extract<Route, { kind: 'catalogue' }>;
 const props = defineProps<{ rows: TypeSummary[]; filters: CatalogueFilters; selected: Pin[]; stale: boolean }>();
@@ -15,13 +15,13 @@ const tabs: { key: CatalogueTab; label: string }[] = [
   { key: 'needs-you', label: 'Needs you' }, { key: 'needs-evidence', label: 'Needs evidence' },
   { key: 'draft', label: 'Draft' }, { key: 'released', label: 'Released' }, { key: 'all', label: 'All' },
 ];
-const samePin = (a: Pin, b: Pin) => a.key.name === b.key.name && a.key.version === b.key.version && a.digest === b.digest;
 const eligible = (row: TypeSummary) => row.state === 'proposed' || (row.state === 'locked' && !row.release_blocker);
 const needsEvidence = (row: TypeSummary) => row.state === 'locked' && row.release_blocker?.code === 'EVIDENCE_REQUIRED';
 const statusLabel = (row: TypeSummary) => {
   const status = displayStatus(row);
   return status === 'ready' ? 'Ready to release' : status === 'proposed' ? 'Ready to lock' : needsEvidence(row) ? 'Needs evidence' : status[0]!.toUpperCase() + status.slice(1);
 };
+const rejected = (row: TypeSummary) => Boolean(row.current_rejection && samePin(row.current_rejection.pin, row.pin));
 const changeSummary = (row: TypeSummary) => !row.previous ? 'No released predecessor' :
   row.change === 'unchanged' ? `No definition change since ${row.previous.key.version}` : `Definition changed since ${row.previous.key.version}`;
 const inTab = (row: TypeSummary, tab: CatalogueTab) => tab === 'all' ||
@@ -67,7 +67,7 @@ function open(key: TypeKey, tab: TypeTab) { emit('open', key, tab); }
         <tbody><tr v-for="row in visible" :key="JSON.stringify([row.pin.key.name, row.pin.key.version])">
           <td><input type="checkbox" :aria-label="`Select ${row.pin.key.name} ${row.pin.key.version}`" :checked="selected.some(pin => samePin(pin, row.pin))" :disabled="stale || !eligible(row)" @change="toggle(row.pin, ($event.target as HTMLInputElement).checked)"></td>
           <td class="type-col"><a class="catalogue-type" :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'overview' })" @click.prevent="open(row.pin.key, 'overview')">{{ row.pin.key.name }}</a><div>{{ row.kind }}</div><div class="catalogue-mobile-change"><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'changes' })" @click.prevent="open(row.pin.key, 'changes')">{{ changeSummary(row) }}</a></div></td>
-          <td class="version-col">{{ row.pin.key.version }}</td><td class="status-col"><span class="page-state" :class="`page-state--${displayStatus(row)}`">{{ statusLabel(row) }}</span></td>
+          <td class="version-col">{{ row.pin.key.version }}</td><td class="status-col"><span class="page-state" :class="`page-state--${displayStatus(row)}`">{{ statusLabel(row) }}</span><span v-if="rejected(row)" class="page-state page-state--draft">Rejected</span><div v-if="rejected(row)" class="discussion-note">{{ row.current_rejection?.text }}</div></td>
           <td class="change-col"><a :href="formatRoute({ kind: 'type', key: row.pin.key, tab: 'changes' })" @click.prevent="open(row.pin.key, 'changes')">{{ changeSummary(row) }}</a></td>
           <td class="next-col"><div>{{ row.release_blocker?.reason ?? (row.state === 'proposed' ? 'Ready for lock review' : row.state === 'locked' ? 'Ready for release review' : row.state === 'draft' ? 'Waiting for first review' : 'Released') }}</div><div v-if="row.released_order != null || row.released_at != null">Release {{ row.released_order != null ? `#${row.released_order}` : '—' }} · {{ readable(row.released_at ?? undefined) }}</div><div v-if="row.last_change">{{ row.last_change.action }} by {{ row.last_change.actor }} · {{ readable(row.last_change.at) }}</div></td>
         </tr><tr v-if="!visible.length"><td colspan="6">No types match these filters.</td></tr></tbody></table></div>

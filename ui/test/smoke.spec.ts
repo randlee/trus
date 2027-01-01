@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { expect, test, type APIResponse } from '@playwright/test';
+import { expect, test, type APIResponse, type Locator } from '@playwright/test';
 import type {
   Action, AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse, TypeKey, TypeSummary,
 } from '../src/contracts/wire';
@@ -20,6 +20,18 @@ async function data<T>(response: APIResponse): Promise<T> {
 
 function utc(at: number) {
   return new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' });
+}
+
+async function expectDiscussionNote(locator: Locator) {
+  await expect(locator).toBeVisible();
+  const style = await locator.evaluate(element => {
+    const own = getComputedStyle(element), parent = element.parentElement;
+    return { whiteSpace: own.whiteSpace, overflowWrap: own.overflowWrap, fontFamily: own.fontFamily,
+      parentFontFamily: parent ? getComputedStyle(parent).fontFamily : '' };
+  });
+  expect(style.whiteSpace).toBe('pre-wrap');
+  expect(style.overflowWrap).toBe('anywhere');
+  expect(style.fontFamily).toBe(style.parentFontFamily);
 }
 
 test('real daemon renders release comparisons, references, evidence, and group confirmation', async ({ page, request }) => {
@@ -84,6 +96,22 @@ test('real daemon renders release comparisons, references, evidence, and group c
   const current = await add({ name: 'Rust::Type', version: '0.1' }, [reference.pin.key]);
   await add({ name: 'Rust::Type', version: '0.10' });
   await add({ name: 'Rust::Draft', version: '0.1' }, [], true);
+  const sampleBefore = structuredClone(wire.add_request);
+  sampleBefore.key = { name: 'Rust::Samples', version: '0.1' };
+  sampleBefore.definition.samples[0]!.input = 'before sample input';
+  sampleBefore.definition.samples[0]!.expected = 'before sample output';
+  const sampleBeforePin = await data<Pin>(await post('/trus/types', sampleBefore));
+  await data(await post('/trus/types/review', { pin: sampleBeforePin, reviewer: 'ada@trus', outcome: 'pass', notes: reviewNote }));
+  await change('lock', await show(sampleBeforePin.key));
+  await addEvidence(await show(sampleBeforePin.key));
+  await change('release', await show(sampleBeforePin.key));
+  const sampleAfter = structuredClone(sampleBefore);
+  sampleAfter.key.version = '0.2';
+  sampleAfter.definition.samples[0]!.input = 'current sample input';
+  sampleAfter.definition.samples[0]!.expected = 'current sample output';
+  const sampleAfterPin = await data<Pin>(await post('/trus/types', sampleAfter));
+  await data(await post('/trus/types/review', { pin: sampleAfterPin, reviewer: 'ada@trus', outcome: 'pass', notes: reviewNote }));
+  await add({ name: 'Rust::Rejected', version: '0.1' });
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(daemon.url);
@@ -122,7 +150,7 @@ test('real daemon renders release comparisons, references, evidence, and group c
   const query = page.getByRole('searchbox', { name: 'Find a type or field' });
   await query.fill(current.field);
   await expect(currentRow.getByRole('link', { name: `Definition changed since ${previous.pin.key.version}`, exact: true })).toBeVisible();
-  await expect(page.getByRole('row')).toHaveCount(4); // All three 0.1 fixtures have this exact field.
+  await expect(page.getByRole('row')).toHaveCount(5); // The four matching 0.1 fixtures plus the table header.
   await expect(longerRow).toHaveCount(0);
   await expect(currentRow.getByRole('link', { name: 'Rust::Type', exact: true }))
     .toHaveAttribute('href', new URL(typeUrl(current.pin.key, 'overview')).hash);
@@ -156,7 +184,6 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
   await expect(navigation.getByRole('button', { name: fixtureApprover.name })).toBeVisible();
   await expect(page).toHaveURL(`${daemon.url}/#/types/needs-you`);
-  await currentRow.getByRole('checkbox', { name: 'Select Rust::Type 0.1', exact: true }).check();
   const reviewGroup = async (button: string, action: Action, pin: Pin) => {
     const [response] = await Promise.all([
       page.waitForResponse(response => response.url() === `${daemon.url}/trus/group/review` && response.request().method() === 'POST'),
@@ -170,10 +197,58 @@ test('real daemon renders release comparisons, references, evidence, and group c
       expect(result.data.omitted).toEqual([]);
     }
   };
+  await page.getByRole('link', { name: 'Rust::Rejected', exact: true }).click();
+  const rejectionReason = 'Reject this result;\nrevise the sample.';
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  const discussion = page.getByRole('region', { name: 'Discussion' });
+  await discussion.getByLabel('Rejection reason').fill(rejectionReason);
+  await discussion.getByRole('button', { name: 'Reject proposal', exact: true }).click();
+  await expect(page.getByText('Type rejected. Rust::Rejected · 0.1', { exact: true })).toBeVisible();
+  const activeRejection = discussion.getByText(`Active rejection: ${rejectionReason}`, { exact: true });
+  const discussionEntry = discussion.getByText(`Rejected · ${rejectionReason}`, { exact: true });
+  await expectDiscussionNote(activeRejection);
+  await expectDiscussionNote(discussionEntry);
+  expect(await activeRejection.evaluate(element => element.textContent)).toBe(`Active rejection: ${rejectionReason}`);
+  expect(await discussionEntry.evaluate(element => element.textContent)).toBe(`Rejected · ${rejectionReason}`);
+  await navigation.getByRole('button', { name: 'Types', exact: true }).click();
+  const rejectedRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Rust::Rejected', exact: true }) });
+  const rejectionStatus = rejectedRow.getByText('Rejected', { exact: true });
+  await expect(rejectionStatus).toBeVisible();
+  const compactReason = rejectedRow.locator('.discussion-note');
+  await expectDiscussionNote(compactReason);
+  expect(await compactReason.evaluate(element => element.textContent)).toBe(rejectionReason);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(rejectionStatus).toBeVisible();
+  await expectDiscussionNote(compactReason);
+  await page.reload();
+  await expect(rejectedRow.getByText('Rejected', { exact: true })).toBeVisible();
+  await rejectedRow.getByRole('link', { name: 'Rust::Rejected', exact: true }).click();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  const withdrawalReason = 'Correction is ready; restore review.';
+  await page.getByLabel('Withdrawal reason').fill(withdrawalReason);
+  await page.getByRole('button', { name: 'Withdraw rejection', exact: true }).click();
+  await expect(page.getByText(`Active rejection: ${rejectionReason}`, { exact: true })).toHaveCount(0);
+  await navigation.getByRole('button', { name: 'Types', exact: true }).click();
+  await expect(rejectedRow.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
+  await expect(rejectedRow.getByText('Rejected', { exact: true })).toHaveCount(0);
+  const sampleLink = page.getByRole('link', { name: 'Rust::Samples', exact: true });
+  const sampleRow = page.getByRole('row').filter({ has: sampleLink })
+    .filter({ has: page.getByRole('cell', { name: '0.2', exact: true }) });
+  await sampleRow.getByRole('checkbox', { name: 'Select Rust::Samples 0.2', exact: true }).check();
+  await reviewGroup('Review to lock', 'lock', sampleAfterPin);
+  const sampleApproval = page.getByRole('region', { name: 'Group confirmation' });
+  await expect(sampleApproval.getByText('Only examples changed; projected fields are unchanged.', { exact: true })).toBeVisible();
+  await expect(sampleApproval.locator('[aria-label="Previous samples"]')).toContainText('before sample input');
+  await expect(sampleApproval.locator('[aria-label="Previous samples"]')).toContainText('before sample output');
+  await expect(sampleApproval.locator('[aria-label="Current samples"]')).toContainText('current sample input');
+  await expect(sampleApproval.locator('[aria-label="Current samples"]')).toContainText('current sample output');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
+  await currentRow.getByRole('checkbox', { name: 'Select Rust::Type 0.1', exact: true }).check();
   await reviewGroup('Review to lock', 'lock', current.pin);
 
   const approval = page.getByRole('region', { name: 'Group confirmation' });
-  const included = approval.getByRole('article');
+  const included = approval.locator(':scope > article.approval-card');
   const acknowledge = page.getByRole('checkbox', { name: 'I have reviewed the changes above' });
   const confirmLock = page.getByRole('button', { name: 'Confirm lock', exact: true });
   await expect(page.getByRole('heading', { name: 'Lock 1 type?', exact: true }).or(page.getByRole('alert')).first()).toBeVisible();
