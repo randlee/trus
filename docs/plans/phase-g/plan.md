@@ -27,8 +27,9 @@ The daemon startup flag and error catalogue gap remain in their own backlog bead
   starts empty on upgrade.
 - **Service and daemon** validate the HTTP query and serve the existing public
   contract-read boundary. The feed excludes report contents and private
-  evidence. API artifacts derive from the composed source after both API
-  changes.
+  evidence. Proposed reports regenerates its own API artifacts. Integration
+  regenerates History and attribution on top. The CLI supplies available
+  `agent@team` identities as submitted attribution. Legacy writes can omit identity.
 - **Browser** consumes the declared wire contract. The History read and
   grouping code is separate from the brand and discussion widgets. The
   calendar day for grouping is UTC, and a batch keeps its own event boundary.
