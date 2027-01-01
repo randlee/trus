@@ -2,13 +2,12 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type APIResponse } from '@playwright/test';
 import type { AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse } from '../src/contracts/wire';
-import type { ActivityPage } from '../src/contracts/historyWire';
+import type { ActivityPage } from '../src/contracts/wire';
 import { fixtureApprover, startDaemon, stopDaemon } from './daemon';
 
 let daemon: Awaited<ReturnType<typeof startDaemon>>;
 test.beforeAll(async () => { daemon = await startDaemon(); });
 test.afterAll(async () => { if (daemon) await stopDaemon(daemon); });
-
 async function data<T>(response: APIResponse): Promise<T> {
   const result: TrusResponse<T> = await response.json();
   if (!response.ok() || !result.ok) throw new Error(`${response.url()} ${response.status()}: ${JSON.stringify(result)}`);
@@ -34,11 +33,13 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   expect(next.events).toHaveLength(50);
   expect(new Set([...first.events, ...next.events].map(event => event.id)).size).toBe(100);
   expect(first.events.every(event => event.actor === null)).toBe(true);
-
   await page.goto(`${daemon.url}/#/history`);
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeVisible();
   const loadMore = page.getByRole('button', { name: 'Load more' });
   await expect(loadMore).toBeVisible();
+  const main = page.getByRole('main');
+  expect(await main.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await expect(page.getByRole('link', { name: /Rust::Batch/ })).toHaveCount(0);
   await loadMore.click();
   await expect(loadMore).toHaveCount(0);
@@ -48,20 +49,29 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   await expect(batchRows).toHaveCount(days.filter((day, index) => day !== days[index - 1]).length);
   const grouped = await batchRows.locator('h2').allTextContents();
   expect(grouped.reduce((total, label) => total + (Number.parseInt(label, 10) || 1), 0)).toBe(100);
-  await batchRows.first().locator('summary').click();
+  const batchSummary = batchRows.first().locator('summary');
+  await batchSummary.focus();
+  await expect(batchSummary).toBeFocused();
+  await batchSummary.press('Enter');
   await expect(page.getByRole('link', { name: /Rust::Batch/ }).first()).toBeVisible();
-  await batchRows.first().locator('summary').click();
+  await batchSummary.press('Enter');
   await expect(page.getByRole('link', { name: /Rust::Batch/ })).toHaveCount(0);
-
+  await batchSummary.press('Enter');
+  const currentLink = page.getByRole('link', { name: /Rust::Batch/ }).first();
+  const currentHref = await currentLink.getAttribute('href');
+  expect(currentHref).toMatch(/digest=[a-f0-9]{64}/);
+  await currentLink.click();
+  await expect(page).toHaveURL(new URL(currentHref!, daemon.url).href);
+  await expect(page.locator('.page-type')).toBeVisible();
+  await expect(page.getByText('This historical pin is no longer current.', { exact: false })).toHaveCount(0);
   const stale = await add(draft('Rust::Stale'));
   const dropped = await add(draft('Rust::Dropped'));
   await post('/trus/types/drop', dropped.key);
-  await page.reload();
+  await page.goto(`${daemon.url}/#/history`);
   const dropRow = page.locator('.history-row').filter({ has: page.getByRole('heading', { name: 'drop', exact: true }) }).first();
   await dropRow.locator('summary').click();
   await expect(dropRow.getByText('Rust::Dropped · 1 · unavailable', { exact: true })).toBeVisible();
   await expect(dropRow.getByRole('link')).toHaveCount(0);
-
   const staleRow = page.locator('.history-row').filter({ hasText: 'Rust::Stale' }).first();
   await staleRow.locator('summary').click();
   const historicalLink = staleRow.getByRole('link', { name: 'Rust::Stale · 1', exact: true });
@@ -76,7 +86,6 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   await expect(page.getByText('This historical pin is no longer current.', { exact: false })).toBeVisible();
   await expect(page.locator('.page-type')).toHaveCount(0);
   await expect(page.getByText(replacementPin.digest, { exact: true })).toHaveCount(0);
-
   const candidate = await add(draft('Rust::Prelock'));
   await post('/trus/types/review', { pin: candidate, reviewer: 'reviewer@trus', outcome: 'pass', notes: 'looks right' });
   const report = structuredClone(wire.report_request);
@@ -85,7 +94,6 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   delete report.lock_id;
   report.evidence.data.outcome = 'fail';
   await post('/trus/evidence', report);
-
   await page.goto(`${daemon.url}/#/signin`);
   await page.getByLabel('Name').fill(fixtureApprover.name);
   await page.getByLabel('Password').fill(fixtureApprover.password);
@@ -104,7 +112,6 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
     data: { action: 'lock', selection: [{ pin: row.pin, review_token: row.review_token }] },
   }).then(data<GroupReview>);
   expect(preview.omitted).toEqual([]);
-
   const selection = [];
   for (const event of first.events.slice(0, 12)) {
     const target = event.targets[0]!;
@@ -127,5 +134,4 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   await expect(lockRow.getByRole('link')).toHaveCount(5);
   await lockRow.getByRole('button', { name: 'Show more' }).click();
   await expect(lockRow.getByRole('link')).toHaveCount(12);
-
 });

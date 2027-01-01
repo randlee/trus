@@ -109,14 +109,20 @@ For first and QA sign-offs the CLI builds the reviewer as `$ATM_IDENTITY@$ATM_TE
 side has 1–64 ASCII letters, digits, dots, underscores or hyphens. Missing or invalid values
 refuse the submission before HTTP. Sign-off files omit the reviewer. The HTTP request includes
 it as submitted attribution. The environment can be set by the caller, including in CI.
-Case reports do not require these variables.
+For CLI definition add or replacement, drop and case reports, attribution is optional. When
+both variables are set, the CLI validates them and submits the resulting `agent@team`; an
+invalid pair is refused before HTTP. If either variable is absent, the submission carries no
+actor. Definition and evidence files must omit `submitted_actor`: the CLI supplies it from
+the environment. The public History read (`GET /trus/history`) shows this as submitted
+attribution, distinct from a signed-in approver. Entries with no actor are shown as unknown.
+History records successful writes from the upgrade onward; it does not backfill earlier work.
 
 ## 10. Database
 
 Use one SQLite database per project. A type/version key identifies its own draft, proposed,
 locked or released record and digest. Each new version has independent state. The same type
 cannot release twice at one version. A draft cannot be locked, released or exported, accept
-evidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.
+evidence or satisfy a release reference. Draft submission and unsuccessful first reviews do not add a per-type state-transition history entry.
 
 Every submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears
 all first sign-offs. Locked and released definitions refuse replacement. A first sign-off records

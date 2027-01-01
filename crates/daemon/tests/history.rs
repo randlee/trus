@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
-use api_types::{
-    contract::{Actor, ContractApplication, ErrorCode, Fault, TrusRequest},
-    history::{ActivityEvent, ActivityPage, ActivityQuery, ActivityResponse, ContractActivityRead},
+use api_types::contract::{
+    ActivityEvent, ActivityPage, ActivityQuery, Actor, Clock, ContractActivityRead,
+    ContractApplication, ErrorCode, Fault, TrusRequest, TrusResponse,
 };
 use axum::{
     Router,
@@ -11,7 +11,18 @@ use axum::{
 };
 use serde_json::{Value, json};
 use tower::ServiceExt;
-use trus_daemon::routes::history_routes;
+use trus_daemon::{auth::WebSessions, routes::contract_routes};
+
+struct FixedClock;
+impl Clock for FixedClock {
+    fn now_seconds(&self) -> u64 {
+        100
+    }
+}
+
+fn sessions() -> WebSessions {
+    WebSessions::new(None, Arc::new(FixedClock)).unwrap()
+}
 
 #[derive(Clone, Default)]
 struct ActivityFeed {
@@ -23,16 +34,12 @@ impl ContractActivityRead for ActivityFeed {
     async fn activity_page(&self, query: ActivityQuery) -> Result<ActivityPage, Fault> {
         self.calls.lock().unwrap().push(query);
         let events = self.events.lock().unwrap();
-        let mut events = events.iter().rev().filter(|event| {
-            query
-                .before
-                .is_none_or(|before| event.id.parse::<i64>().unwrap() < before)
-        });
-        let page: Vec<_> = events
-            .by_ref()
-            .take(usize::from(query.limit))
-            .cloned()
-            .collect();
+        let (before, limit) = query.parts();
+        let mut events = events
+            .iter()
+            .rev()
+            .filter(|event| before.is_none_or(|before| event.id.parse::<i64>().unwrap() < before));
+        let page: Vec<_> = events.by_ref().take(usize::from(limit)).cloned().collect();
         let next_before = events
             .next()
             .and_then(|_| page.last().map(|event| event.id.clone()));
@@ -68,15 +75,16 @@ async fn get(router: &Router, path: &str) -> (StatusCode, Value) {
 async fn history_keeps_exact_pages_across_a_controlled_append() {
     let fixture: Value =
         serde_json::from_str(include_str!("../../../ui/test/history-wire.json")).unwrap();
-    let expected: ActivityResponse = serde_json::from_value(fixture["response"].clone()).unwrap();
-    let ActivityResponse::Ok(page) = expected else {
+    let expected: TrusResponse<ActivityPage> =
+        serde_json::from_value(fixture["response"].clone()).unwrap();
+    let TrusResponse::Ok(page) = expected else {
         panic!("expected fixture page")
     };
     let mut third = page.events[1].clone();
     third.id = "9007199254741002".into();
 
     let reader = ActivityFeed::default();
-    let router = history_routes(reader.clone());
+    let router = contract_routes(reader.clone(), sessions());
     let openapi = serde_json::to_value(router.get_openapi()).unwrap();
     assert_eq!(
         openapi["paths"]["/trus/history"]["get"]["responses"]["200"]["description"],
@@ -92,10 +100,7 @@ async fn history_keeps_exact_pages_across_a_controlled_append() {
     );
     assert_eq!(
         *reader.calls.lock().unwrap(),
-        [ActivityQuery {
-            before: None,
-            limit: 50
-        }]
+        [ActivityQuery::new(None, None).unwrap()]
     );
 
     reader.events.lock().unwrap().extend([
@@ -129,7 +134,7 @@ async fn history_keeps_exact_pages_across_a_controlled_append() {
 #[tokio::test]
 async fn history_refuses_bad_queries_before_calling_the_reader() {
     let reader = ActivityFeed::default();
-    let router = history_routes(reader.clone()).into();
+    let router = contract_routes(reader.clone(), sessions()).into();
     for query in [
         "before=",
         "before=0",
@@ -146,7 +151,9 @@ async fn history_refuses_bad_queries_before_calling_the_reader() {
     ] {
         let (status, body) = get(&router, &format!("/trus/history?{query}")).await;
         assert_eq!(status, StatusCode::BAD_REQUEST, "{query}");
-        let ActivityResponse::Error(fault) = serde_json::from_value(body).unwrap() else {
+        let TrusResponse::Error(fault) =
+            serde_json::from_value::<TrusResponse<ActivityPage>>(body).unwrap()
+        else {
             panic!("expected input fault for {query}");
         };
         assert_eq!(fault.code, ErrorCode::InputInvalid, "{query}");

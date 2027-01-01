@@ -156,7 +156,7 @@ async fn comments_and_rejection_history_follow_exact_pins_through_correction() {
 async fn history_records_attributed_cli_writes_and_survives_upgrade_and_restart() {
     use api_types::contract::Action;
 
-    use api_types::history::{ActivityAction, ActivityPage};
+    use api_types::contract::{ActivityAction, ActivityPage};
 
     let temp = tempfile::tempdir().unwrap();
     let db = temp.path().join("phase-a.sqlite");

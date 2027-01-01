@@ -10,6 +10,7 @@ const pin = { key: { name: 'Rust::Proposal', version: '2' }, digest: 'proposal-p
 const cases = [
   { repo: 'team/consumer', language: 'rust', suite: 'wire', case_id: 'passing' },
   { repo: 'team/consumer', language: 'rust', suite: 'wire', case_id: 'failing' },
+  { repo: 'team/consumer', language: 'rust', suite: 'wire', case_id: 'skipped' },
   { repo: 'team/consumer', language: 'rust', suite: 'wire', case_id: 'missing' },
 ];
 const proposed: StoredType = {
@@ -20,6 +21,7 @@ const proposed: StoredType = {
   sign_offs: [], history: [], used_by: [], reports: [
     { case: cases[0]!, outcome: 'pass', command: 'cargo test passing', repo_url: 'https://example.test/team/consumer', commit: 'a'.repeat(40), artifacts: [] },
     { case: cases[1]!, outcome: 'fail', command: 'cargo test failing', repo_url: 'https://example.test/team/consumer', commit: 'b'.repeat(40), artifacts: [] },
+    { case: cases[2]!, outcome: 'skip', command: 'cargo test skipped', repo_url: 'https://example.test/team/consumer', commit: 'c'.repeat(40), artifacts: [] },
   ],
 };
 const summary: TypeSummary = {
@@ -39,6 +41,7 @@ describe('proposed evidence review', () => {
     const type = mount(TypePage, { props: { item: proposed, summary, previous: null, open: () => {}, tab: 'evidence' } });
     expect(type.get('#evidence').text()).toContain('pass');
     expect(type.get('#evidence').text()).toContain('fail');
+    expect(type.get('#evidence').text()).toContain('skip');
     expect(type.get('#evidence').text()).toContain('Missing');
 
     const approval = mount(Approval, { props: { review, rows: [row], acknowledged: false, ready: true, busy: false } });
@@ -47,6 +50,8 @@ describe('proposed evidence review', () => {
     expect(approval.text()).toContain('pass · https://example.test/team/consumer');
     expect(approval.text()).toContain('team/consumer / rust / wire / failing');
     expect(approval.text()).toContain('fail · https://example.test/team/consumer');
+    expect(approval.text()).toContain('team/consumer / rust / wire / skipped');
+    expect(approval.text()).toContain('skip · https://example.test/team/consumer');
     expect(approval.text()).toContain('team/consumer / rust / wire / missing');
     expect(approval.text()).toContain('Missing case report.');
 
@@ -56,6 +61,14 @@ describe('proposed evidence review', () => {
     expect((confirm.element as HTMLButtonElement).disabled).toBe(false);
     await confirm.trigger('click');
     expect(approval.emitted('confirm')).toEqual([[]]);
+
+    const replacementPin = { ...pin, digest: 'replacement-pin' };
+    const replacement = { ...proposed, pin: replacementPin, review_token: 'replacement-token', reports: [] };
+    await type.setProps({ item: replacement, summary: { ...summary, pin: replacementPin, review_token: replacement.review_token } });
+    expect(type.get('#evidence').text()).toContain('Missing');
+    expect(type.text()).not.toContain('cargo test passing');
+    expect(type.text()).not.toContain('cargo test failing');
+    expect(type.text()).not.toContain('cargo test skipped');
   });
 
   it('clears visible reports in the same refresh when a human rejects the proposal to Draft', async () => {

@@ -513,8 +513,7 @@ impl RuntimeStores {
             .map_err(|error| contracts(error.message))?;
         let http = built
             .http
-            .merge(crate::routes::contract_routes(application.clone(), web))
-            .merge(crate::routes::history_routes(application));
+            .merge(crate::routes::contract_routes(application, web));
         Ok(Self {
             stores,
             http,

@@ -484,6 +484,7 @@ fn state_free_openapi_describes_the_exact_live_routes_and_statuses() {
         ),
         ("/trus/export", "get", &["200", "400", "404", "409", "500"]),
         ("/trus/type", "get", &["200", "400", "404", "500"]),
+        ("/trus/history", "get", &["200", "400", "500"]),
         ("/trus/group/review", "post", &["200", "400", "401", "500"]),
         (
             "/trus/group",
@@ -790,7 +791,6 @@ async fn discussion_http_preserves_release_fields_and_reports_exact_pin_faults()
         .put_draft(
             serde_json::from_value(fixture["add_request"].clone()).unwrap(),
             1,
-            None,
         )
         .await
         .unwrap();
@@ -823,7 +823,7 @@ async fn discussion_http_preserves_release_fields_and_reports_exact_pin_faults()
     let mut report: EvidenceRequest =
         serde_json::from_value(fixture["report_request"].clone()).unwrap();
     report.lock_id = locked.lock_id.clone();
-    store.record_evidence(report, 3, None).await.unwrap();
+    store.record_evidence(report, 3).await.unwrap();
     let ready = store.get(&pin.key).await.unwrap();
     let mut qa: EvidenceRequest = serde_json::from_value(fixture["qa_request"].clone()).unwrap();
     qa.lock_id = locked.lock_id;
@@ -832,7 +832,7 @@ async fn discussion_http_preserves_release_fields_and_reports_exact_pin_faults()
     } else {
         panic!("expected QA fixture");
     }
-    store.record_evidence(qa, 4, None).await.unwrap();
+    store.record_evidence(qa, 4).await.unwrap();
     let ready = store.get(&pin.key).await.unwrap();
     let released = store
         .transition(transition(Action::Release, ready.review_token))

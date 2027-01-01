@@ -8,12 +8,12 @@ import HistoryPage from './contracts/History.vue';
 import { createClient, TrusError } from './contracts/client';
 import { clearSession, readSession, saveSession } from './contracts/state';
 import { formatRoute, parseRoute, type Route, type TypeTab } from './contracts/routes';
-import type { ActivityTarget } from './contracts/historyWire';
 import type { Action, GroupReview as Review, Omission, Pin, SessionInfo, StoredType, TypeKey, TypeSummary } from './contracts/wire';
 import './contracts/pages.css';
 
 type ApprovalDraft = { action: Action; pins: Pin[] };
 type CatalogueRoute = Extract<Route, { kind: 'catalogue' }>;
+const historicalPinUnavailable = 'This historical pin is no longer current. Return to History to inspect the event.';
 const buildVersion = __TRUS_VERSION__;
 const blankCatalogue = (): CatalogueRoute => ({ kind: 'catalogue', tab: 'needs-you', query: '', version: '', page: 1 });
 const parsed = parseRoute(window.location.hash);
@@ -153,23 +153,11 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
     const latest = summaries ?? await refreshCatalogue();
     if (auth !== sessionGeneration || !currentType(next, stamp)) return;
     const summary = latest.find(row => row.pin.key.name === key.name && row.pin.key.version === key.version);
-    if (!summary) {
-      if (next.expectedDigest) {
-        viewError.value = 'This historical pin is no longer current. Return to History to inspect the event.';
-        return;
-      }
-      throw new Error(`Type ${key.name} ${key.version} is no longer in the catalogue.`);
-    }
-    if (next.expectedDigest && summary.pin.digest !== next.expectedDigest) {
-      viewError.value = 'This historical pin is no longer current. Return to History to inspect the event.';
-      return;
-    }
+    if (!summary) throw new Error(next.expectedDigest ? historicalPinUnavailable : `Type ${key.name} ${key.version} is no longer in the catalogue.`);
+    if (next.expectedDigest && summary.pin.digest !== next.expectedDigest) throw new Error(historicalPinUnavailable);
     const stored = await api.show(key);
     if (auth !== sessionGeneration || !currentType(next, stamp)) return;
-    if (next.expectedDigest && stored.pin.digest !== next.expectedDigest) {
-      viewError.value = 'This historical pin is no longer current. Return to History to inspect the event.';
-      return;
-    }
+    if (next.expectedDigest && stored.pin.digest !== next.expectedDigest) throw new Error(historicalPinUnavailable);
     if (stored.pin.key.name !== key.name || stored.pin.key.version !== key.version || stored.pin.digest !== summary.pin.digest || stored.review_token !== summary.review_token) throw new Error('The displayed type no longer matches its current summary.');
     let prior: StoredType | null = null;
     if (summary.previous) {
@@ -249,9 +237,6 @@ function openType(key: TypeKey, tab: TypeTab = 'overview') {
   historyRoute({ kind: 'type', key, tab });
 }
 function openByParts(name: string, version: string) { openType({ name, version }); }
-function openHistoryTarget(target: ActivityTarget) {
-  if (target.available && target.digest) historyRoute({ kind: 'type', key: target.key, tab: 'overview', expectedDigest: target.digest });
-}
 function changeTypeTab(tab: TypeTab) {
   if (route.value.kind === 'type') historyRoute({ ...route.value, tab, language: tab === 'code' ? route.value.language : undefined });
 }
@@ -424,7 +409,7 @@ onUnmounted(() => {
     <h1 v-if="!detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
     <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" :session="session" :discussion-busy="discussionBusy" :discussion-write="discussionWrite" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
   </main>
-  <HistoryPage v-else-if="route.kind === 'history'" :load="api.loadHistory" :open="openHistoryTarget" />
+  <main v-else-if="route.kind === 'history'" class="page-content"><HistoryPage :load="api.loadHistory" /></main>
   <Approval v-else-if="route.kind === 'approval'" :review="snapshot?.review ?? null" :rows="snapshot?.rows ?? []" :acknowledged="acknowledged" :ready="approvalReady" :busy="transitioning" @acknowledgement="acknowledged = $event" @confirm="confirmReview" @cancel="cancelReview" />
   <main v-else class="page-content"><SignIn @submit="signIn" /></main>
 </template>

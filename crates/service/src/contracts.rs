@@ -117,10 +117,8 @@ impl<S: ContractStore> Contracts<S> {
                 digest: digest.clone(),
             })?;
         }
-        let actor = input.submitted_actor.clone();
-        self.store
-            .put_draft(input, self.clock.now_seconds(), submitted_actor(&actor)?)
-            .await
+        submitted_actor(&input.submitted_actor)?;
+        self.store.put_draft(input, self.clock.now_seconds()).await
     }
     pub async fn first_review(&self, input: FirstReview) -> Result<(), Fault> {
         validate_pin(&input.pin)?;
@@ -174,9 +172,9 @@ impl<S: ContractStore> Contracts<S> {
             }
             _ => {}
         }
-        let actor = input.submitted_actor.clone();
+        submitted_actor(&input.submitted_actor)?;
         self.store
-            .record_evidence(input, self.clock.now_seconds(), submitted_actor(&actor)?)
+            .record_evidence(input, self.clock.now_seconds())
             .await
     }
     pub async fn drop(&self, request: DropRequest) -> Result<(), Fault> {
@@ -278,7 +276,7 @@ impl<S: ContractStore + ContractActivityRead> ContractApplication for Contracts<
                         .await?
                 )
             }
-            TrusRequest::History(query) => json!(self.activity_page(query).await?),
+            TrusRequest::History(query) => json!(self.store.activity_page(query).await?),
             TrusRequest::Export(v) => json!(self.export(v).await?),
             TrusRequest::List(v) => {
                 if let Some(version) = &v {
@@ -299,12 +297,6 @@ impl<S: ContractStore + ContractActivityRead> ContractApplication for Contracts<
                 json!(self.transition(v, actor).await?)
             }
         }
-    }
-}
-
-impl<S: ContractStore + ContractActivityRead> ContractActivityRead for Contracts<S> {
-    async fn activity_page(&self, query: ActivityQuery) -> Result<ActivityPage, Fault> {
-        self.store.activity_page(query).await
     }
 }
 
@@ -370,12 +362,18 @@ mod tests {
             let mut v = input();
             v.schema_match.outcome = outcome;
             assert_eq!(app.submit(v.clone()).await.unwrap(), pin_value());
-            assert_eq!(
-                app.store.calls().last(),
-                Some(&StoreCall::PutDraft(v, 123, None))
-            );
+            assert_eq!(app.store.calls().last(), Some(&StoreCall::PutDraft(v, 123)));
         }
+        let mut claimed = input();
+        claimed.submitted_actor = Some("author@team".into());
+        app.submit(claimed.clone()).await.unwrap();
+        assert_eq!(
+            app.store.calls().last(),
+            Some(&StoreCall::PutDraft(claimed.clone(), 123))
+        );
         let count = app.store.calls().len();
+        claimed.submitted_actor = Some("invalid claim".into());
+        assert_invalid(app.submit(claimed).await);
         for which in 0..4 {
             let mut v = input();
             match which {
@@ -406,10 +404,7 @@ mod tests {
         let mut request = input();
         request.if_draft_digest = Some("a".repeat(64));
         app.submit(request.clone()).await.unwrap();
-        assert_eq!(
-            app.store.calls(),
-            vec![StoreCall::PutDraft(request, 123, None)]
-        );
+        assert_eq!(app.store.calls(), vec![StoreCall::PutDraft(request, 123)]);
     }
     #[tokio::test]
     async fn submission_preserves_reference_and_schema_match_faults() {
@@ -496,7 +491,7 @@ mod tests {
         app.evidence(qa.clone()).await.unwrap();
         assert_eq!(
             app.store.calls().last(),
-            Some(&StoreCall::RecordEvidence(qa.clone(), 123, None))
+            Some(&StoreCall::RecordEvidence(qa.clone(), 123))
         );
         let mut no_lock = qa.clone();
         no_lock.lock_id = None;
@@ -543,7 +538,7 @@ mod tests {
             app.evidence(e.clone()).await.unwrap();
             assert_eq!(
                 app.store.calls().last(),
-                Some(&StoreCall::RecordEvidence(e, 123, None))
+                Some(&StoreCall::RecordEvidence(e, 123))
             );
         }
         let no_lock = EvidenceRequest {
@@ -555,8 +550,19 @@ mod tests {
         app.evidence(no_lock.clone()).await.unwrap();
         assert_eq!(
             app.store.calls().last(),
-            Some(&StoreCall::RecordEvidence(no_lock.clone(), 123, None))
+            Some(&StoreCall::RecordEvidence(no_lock.clone(), 123))
         );
+        let mut claimed = no_lock.clone();
+        claimed.submitted_actor = Some("runner@team".into());
+        app.evidence(claimed.clone()).await.unwrap();
+        assert_eq!(
+            app.store.calls().last(),
+            Some(&StoreCall::RecordEvidence(claimed.clone(), 123))
+        );
+        let count_before_invalid = app.store.calls().len();
+        claimed.submitted_actor = Some("invalid claim".into());
+        assert_invalid(app.evidence(claimed).await);
+        assert_eq!(app.store.calls().len(), count_before_invalid);
         for invalid_lock in ["", "   "] {
             let mut invalid = no_lock.clone();
             invalid.lock_id = Some(invalid_lock.into());
@@ -939,25 +945,37 @@ mod tests {
         assert_eq!(
             app.store.calls(),
             [
-                StoreCall::PutDraft(original, 123, None),
-                StoreCall::PutDraft(replacement, 123, None),
+                StoreCall::PutDraft(original, 123),
+                StoreCall::PutDraft(replacement, 123),
                 StoreCall::DropUnlocked(key(), 123, None),
             ]
         );
     }
 
     #[tokio::test]
-    async fn activity_read_forwards_the_checked_query_and_fault() {
+    async fn history_dispatch_forwards_the_checked_query_and_result() {
+        let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
+        let page = ActivityPage {
+            events: vec![],
+            next_before: None,
+        };
         let fault = Fault {
             code: ErrorCode::Unavailable,
             message: "activity unavailable".into(),
         };
-        let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
-        let app = app(StoreResults {
-            activity_page: Some(Err(fault.clone())),
-            ..Default::default()
-        });
-        assert_eq!(app.activity_page(query).await.unwrap_err(), fault);
-        assert_eq!(app.store.calls(), [StoreCall::ActivityPage(query)]);
+        for result in [Ok(page), Err(fault)] {
+            let expected = result
+                .clone()
+                .map(|page| serde_json::to_value(page).unwrap());
+            let app = app(StoreResults {
+                activity_page: Some(result),
+                ..Default::default()
+            });
+            assert_eq!(
+                app.handle(TrusRequest::History(query), None).await,
+                expected
+            );
+            assert_eq!(app.store.calls(), [StoreCall::ActivityPage(query)]);
+        }
     }
 }

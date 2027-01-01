@@ -2,8 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../App.vue';
 import History from './History.vue';
-import type { ActivityEvent, ActivityPage, LoadHistory } from './historyWire';
-import type { StoredType, TypeSummary } from './wire';
+import type { ActivityEvent, ActivityPage, TypeSummary } from './wire';
 import { createClient } from './client';
 import fixture from '../../test/history-wire.json';
 
@@ -14,7 +13,8 @@ const event = (id: number, action: ActivityEvent['action'] = 'add', actor: Activ
   id: String(id), at, action, outcome: null, actor, repository, targets,
 });
 const page = (events: ActivityEvent[], next_before: string | null = null): ActivityPage => ({ events, next_before });
-const render = (load: LoadHistory) => mount(History, { props: { load, open: vi.fn() } });
+type LoadHistory = (before?: string, limit?: number) => Promise<ActivityPage>;
+const render = (load: LoadHistory) => mount(History, { props: { load } });
 
 describe('global History', () => {
   it('loads typed pages with the decimal cursor intact', async () => {
@@ -106,14 +106,12 @@ describe('global History', () => {
     expect(view.findAll('.history-row h2').map(heading => heading.text())).toEqual(['2 additions']);
   });
 
-  it('opens only resolvable targets and carries the exact recorded digest', async () => {
-    const open = vi.fn();
+  it('renders only resolvable targets as exact recorded pin links', async () => {
     const linked = event(3, 'lock', null, null, [target('Exact')]);
-    const view = mount(History, { props: { load: async () => page([linked]), open } });
+    const view = mount(History, { props: { load: async () => page([linked]) } });
     await flushPromises();
     await view.get('summary').trigger('click');
-    await view.get('a').trigger('click');
-    expect(open).toHaveBeenCalledWith(linked.targets[0]);
+    expect(view.get('a').attributes('href')).toBe(`#/type/Exact/1/overview?digest=${'a'.repeat(64)}`);
     expect(view.text()).not.toContain('unavailable');
   });
 
@@ -132,38 +130,6 @@ describe('global History', () => {
     expect(view.text()).not.toContain('Kind: record');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
-  it('navigates a live history target through the exact type route with its recorded digest', async () => {
-    const digest = 'c'.repeat(64), exact = { key: { name: 'Exact', version: '1' }, digest };
-    const current: TypeSummary = {
-      pin: exact, kind: 'record', state: 'draft', previous: null, before: 'before', after: 'after', change: 'unchanged',
-      release_blocker: null, review_token: 'current', released_order: null, released_at: null, passing_languages: [],
-      last_change: { action: 'propose', actor: 'author', at: day },
-    };
-    const item: StoredType = {
-      pin: exact, state: 'draft', review_token: 'current', lock_id: null, evidence_digest: '',
-      definition: { kind: 'record', model: 'class Exact: pass', schema: '{"type":"object"}', renderings: {}, samples: [],
-        layout: null, enum_text: null, references: [], required_cases: [] },
-      schema_match: { command: 'verify', model_hash: 'model', schema_hash: 'schema', outcome: 'pass' },
-      sign_offs: [], reports: [], history: [], used_by: [],
-    };
-    const fetcher = vi.fn(async (url: RequestInfo | URL) => {
-      const path = String(url);
-      const data = path.startsWith('/trus/history') ? page([event(2, 'lock', null, null, [{ key: exact.key, digest, available: true }])])
-        : path === '/trus/types' ? [current] : item;
-      return new Response(JSON.stringify({ ok: true, data }), { headers: { 'content-type': 'application/json' } });
-    });
-    vi.stubGlobal('fetch', fetcher as unknown as typeof fetch);
-    window.history.replaceState(null, '', '#/history');
-    const view = mount(App);
-    await flushPromises();
-    await view.get('summary').trigger('click');
-    await view.findAll('a').find(link => link.text() === 'Exact · 1')!.trigger('click');
-    await flushPromises();
-    expect(window.location.hash).toBe(`#/type/Exact/1/overview?digest=${digest}`);
-    expect(view.get('h1').text()).toBe('Exact · 1');
-    expect(fetcher.mock.calls.map(([url]) => String(url))).toContain('/trus/type?name=Exact&version=1');
-  });
-
   it('keeps the newly selected route when a pending History read finishes out of order', async () => {
     let resolveHistory!: (response: Response) => void;
     const pending = new Promise<Response>(resolve => { resolveHistory = resolve; });
