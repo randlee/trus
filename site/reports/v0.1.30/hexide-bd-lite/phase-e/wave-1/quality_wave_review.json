@@ -44,7 +44,7 @@
       "location": "ui/test/smoke.spec.ts:28",
       "summary": "The long review token contains hyphens, so the narrow-viewport overflow assertions still pass with wrapping disabled (ANC-021). The product wraps correctly today. Use an unbroken token. Not blocking.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fd5c04c"
     },
     {
       "id": "trs-phase-e.10",
@@ -52,7 +52,7 @@
       "location": "crates/cli/src/lib.rs:194",
       "summary": "trus add --help shows --if-draft-digest with no description and no user doc mentions it (ANC-019). Add one doc comment line. Not blocking.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed 96f982f"
     }
   ],
   "net_line_delta": 1,

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>phase-e wave 2 hexide-review report</title>
+  <style type="text/css">
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1f2937; background: #ffffff; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e5e7eb; } .section { background: #111827; border-color: #1f2937; } th, td { border-color: #1f2937 !important; } thead th, code { background: #1f2937; } a { color: #93c5fd; } }
+    header { border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
+    .subtitle, .fragment-source { color: #6b7280; }
+    .status { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 0.8em; border: 1px solid transparent; }
+    .status-info { color: #1e40af; background: #dbeafe; border-color: #3b82f6; }
+    .status-fail { color: #991b1b; background: #fee2e2; border-color: #ef4444; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; }
+    .section-summary { font-style: italic; }
+    .icon-button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; font-size: 0.9rem; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    .finding { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-top: 10px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; min-width: 180px; color: #6b7280; font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; color: inherit; }
+    td.over { color: #991b1b; font-weight: 700; }
+    .bar-dev { fill: #3b82f6; background: #3b82f6; } .bar-fix { fill: #f59e0b; background: #f59e0b; } .bar-review { fill: #8b5cf6; background: #8b5cf6; }
+    .bar-qa { fill: #10b981; background: #10b981; } .bar-triage { fill: #ef4444; background: #ef4444; } .bar-land { fill: #6b7280; background: #6b7280; } .bar-decision { fill: #ec4899; background: #ec4899; }
+    .legend span { color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>phase-e wave 2 hexide-review report</h1>
+  </header>
+  <table>
+    <thead><tr><th scope="col">Panel</th><th scope="col">Findings / rulings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decision</th><th scope="col">Open</th><th scope="col">Fix beads</th><th scope="col">Net line delta</th><th scope="col">Crates over limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#panel-001">wave-2 hexide-bd-reviewer</a></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>0</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-002">wave-2 quality-mgr</a></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>0</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-003">wave-2 hexide-bd-architect arch-trus</a></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>0</td><td></td></tr>
+    </tbody>
+  </table>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-001">
+  <div class="section-head">
+    <h2>hexide-bd-reviewer <span class="status status-info">conservative</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-reviewer&quot;,&quot;mode&quot;:&quot;conservative&quot;,&quot;scope&quot;:[&quot;crates/store-sqlite&quot;,&quot;crates/cli&quot;,&quot;ui&quot;,&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;fd5c04c81bcc49241d31a1b1cdb03616a2a15c95&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:172,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:826,&quot;limit&quot;:826},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1607,&quot;limit&quot;:1607},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:736,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:307,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:969,&quot;limit&quot;:971}],&quot;findings&quot;:[],&quot;net_line_delta&quot;:0,&quot;summary&quot;:&quot;No new findings. All six wave 1 findings sent to this wave (trs-phase-e.3, .6, .7, .8, .9, .10) are resolved at the frozen head. Guarded add keeps its order of state, digest and first review, its error values and the unguarded path; the store source is 2 lines shorter. The generated UI differs only by the shared note rule and component scope ids. The guide now also refuses a symlink to a directory. Judged by reading code and built assets; the reviewer ran no tests, builds or browser checks.&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>fd5c04c81bcc49241d31a1b1cdb03616a2a15c95</code> · scope crates/store-sqlite, crates/cli, ui, docs/user · net line delta 0</p>
+  <p class="section-summary">No new findings. All six wave 1 findings sent to this wave (trs-phase-e.3, .6, .7, .8, .9, .10) are resolved at the frozen head. Guarded add keeps its order of state, digest and first review, its error values and the unguarded path; the store source is 2 lines shorter. The generated UI differs only by the shared note rule and component scope ids. The guide now also refuses a symlink to a directory. Judged by reading code and built assets; the reviewer ran no tests, builds or browser checks.</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>172</td><td>185</td></tr>
+      <tr><th scope="row">cli</th><td>826</td><td>826</td></tr>
+      <tr><th scope="row">daemon</th><td>1607</td><td>1607</td></tr>
+      <tr><th scope="row">schema</th><td>736</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>307</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>969</td><td>971</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6">No findings.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-002">
+  <div class="section-head">
+    <h2>quality-mgr <span class="status status-info">quality</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;quality-mgr&quot;,&quot;mode&quot;:&quot;quality&quot;,&quot;scope&quot;:[&quot;Phase E wave 2 (conservative final fix wave), 2a1f21088e86fab2e9783015c50ae4cff60ad98a...fd5c04c81bcc49241d31a1b1cdb03616a2a15c95&quot;],&quot;frozen_head&quot;:&quot;fd5c04c81bcc49241d31a1b1cdb03616a2a15c95&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:172,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:826,&quot;limit&quot;:826},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1607,&quot;limit&quot;:1607},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:736,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:307,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:969,&quot;limit&quot;:971}],&quot;findings&quot;:[],&quot;net_line_delta&quot;:0,&quot;summary&quot;:&quot;PASS, no new findings. All four fix beads are delivered; findings trs-phase-e.3, .6, .7, .8, .9 and .10 closed as fixed. Lint, builds, 232 Rust tests (1 ignored), 133 UI tests, api-check, schema-check, release-ui check, phase_a 8/8 and browser smoke 1/1 (Node 22.24.0) pass. The smoke test now fails when either view loses the note newline or wrapping is disabled. The export block refuses a directory at each of the three outputs (and a symlink to one) before fetching, in bash and zsh, and still succeeds on the good path.&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>fd5c04c81bcc49241d31a1b1cdb03616a2a15c95</code> · scope Phase E wave 2 (conservative final fix wave), 2a1f21088e86fab2e9783015c50ae4cff60ad98a...fd5c04c81bcc49241d31a1b1cdb03616a2a15c95 · net line delta 0</p>
+  <p class="section-summary">PASS, no new findings. All four fix beads are delivered; findings trs-phase-e.3, .6, .7, .8, .9 and .10 closed as fixed. Lint, builds, 232 Rust tests (1 ignored), 133 UI tests, api-check, schema-check, release-ui check, phase_a 8/8 and browser smoke 1/1 (Node 22.24.0) pass. The smoke test now fails when either view loses the note newline or wrapping is disabled. The export block refuses a directory at each of the three outputs (and a symlink to one) before fetching, in bash and zsh, and still succeeds on the good path.</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>172</td><td>185</td></tr>
+      <tr><th scope="row">cli</th><td>826</td><td>826</td></tr>
+      <tr><th scope="row">daemon</th><td>1607</td><td>1607</td></tr>
+      <tr><th scope="row">schema</th><td>736</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>307</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>969</td><td>971</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6">No findings.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-003">
+  <div class="section-head">
+    <h2>hexide-bd-architect arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-architect arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;crates/schema&quot;,&quot;crates/service&quot;,&quot;crates/store-sqlite&quot;,&quot;crates/cli&quot;,&quot;ui&quot;,&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;fd5c04c81bcc49241d31a1b1cdb03616a2a15c95&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:172,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:826,&quot;limit&quot;:826},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1607,&quot;limit&quot;:1607},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:736,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:307,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:969,&quot;limit&quot;:971}],&quot;findings&quot;:[],&quot;net_line_delta&quot;:0,&quot;triage&quot;:[],&quot;overages&quot;:[],&quot;limit_changes&quot;:[],&quot;summary&quot;:&quot;PASS at the frozen Wave 2 head. Conservative Hexide review and independent QA reported zero new findings. All six accepted Wave 1 findings are fixed by four commits. The repository crate-line check and git diff --check passed. QA ran the lint and build gates, Rust and UI tests, snapshots, release UI, focused integration and real-browser checks, including negative controls for newline preservation and wrapping.\n\nWave 2 production delta: Store −2 counted Rust lines, CLI 0 counted lines (help comment only), and Vue/CSS +1 hand-authored line, net −1 against the sum of +2 sprint budgets. Generated payloads, tests and docs are excluded. No crate limits changed and no overage or dev design question was recorded in Wave 2.\n\nWave 2 triage: 0 new findings, 0 new fix calls or beads. Phase execution: 8 findings adjudicated, 6 fixed by 4 fix beads (1.5 findings per bead), 1 declined for parser compatibility, 1 deferred. No closed wave finding lacks a triage reason. Land the reviewed stack after the report gate; no further fix wave.\n\n| Finding | Call | Fix bead | Reason | Decider |\n| --- | --- | --- | --- | --- |\n| trs-phase-e.3 | fix | trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse | contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.4 | declined | — | lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.5 | decision | — | contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.6 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.7 | fix | trs-phase-e.waves-wave_2.wave-fix_guide_output | type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.8 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.9 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.10 | fix | trs-phase-e.waves-wave_2.wave-fix_cli_guard_help | lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 2 | 0 | 0 | 4 |&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>fd5c04c81bcc49241d31a1b1cdb03616a2a15c95</code> · scope crates/schema, crates/service, crates/store-sqlite, crates/cli, ui, docs/user · net line delta 0</p>
+  <p class="section-summary">PASS at the frozen Wave 2 head. Conservative Hexide review and independent QA reported zero new findings. All six accepted Wave 1 findings are fixed by four commits. The repository crate-line check and git diff --check passed. QA ran the lint and build gates, Rust and UI tests, snapshots, release UI, focused integration and real-browser checks, including negative controls for newline preservation and wrapping.
+
+Wave 2 production delta: Store −2 counted Rust lines, CLI 0 counted lines (help comment only), and Vue/CSS +1 hand-authored line, net −1 against the sum of +2 sprint budgets. Generated payloads, tests and docs are excluded. No crate limits changed and no overage or dev design question was recorded in Wave 2.
+
+Wave 2 triage: 0 new findings, 0 new fix calls or beads. Phase execution: 8 findings adjudicated, 6 fixed by 4 fix beads (1.5 findings per bead), 1 declined for parser compatibility, 1 deferred. No closed wave finding lacks a triage reason. Land the reviewed stack after the report gate; no further fix wave.
+
+| Finding | Call | Fix bead | Reason | Decider |
+| --- | --- | --- | --- | --- |
+| trs-phase-e.3 | fix | trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse | contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.4 | declined | — | lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.5 | decision | — | contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.6 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.7 | fix | trs-phase-e.waves-wave_2.wave-fix_guide_output | type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.8 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.9 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.10 | fix | trs-phase-e.waves-wave_2.wave-fix_cli_guard_help | lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+
+| Crate | Estimated | Landed | Kept | Obsolete | Pending |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cli | 10 | 0 | 10 | 0 | 0 |
+| store-sqlite | 9 | 2 | 0 | 0 | 4 |</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>172</td><td>185</td></tr>
+      <tr><th scope="row">cli</th><td>826</td><td>826</td></tr>
+      <tr><th scope="row">daemon</th><td>1607</td><td>1607</td></tr>
+      <tr><th scope="row">schema</th><td>736</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>307</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>969</td><td>971</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6">No findings.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+  <script>
+    document.addEventListener("click", async function (event) {
+      var button = event.target.closest("[data-copy-text]");
+      if (!button) return;
+      try { await navigator.clipboard.writeText(button.getAttribute("data-copy-text") || ""); button.setAttribute("title", "Copied"); }
+      catch (err) { button.setAttribute("title", "Copy failed"); }
+    });
+  </script>
+</body>
+</html>

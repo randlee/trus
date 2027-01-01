@@ -1,0 +1,43 @@
+{
+  "reviewer": "quality-mgr",
+  "mode": "quality",
+  "scope": [
+    "Phase E wave 2 (conservative final fix wave), 2a1f21088e86fab2e9783015c50ae4cff60ad98a...fd5c04c81bcc49241d31a1b1cdb03616a2a15c95"
+  ],
+  "frozen_head": "fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 969,
+      "limit": 971
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no new findings. All four fix beads are delivered; findings trs-phase-e.3, .6, .7, .8, .9 and .10 closed as fixed. Lint, builds, 232 Rust tests (1 ignored), 133 UI tests, api-check, schema-check, release-ui check, phase_a 8/8 and browser smoke 1/1 (Node 22.24.0) pass. The smoke test now fails when either view loses the note newline or wrapping is disabled. The export block refuses a directory at each of the three outputs (and a symlink to one) before fetching, in bash and zsh, and still succeeds on the good path."
+}

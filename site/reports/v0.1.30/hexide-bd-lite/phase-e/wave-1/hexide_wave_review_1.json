@@ -39,7 +39,7 @@
       "location": "crates/store-sqlite/src/contract.rs:326-343",
       "summary": "The guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define, and repeats one fault.",
       "net_line_delta": -5,
-      "outcome": "open"
+      "outcome": "fixed 0a37149"
     },
     {
       "id": "trs-phase-e.4",
@@ -63,7 +63,7 @@
       "location": "ui/test/smoke.spec.ts:192-193,234-235",
       "summary": "toHaveText collapses whitespace, so the browser test would still pass if the view replaced the newline in a note with a space, which ANC-021 must rule out. The product code renders correctly.",
       "net_line_delta": 0,
-      "outcome": "open"
+      "outcome": "fixed fd5c04c"
     },
     {
       "id": "trs-phase-e.7",
@@ -71,7 +71,7 @@
       "location": "docs/user/type-release.md:150-152",
       "summary": "If an output name is a directory, mv puts the file inside it and the export block exits 0.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed c458fd0"
     },
     {
       "id": "trs-phase-e.8",
@@ -79,7 +79,7 @@
       "location": "ui/src/contracts/Approval.vue:153, ui/src/contracts/Evidence.vue:39",
       "summary": "The review-note rule is written twice; it belongs once in pages.css.",
       "net_line_delta": 1,
-      "outcome": "open"
+      "outcome": "fixed fd5c04c"
     }
   ],
   "net_line_delta": -17

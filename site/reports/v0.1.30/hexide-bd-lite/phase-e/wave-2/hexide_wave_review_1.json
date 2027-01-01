@@ -1,0 +1,17 @@
+{
+  "reviewer": "hexide-bd-reviewer",
+  "mode": "conservative",
+  "scope": ["crates/store-sqlite", "crates/cli", "ui", "docs/user"],
+  "frozen_head": "fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+  "crates": [
+    {"crate": "api-types", "lines": 172, "limit": 185},
+    {"crate": "cli", "lines": 826, "limit": 826},
+    {"crate": "daemon", "lines": 1607, "limit": 1607},
+    {"crate": "schema", "lines": 736, "limit": 748},
+    {"crate": "service", "lines": 307, "limit": 320},
+    {"crate": "store-sqlite", "lines": 969, "limit": 971}
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "No new findings. All six wave 1 findings sent to this wave (trs-phase-e.3, .6, .7, .8, .9, .10) are resolved at the frozen head. Guarded add keeps its order of state, digest and first review, its error values and the unguarded path; the store source is 2 lines shorter. The generated UI differs only by the shared note rule and component scope ids. The guide now also refuses a symlink to a directory. Judged by reading code and built assets; the reviewer ran no tests, builds or browser checks."
+}
