@@ -1,0 +1,464 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/schema",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/daemon",
+    "crates/api-types",
+    "crates/cli",
+    "ui",
+    "docs/user",
+    "scripts/release_ui.py"
+  ],
+  "frozen_head": "c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 181,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1706,
+      "limit": 1706
+    },
+    {
+      "crate": "schema",
+      "lines": 913,
+      "limit": 913
+    },
+    {
+      "crate": "service",
+      "lines": 395,
+      "limit": 395
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1304,
+      "limit": 1304
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.6",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:575",
+      "summary": "CLI add, drop and case report now send ATM identity, shown publicly in History, and refuse invalid values; no user documentation says so.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.7",
+      "severity": "important",
+      "location": "ui/src/contracts/historyWire.ts:3-27",
+      "summary": "History wire types are hand-written although the generated API types already declare them",
+      "net_line_delta": -34,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.8",
+      "severity": "important",
+      "location": "ui/src/contracts/CodeBlock.vue:12-19",
+      "summary": "A rendering named constructor or __proto__ makes the highlighter throw and the stored source is not shown",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.9",
+      "severity": "important",
+      "location": "ui/test/smoke.spec.ts:136",
+      "summary": "The new brand assertion overrides the suite timeout with a 5 second wall-clock limit, so it depends on load",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.10",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:61",
+      "summary": "History target links point at # and only a scripted click reaches the recorded version",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.11",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:23",
+      "summary": "History redefines the UTC time formatter that state.ts already exports as readable",
+      "net_line_delta": -1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.12",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:8,31,42",
+      "summary": "The History generation counter guards a case that cannot occur, and its out-of-order test passes without it",
+      "net_line_delta": -3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.13",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:45,74-81",
+      "summary": "The History page has no main landmark and overrides the shared page-content layout",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.14",
+      "severity": "minor",
+      "location": "ui/src/App.vue:156-172",
+      "summary": "loadType spells the stale historical pin outcome three times",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.15",
+      "severity": "minor",
+      "location": "ui/src/contracts/Discussion.vue:13-15,28-29",
+      "summary": "Which decision is allowed is written twice, once in send() and once in the template",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.16",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.test.ts:30-183",
+      "summary": "History tests omit the keyboard and compact rendering cases the brief requires",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.17",
+      "severity": "minor",
+      "location": "ui/src/contracts/ProposedEvidence.test.ts:38-93",
+      "summary": "No test covers a skipped case or evidence after the Proposed pin is replaced",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.18",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.pages.test.ts:383",
+      "summary": "The editor size test asserts rows=10, which the stylesheet overrides, so shrinking or narrowing the editor fails no test",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.19",
+      "severity": "minor",
+      "location": "ui/vite.config.ts:7",
+      "summary": "The bundle ships Vite's modulepreload polyfill, which nothing needs and the third-party notices do not cover",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.20",
+      "severity": "minor",
+      "location": "ui/package-lock.json:15-26",
+      "summary": "The wave reordered lockfile devDependencies out of npm's order",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.21",
+      "severity": "minor",
+      "location": "ui/src/contracts/PageHeader.vue:10",
+      "summary": "An unused header search slot and unused .error and .blocker selectors remain",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-g.22",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:691-726",
+      "summary": "the Store port takes submitted_actor beside a request that already carries it, so the request field is silently ignored by the store",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.23",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:176-208",
+      "summary": "redact_url_credentials and redact_authority have no production caller",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-g.24",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:491-537",
+      "summary": "History has its own router, state, OpenAPI document and two extra merges beside the contract endpoint list",
+      "net_line_delta": -16,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.25",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:503-546,629-646,716-730,811-852",
+      "summary": "mutation bodies match or test the same value twice to build the activity row",
+      "net_line_delta": -15,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.26",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:878-879",
+      "summary": "activity_page re-validates an ActivityQuery by turning its cursor back into a string",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.27",
+      "severity": "minor",
+      "location": "crates/service/src/contracts.rs:305-309",
+      "summary": "Contracts implements the ContractActivityRead store port only to forward it",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.28",
+      "severity": "minor",
+      "location": "crates/api-types/src/history.rs:3-9",
+      "summary": "a second public path for the History types, plus an alias used only by tests",
+      "net_line_delta": -7,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.29",
+      "severity": "minor",
+      "location": "crates/store-sqlite/tests/contract.rs:2125-2141",
+      "summary": "the all-actions test only checks presence, so a second event from one mutation would pass",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -101,
+  "triage": [
+    {
+      "finding": "trs-phase-g.6",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_docs_attribution",
+      "reason": "CLI lib.rs:575 now publishes submitted actor and rejects invalid configured identity; document this observable contract and rollout boundary."
+    },
+    {
+      "finding": "trs-phase-g.7",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "historyWire.ts:3 duplicates generated Activity types and can silently drift from the served contract."
+    },
+    {
+      "finding": "trs-phase-g.8",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "CodeBlock.vue:12 uses a prototype-backed lookup for unrecognized keys; stored source must remain visible as plain text."
+    },
+    {
+      "finding": "trs-phase-g.9",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "smoke.spec.ts:136 adds an arbitrary narrow timeout; use the suite locator wait for actual visibility."
+    },
+    {
+      "finding": "trs-phase-g.10",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "History.vue:61 uses placeholder href, breaking open-in-new-tab and copied links to the exact pin."
+    },
+    {
+      "finding": "trs-phase-g.11",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "History.vue:23 reimplements the existing equivalent UTC readable helper in state.ts:13."
+    },
+    {
+      "finding": "trs-phase-g.12",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "History.vue:8,31 guards a removed component and only permits one outstanding request; preserve deterministic active-view behavior with less state."
+    },
+    {
+      "finding": "trs-phase-g.13",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "History.vue:45 lacks the main landmark and forks the shared page-content width and spacing."
+    },
+    {
+      "finding": "trs-phase-g.14",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "App.vue:156-172 repeats the historical-pin unavailable result, which should have one message and consistent paths."
+    },
+    {
+      "finding": "trs-phase-g.15",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "Discussion.vue:13-15,28-29 duplicates the canonical eligibility between guard and template."
+    },
+    {
+      "finding": "trs-phase-g.16",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "History.test.ts:30-183 lacks the planned keyboard and compact link proof; a count alone misses usability."
+    },
+    {
+      "finding": "trs-phase-g.17",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "ProposedEvidence.test.ts:38-93 lacks distinct skipped and replaced-pin evidence checks."
+    },
+    {
+      "finding": "trs-phase-g.18",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "Type.pages.test.ts:383 checks rows while CSS controls actual dimensions; exercise real desktop and narrow browser layout."
+    },
+    {
+      "finding": "trs-phase-g.19",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "vite.config.ts:7 emits unneeded Vite code in the current single-script payload without modulepreload links; remove it and verify the shipped asset."
+    },
+    {
+      "finding": "trs-phase-g.20",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+      "reason": "package-lock.json:15-26 introduces unrelated key reordering when adding Highlight.js; restore the unchanged ordering."
+    },
+    {
+      "finding": "trs-phase-g.21",
+      "call": "declined",
+      "fix_bead": "",
+      "reason": "Pre-existing PageHeader.vue:10 unused slot and related selectors are outside the changed History layout; removing shared public rendering affordances adds unrelated churn."
+    },
+    {
+      "finding": "trs-phase-g.22",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_store_invariants",
+      "reason": "Service contracts.rs:120 and Schema contract.rs:695 forward actor twice, so a valid request claim may be silently lost when the extra argument is absent."
+    },
+    {
+      "finding": "trs-phase-g.23",
+      "call": "declined",
+      "fix_bead": "",
+      "reason": "Pre-existing exported redact_url_credentials in schema/src/lib.rs:178 has no audited external consumer inventory; deleting a published credential-redaction API adds compatibility and diagnostic risk unrelated to Phase G."
+    },
+    {
+      "finding": "trs-phase-g.24",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_api_consolidation",
+      "reason": "daemon routes.rs:491-537 duplicates HTTP and OpenAPI registration, risking route/description divergence."
+    },
+    {
+      "finding": "trs-phase-g.25",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_store_invariants",
+      "reason": "store contract.rs:629,716,811,847 repeats action classification across writes and events, risking mismatched auditing."
+    },
+    {
+      "finding": "trs-phase-g.26",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_store_invariants",
+      "reason": "store contract.rs:878-879 re-stringifies a checked numeric cursor; seal the reusable query boundary to avoid reparse without weakening limits."
+    },
+    {
+      "finding": "trs-phase-g.27",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_api_consolidation",
+      "reason": "service contracts.rs:305-309 adds an unused production read entry point beside the actual History dispatch."
+    },
+    {
+      "finding": "trs-phase-g.28",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_api_consolidation",
+      "reason": "api-types history.rs:3-9 duplicates exported wire types and a test-only envelope alias."
+    },
+    {
+      "finding": "trs-phase-g.29",
+      "call": "fix",
+      "fix_bead": "trs-phase-g.waves-wave_2.wave-fix_history_store_invariants",
+      "reason": "store contract tests:2125-2141 accepts duplicates despite the promised one event per mutation."
+    }
+  ],
+  "overages": [
+    {
+      "crate": "schema",
+      "plan_followed": "yes",
+      "over_designed": "no after the approved bounded recut",
+      "wrong_layer": "no",
+      "missed_in_plan": "History DTOs and atomic compatibility footprint exceeded the original estimate.",
+      "action": "Cap 913 after recut and integrated measurement; simplify duplicated paths in final wave."
+    },
+    {
+      "crate": "service",
+      "plan_followed": "yes",
+      "over_designed": "no in the measured accepted diff",
+      "wrong_layer": "no",
+      "missed_in_plan": "Baseline cap left no room for evidenced state, attribution and History seams.",
+      "action": "Cap 395 at measured integration."
+    },
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "yes",
+      "over_designed": "no in the measured accepted diff",
+      "wrong_layer": "no",
+      "missed_in_plan": "Baseline cap left no room for transactional activity capture and indexed paging.",
+      "action": "Cap 1304 at measured integration."
+    },
+    {
+      "crate": "daemon",
+      "plan_followed": "yes",
+      "over_designed": "no in the measured accepted diff",
+      "wrong_layer": "no",
+      "missed_in_plan": "Baseline cap left no room for public read transport and schema registration.",
+      "action": "Cap 1706 at measured integration; consolidate route registration in final wave."
+    },
+    {
+      "crate": "cli",
+      "plan_followed": "yes",
+      "over_designed": "no in the measured accepted diff",
+      "wrong_layer": "no",
+      "missed_in_plan": "Baseline cap left no room for compatible optional submitted attribution.",
+      "action": "Cap 1146 at measured integration."
+    }
+  ],
+  "limit_changes": [
+    {
+      "crate": "cli",
+      "to": 1146,
+      "reason": "CLI authored optional History attribution; measured ruling trs-phase-g.waves-wave_1.5",
+      "from": 1113
+    },
+    {
+      "crate": "daemon",
+      "to": 1706,
+      "reason": "typed History query and production HTTP registration; measured ruling trs-phase-g.waves-wave_1.5",
+      "from": 1663
+    },
+    {
+      "crate": "schema",
+      "to": 913,
+      "reason": "activity contracts and new authored attribution fields; measured ruling trs-phase-g.waves-wave_1.5",
+      "from": 814
+    },
+    {
+      "crate": "service",
+      "to": 395,
+      "reason": "report state validation, checked write attribution and History service dispatch; measured ruling trs-phase-g.waves-wave_1.5",
+      "from": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "to": 1304,
+      "reason": "transactional activity writer, SQLite migration, numeric pagination and exact target lookup; measured ruling trs-phase-g.waves-wave_1.5",
+      "from": 1119
+    }
+  ],
+  "summary": "Frozen c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654. QA PASS with one non-blocking documentation finding and green CI. Aggressive review raised 23 findings. Triaged 24 findings, accepted 22 grouped into 4 fixes (5.5 findings per fix), declined 2 unrelated pre-existing removals. Phase counts are identical through Wave 1. The route/API fix follows the Store contract cleanup; UI and docs share no generated production assets with that Store fix. Review found blocked source visibility and new duplicate wire/route paths, and identified evidence/test omissions. The pre-review size ruling preserved caps at exact observed production levels, while the contract recut eliminated 33 Rust lines before close. The resulting review targets simplify the new feature without expanding Phase G scope.\n\n| Wave | Rust production delta | Other authored production delta (physical lines, excluding generated/test files) | Sum of recorded dev/fix budgets |\n| --- | ---: | ---: | ---: |\n| 1 | +399 | +221 | 942 |\n\n| Wave | Dev design questions and budget decisions |\n| --- | --- |\n| 1 | 0 separately labelled dev design questions; 5 recorded line-budget or ceiling rulings (.1–.5), including the contract planning underestimate. |\n\n| Finding | Call | Fix bead | Specific reason | Decider |\n| --- | --- | --- | --- | --- |\n| trs-phase-g.6 | fix | trs-phase-g.waves-wave_2.wave-fix_docs_attribution | CLI lib.rs:575 now publishes submitted actor and rejects invalid configured identity; document this observable contract and rollout boundary. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.7 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | historyWire.ts:3 duplicates generated Activity types and can silently drift from the served contract. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.8 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | CodeBlock.vue:12 uses a prototype-backed lookup for unrecognized keys; stored source must remain visible as plain text. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.9 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | smoke.spec.ts:136 adds an arbitrary narrow timeout; use the suite locator wait for actual visibility. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.10 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | History.vue:61 uses placeholder href, breaking open-in-new-tab and copied links to the exact pin. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.11 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | History.vue:23 reimplements the existing equivalent UTC readable helper in state.ts:13. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.12 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | History.vue:8,31 guards a removed component and only permits one outstanding request; preserve deterministic active-view behavior with less state. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.13 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | History.vue:45 lacks the main landmark and forks the shared page-content width and spacing. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.14 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | App.vue:156-172 repeats the historical-pin unavailable result, which should have one message and consistent paths. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.15 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | Discussion.vue:13-15,28-29 duplicates the canonical eligibility between guard and template. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.16 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | History.test.ts:30-183 lacks the planned keyboard and compact link proof; a count alone misses usability. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.17 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | ProposedEvidence.test.ts:38-93 lacks distinct skipped and replaced-pin evidence checks. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.18 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | Type.pages.test.ts:383 checks rows while CSS controls actual dimensions; exercise real desktop and narrow browser layout. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.19 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | vite.config.ts:7 emits unneeded Vite code in the current single-script payload without modulepreload links; remove it and verify the shipped asset. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.20 | fix | trs-phase-g.waves-wave_2.wave-fix_web_review | package-lock.json:15-26 introduces unrelated key reordering when adding Highlight.js; restore the unchanged ordering. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.21 | declined | — | Pre-existing PageHeader.vue:10 unused slot and related selectors are outside the changed History layout; removing shared public rendering affordances adds unrelated churn. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.22 | fix | trs-phase-g.waves-wave_2.wave-fix_history_store_invariants | Service contracts.rs:120 and Schema contract.rs:695 forward actor twice, so a valid request claim may be silently lost when the extra argument is absent. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.23 | declined | — | Pre-existing exported redact_url_credentials in schema/src/lib.rs:178 has no audited external consumer inventory; deleting a published credential-redaction API adds compatibility and diagnostic risk unrelated to Phase G. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.24 | fix | trs-phase-g.waves-wave_2.wave-fix_history_api_consolidation | daemon routes.rs:491-537 duplicates HTTP and OpenAPI registration, risking route/description divergence. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.25 | fix | trs-phase-g.waves-wave_2.wave-fix_history_store_invariants | store contract.rs:629,716,811,847 repeats action classification across writes and events, risking mismatched auditing. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.26 | fix | trs-phase-g.waves-wave_2.wave-fix_history_store_invariants | store contract.rs:878-879 re-stringifies a checked numeric cursor; seal the reusable query boundary to avoid reparse without weakening limits. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.27 | fix | trs-phase-g.waves-wave_2.wave-fix_history_api_consolidation | service contracts.rs:305-309 adds an unused production read entry point beside the actual History dispatch. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.28 | fix | trs-phase-g.waves-wave_2.wave-fix_history_api_consolidation | api-types history.rs:3-9 duplicates exported wire types and a test-only envelope alias. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n| trs-phase-g.29 | fix | trs-phase-g.waves-wave_2.wave-fix_history_store_invariants | store contract tests:2125-2141 accepts duplicates despite the promised one event per mutation. | arch-trus / trs-phase-g.wave_end-hexide_wave_triage |\n\nRemoval accounting uses source estimates until a fix lands.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| api-types | 7 | 0 | 0 | 0 | 7 |\n| daemon | 16 | 0 | 0 | 0 | 16 |\n| schema | 34 | 0 | 30 | 0 | 4 |\n| service | 5 | 0 | 0 | 0 | 5 |\n| store-sqlite | 17 | 0 | 0 | 0 | 17 |\n| ui | 54 | 0 | 2 | 0 | 52 |\n\nDiscrepancies: no 1:1 pattern and no closed finding missing a triage reason. QA noted the Wave 1 highlighting close lacked the planned viewport/theme evidence; the UI fix explicitly reruns and records that check. Test and documentation additions are excluded from net production savings.\n"
+}

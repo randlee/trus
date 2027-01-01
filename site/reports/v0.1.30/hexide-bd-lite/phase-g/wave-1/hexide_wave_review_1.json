@@ -1,0 +1,235 @@
+{
+  "reviewer": "hexide-bd-reviewer A and B (wave 1)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/schema",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/daemon",
+    "crates/api-types",
+    "crates/cli",
+    "ui",
+    "docs/user",
+    "scripts/release_ui.py"
+  ],
+  "frozen_head": "c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 181,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1706,
+      "limit": 1706
+    },
+    {
+      "crate": "schema",
+      "lines": 913,
+      "limit": 913
+    },
+    {
+      "crate": "service",
+      "lines": 395,
+      "limit": 395
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1304,
+      "limit": 1304
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.7",
+      "severity": "important",
+      "location": "ui/src/contracts/historyWire.ts:3-27",
+      "summary": "History wire types are hand-written although the generated API types already declare them",
+      "net_line_delta": -34,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.8",
+      "severity": "important",
+      "location": "ui/src/contracts/CodeBlock.vue:12-19",
+      "summary": "A rendering named constructor or __proto__ makes the highlighter throw and the stored source is not shown",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.9",
+      "severity": "important",
+      "location": "ui/test/smoke.spec.ts:136",
+      "summary": "The new brand assertion overrides the suite timeout with a 5 second wall-clock limit, so it depends on load",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.10",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:61",
+      "summary": "History target links point at # and only a scripted click reaches the recorded version",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.11",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:23",
+      "summary": "History redefines the UTC time formatter that state.ts already exports as readable",
+      "net_line_delta": -1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.12",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:8,31,42",
+      "summary": "The History generation counter guards a case that cannot occur, and its out-of-order test passes without it",
+      "net_line_delta": -3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.13",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.vue:45,74-81",
+      "summary": "The History page has no main landmark and overrides the shared page-content layout",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.14",
+      "severity": "minor",
+      "location": "ui/src/App.vue:156-172",
+      "summary": "loadType spells the stale historical pin outcome three times",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.15",
+      "severity": "minor",
+      "location": "ui/src/contracts/Discussion.vue:13-15,28-29",
+      "summary": "Which decision is allowed is written twice, once in send() and once in the template",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.16",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.test.ts:30-183",
+      "summary": "History tests omit the keyboard and compact rendering cases the brief requires",
+      "net_line_delta": 8,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.17",
+      "severity": "minor",
+      "location": "ui/src/contracts/ProposedEvidence.test.ts:38-93",
+      "summary": "No test covers a skipped case or evidence after the Proposed pin is replaced",
+      "net_line_delta": 10,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.18",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.pages.test.ts:383",
+      "summary": "The editor size test asserts rows=10, which the stylesheet overrides, so shrinking or narrowing the editor fails no test",
+      "net_line_delta": 6,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.19",
+      "severity": "minor",
+      "location": "ui/vite.config.ts:7",
+      "summary": "The bundle ships Vite's modulepreload polyfill, which nothing needs and the third-party notices do not cover",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.20",
+      "severity": "minor",
+      "location": "ui/package-lock.json:15-26",
+      "summary": "The wave reordered lockfile devDependencies out of npm's order",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.21",
+      "severity": "minor",
+      "location": "ui/src/contracts/PageHeader.vue:10",
+      "summary": "An unused header search slot and unused .error and .blocker selectors remain",
+      "net_line_delta": -2,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-g.22",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:691-726",
+      "summary": "the Store port takes submitted_actor beside a request that already carries it, so the request field is silently ignored by the store",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.23",
+      "severity": "minor",
+      "location": "crates/schema/src/lib.rs:176-208",
+      "summary": "redact_url_credentials and redact_authority have no production caller",
+      "net_line_delta": -30,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-g.24",
+      "severity": "minor",
+      "location": "crates/daemon/src/routes.rs:491-537",
+      "summary": "History has its own router, state, OpenAPI document and two extra merges beside the contract endpoint list",
+      "net_line_delta": -16,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.25",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:503-546,629-646,716-730,811-852",
+      "summary": "mutation bodies match or test the same value twice to build the activity row",
+      "net_line_delta": -15,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.26",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:878-879",
+      "summary": "activity_page re-validates an ActivityQuery by turning its cursor back into a string",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.27",
+      "severity": "minor",
+      "location": "crates/service/src/contracts.rs:305-309",
+      "summary": "Contracts implements the ContractActivityRead store port only to forward it",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.28",
+      "severity": "minor",
+      "location": "crates/api-types/src/history.rs:3-9",
+      "summary": "a second public path for the History types, plus an alias used only by tests",
+      "net_line_delta": -7,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.29",
+      "severity": "minor",
+      "location": "crates/store-sqlite/tests/contract.rs:2125-2141",
+      "summary": "the all-actions test only checks presence, so a second event from one mutation would pass",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": -109
+}
