@@ -36,5 +36,5 @@ th, td { padding: .6rem; text-align: left; vertical-align: top; border-bottom: 1
 td { min-width: 5rem; }
 td:nth-child(2) { min-width: 12rem; }
 h2 { font-size: .9rem; margin: 0; overflow-wrap: anywhere; }
-code { overflow-wrap: anywhere; } .review-note { white-space: pre-wrap; font-family: var(--mono); overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; }
 </style>
