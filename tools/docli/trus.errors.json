@@ -16,7 +16,8 @@
       "name": "CONFIG"
     },
     { "name": "RUNTIME" },
-    { "name": "DAEMON" }
+    { "name": "DAEMON" },
+    { "name": "STORE" }
   ],
   "errors": [
     {
@@ -134,7 +135,7 @@
       "class": "CLI",
       "message": "The shared argument or operation envelope rejected an input.",
       "hint": "",
-      "description": "CLI parse-time exit 2. Some contract replies normalize this to INPUT_INVALID. Shared errors and contract errors use different envelope shapes.",
+      "description": "HTTP 400 in the versioned runtime envelope for invalid HTTP input. CLI argument validation exits 2 with a stderr diagnostic and, with --json, a versioned failure envelope on stdout. Some contract replies normalize this code to INPUT_INVALID.",
       "severity": "error",
       "placeholders": [],
       "shares_wire": false
@@ -195,18 +196,6 @@
       "message": "The configured daemon endpoint could not be reached.",
       "hint": "",
       "description": "CLI exit 1. Check the endpoint and run trus daemon start when needed.",
-      "severity": "error",
-      "placeholders": [],
-      "shares_wire": false
-    },
-    {
-      "code": "TRANSPORT.RESPONSE_DECODE",
-      "crate": "sc-transport",
-      "module": "sc_transport::codes",
-      "class": "TRANSPORT",
-      "message": "The transport could not decode the response.",
-      "hint": "",
-      "description": "CLI exit 1. Type-release requests map this to UNAVAILABLE.",
       "severity": "error",
       "placeholders": [],
       "shares_wire": false
@@ -445,6 +434,34 @@
       "class": "TRANSPORT", "severity": "error",
       "message": "Another listener holds the Unix socket endpoint lock.",
       "description": "Nested cause in RUNTIME.BIND_FAILED.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "STORE.QUERY", "crate": "trus-service", "module": "service::layouts",
+      "class": "STORE", "severity": "error",
+      "message": "Store readiness check failed.",
+      "description": "GET /ready returns HTTP 500 if its fixed SQLite snapshot query fails. Database details stay in the daemon logs. May also appear as a cause of RUNTIME.STORES_FAILED during startup.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "STORE.UNAVAILABLE", "crate": "trus-service", "module": "service::layouts",
+      "class": "STORE", "severity": "error",
+      "message": "The store could not complete the readiness probe.",
+      "description": "GET /ready returns HTTP 503 for an unavailable or closed read lane, a reader deadline or a saturated queue. May also appear as a cause of RUNTIME.STORES_FAILED during startup.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "STORE.CONNECTION", "crate": "trus-service", "module": "service::layouts",
+      "class": "STORE", "severity": "error",
+      "message": "Opening the SQLite store failed.",
+      "description": "Nested startup cause in RUNTIME.STORES_FAILED.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "STORE.MIGRATION", "crate": "trus-service", "module": "service::layouts",
+      "class": "STORE", "severity": "error",
+      "message": "Applying the SQLite store migrations failed.",
+      "description": "Nested startup cause in RUNTIME.STORES_FAILED.",
       "hint": "", "placeholders": [], "shares_wire": false
     }
   ]
