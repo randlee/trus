@@ -1,0 +1,10 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["docs/user/type-release.md"],
+  "frozen_head": "ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7",
+  "crates": [],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no new findings. The assigned task fix_backup_destination is delivered; docs only, no crate lines changed. Wave 2 finding trs-phase-d.5 is fixed at ea3cf21. Backup and restore blocks in bash and zsh under nounset: unset, empty, missing and nonexistent relative backup_dir exit nonzero, write no snapshot, start no daemon and leave the shell running; a failed mktemp or missing snapshot starts no daemon; a valid directory backs up there. The guide ran end to end against head binaries, with the restore block run verbatim and the restored pin matching. Local gates at the frozen head passed (Node 26.12.1): lint, builds, 226 Rust tests (1 ignored), API and schema checks, 133 UI tests, release UI check. phase_a, browser e2e and CI not checked."
+}

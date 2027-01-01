@@ -1,0 +1,11 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 2)",
+  "mode": "conservative",
+  "scope": [
+    "docs/user"
+  ],
+  "frozen_head": "3a13c09f70e6c45d1851f50686392030b4daf3b3",
+  "crates": [],
+  "findings": [],
+  "net_line_delta": 0
+}

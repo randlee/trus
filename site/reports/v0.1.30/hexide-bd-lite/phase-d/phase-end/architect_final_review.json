@@ -1,0 +1,55 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "triage",
+  "scope": [
+    "Phase D final architect review",
+    "crates/store-sqlite",
+    "docs/user"
+  ],
+  "frozen_head": "50309689b40b5a6abc15f09825ab737f02371e43",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 951,
+      "limit": 951
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "store-sqlite",
+      "from": 949,
+      "to": 951,
+      "reason": "Base 946, scoped +5 Store fix measured and ruled in trs-phase-d.1."
+    }
+  ],
+  "summary": "Architect final review PASS for PR 53 at 50309689b40b5a6abc15f09825ab737f02371e43. The integration tree is identical to Wave 3 reviewed ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7. Diff and phase graph checks passed. Focused Store catalogue and state/evidence regressions passed. Counts match the scoped +5 budget. The Store preserves numeric/mixed enum order and string ordering, reports the actual locked/released state, and preserves its existing immutability checks. UI, API, lifecycle and schema are outside the diff.\n\nThe guide adds the sitr and interop trial recipe and describes the existing type lifecycle. Backup and restore guards rejected invalid destinations and failed scratch setup in bash and zsh. The positive backup wrote only to its explicit destination; Wave 3 QA exercised the full restore and verified the exact pin.\n\nFinding reconciliation: .2 fixed in plan and delivered at e57c723; .3 and .4 fixed at 3a13c09; .5 fixed at ea3cf21. .6 and .7 are deferred under phase-e-carry for regenerable guide outputs. All six have a disposition; no new finding or fix wave. No removal findings. The independent phase QA, retrospective and PR 53 CI remain separate gates. CI was in progress at review.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |"
+}

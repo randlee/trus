@@ -1,0 +1,43 @@
+{
+  "reviewer": "quality-mgr",
+  "mode": "quality",
+  "scope": [
+    "Phase E integration fixes re-review, cfa73256d4ab83579a022c7202574ff4bc6419fd...8a201d372dd217e3f38432ad729680007ffae34e; no commits since the phase review"
+  ],
+  "frozen_head": "8a201d372dd217e3f38432ad729680007ffae34e",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 969,
+      "limit": 971
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no findings. The integration head is the same 8a201d3 as in the phase review and the architect final review, which raised no findings, so there are no integration fixes to re-review. All 8 phase findings are closed. The phase review's gate results apply; gates were not rerun. PR 60 is open at this head; some CI jobs on 8a201d3 were still running when checked."
+}

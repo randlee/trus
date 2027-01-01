@@ -23,6 +23,8 @@ const stored = (name: string, version = '2', maximum = 9): StoredType => ({
     repo_url: 'https://example.test/team/consumer', commit, artifacts: [artifact] }],
   history: [], used_by: [],
 });
+const sample = (id: string, input: string, expected: string, valid = true) => ({ id, input, expected, valid, source: `${id}.json` });
+const withSamples = (item: StoredType, samples: StoredType['definition']['samples']): StoredType => ({ ...item, definition: { ...item.definition, samples } });
 const current = stored('First');
 const base = stored('Second', '2', 12);
 const second = { ...base, definition: { ...base.definition, required_cases: [caseKey, { ...caseKey, case_id: 'missing' }] } };
@@ -38,6 +40,44 @@ const page = (overrides: Partial<ApprovalProps> = {}) =>
 const confirm = (view: ReturnType<typeof page>) => view.findAll('button').find(button => button.text().startsWith('Confirm'))!;
 
 describe('group approval', () => {
+  it('shows ordered previous and current examples for a sample-only change', () => {
+    const prior = withSamples(stored('First', '1'), [sample('removed', 'old input', 'old expected'), sample('same', 'stable input', 'old expected')]), after = withSamples(current, [sample('same', 'stable input', 'new expected', false), sample('added', 'new input', 'new expected')]);
+    const card = page({ rows: [{ current: after, prior, priorUnavailable: false }, rows[1]!] }).findAll('article')[0]!;
+    expect(card.get('[aria-label="Sample comparison"] [role="status"]').text()).toBe('Only examples changed; projected fields are unchanged.');
+    const currentExamples = card.get('[aria-label="Current samples"]'), previousExamples = card.get('[aria-label="Previous samples"]');
+    expect([currentExamples, previousExamples].map(samples => samples.findAll('article h5').map(heading => heading.text()))).toEqual([['same', 'added'], ['removed', 'same']]);
+    expect(currentExamples.findAll('pre').map(block => block.element.textContent)).toEqual(['stable input', 'new expected', 'new input', 'new expected']);
+    expect(previousExamples.findAll('pre').map(block => block.element.textContent)).toEqual(['old input', 'old expected', 'stable input', 'old expected']);
+    expect([currentExamples.get('article').text(), previousExamples.get('article').text()]).toEqual(expect.arrayContaining([expect.stringContaining('Source: same.json · Valid: false'), expect.stringContaining('Source: removed.json · Valid: true')]));
+  });
+
+  it.each(['unchanged', 'kind', 'references', 'required_cases'] as const)(
+    'does not claim examples-only for %s', change => {
+      const original = [sample('before', 'old input', 'old output')];
+      const prior = withSamples(stored('First', '1'), original);
+      const after = withSamples(current, change === 'unchanged' ? original : [sample('after', 'new input', 'new output')]);
+      if (change === 'kind') after.definition.kind = 'enum';
+      if (change === 'references') after.definition.references = [{ name: 'Dependency', version: '1' }];
+      if (change === 'required_cases') after.definition.required_cases = [{ ...caseKey, case_id: 'different' }];
+      const card = page({ rows: [{ current: after, prior, priorUnavailable: false }, rows[1]!] }).findAll('article')[0]!;
+      expect(card.get('[aria-label="Sample comparison"]').text()).not.toContain('Only examples changed');
+    },
+  );
+
+  it('shows current examples and reports an unavailable prior without inventing samples', () => {
+    const after = withSamples(current, [sample('current', 'same input', 'same output')]), card = page({ rows: [{ current: after, prior: null, priorUnavailable: true }, rows[1]!] }).findAll('article')[0]!;
+    expect(card.text()).toContain('Previous version unavailable.');
+    expect([card.get('[aria-label="Current samples"] pre').element.textContent, card.find('[aria-label="Previous samples"]').exists()]).toEqual(['same input', false]);
+  });
+
+  it('does not claim examples-only when a supplied prior is unavailable', () => {
+    const prior = withSamples(stored('First', '1'), [sample('before', 'old', 'old')]);
+    const after = withSamples(current, [sample('after', 'new', 'new')]);
+    const card = page({ rows: [{ current: after, prior, priorUnavailable: true }, rows[1]!] }).findAll('article')[0]!;
+    expect(card.text()).toContain('Previous version unavailable.');
+    expect(card.text()).not.toContain('Only examples changed');
+  });
+
   it('shows both exact selected pins, field changes, exclusions, and evidence', () => {
     const supplemental = { ...current.reports[0]!, case: { ...caseKey, case_id: 'supplemental' } };
     const view = page({ rows: [rows[1]!, { ...rows[0]!, current: { ...current, reports: [...current.reports, supplemental] } }] });

@@ -1,0 +1,60 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "Phase E wave 1, 1167e887302646caedecbc8150a09c79f55ee8f0...2a1f21088e86fab2e9783015c50ae4cff60ad98a"
+  ],
+  "frozen_head": "2a1f21088e86fab2e9783015c50ae4cff60ad98a",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 971,
+      "limit": 971
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-e.9",
+      "severity": "important",
+      "location": "ui/test/smoke.spec.ts:28",
+      "summary": "The long review token contains hyphens, so the narrow-viewport overflow assertions still pass with wrapping disabled (ANC-021). The product wraps correctly today. Use an unbroken token. Not blocking.",
+      "net_line_delta": 0,
+      "outcome": "fixed fd5c04c"
+    },
+    {
+      "id": "trs-phase-e.10",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:194",
+      "summary": "trus add --help shows --if-draft-digest with no description and no user doc mentions it (ANC-019). Add one doc comment line. Not blocking.",
+      "net_line_delta": 1,
+      "outcome": "fixed 96f982f"
+    }
+  ],
+  "net_line_delta": 1,
+  "summary": "PASS with 1 important and 1 minor finding, neither blocking. All six dev deliverables are present at the frozen head. Wave gates pass: lint, builds, 232 Rust tests (1 ignored), 133 UI tests, api-check, schema-check, release-ui. phase_a 8/8 and browser smoke 1/1 (Node 22.24.0) pass. Release-guide export block preserved prior files on three failure cases and succeeded against head binaries in bash and zsh; sitr 0.6.5 recipe refused eight failure cases without new or changed captures and succeeded in both shells. Line counts match the architect rulings (CLI 826, Store 971)."
+}

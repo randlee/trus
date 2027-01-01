@@ -23,6 +23,13 @@ async fn main() -> ExitCode {
             }
             report.code
         }
+        Ok(trus_cli::Command::Verify { path, json }) => trus_cli::verify(&path, json),
+        Ok(trus_cli::Command::BundleExport {
+            state,
+            out,
+            endpoint,
+            json,
+        }) => trus_cli::export_bundle(&state, &out, endpoint.as_deref(), json).await,
         Ok(trus_cli::Command::Op(operation)) => trus_cli::run(operation).await,
         Err(error) => {
             let code = ExitCode::from(error.exit_code);

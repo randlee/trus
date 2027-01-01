@@ -1,0 +1,82 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "crates/cli",
+    "ui",
+    "docs/user",
+    "plans/phase-e"
+  ],
+  "frozen_head": "8a201d372dd217e3f38432ad729680007ffae34e",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 969,
+      "limit": 971
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "Yes. Transactional state, digest and review checks matched ANC-019.",
+      "over_designed": "No after reusing count and removing redundant work.",
+      "wrong_layer": "No. Store must enforce it inside the write transaction.",
+      "missed_in_plan": "No task gap. The existing cap was at its baseline and the planned integration adjustment was needed.",
+      "action": "Ruling trs-phase-e.waves-wave_1.1. Integration set 971 after +20 Store and +6 Service; wave checker passes."
+    },
+    {
+      "crate": "cli",
+      "plan_followed": "Yes. Explicit HTTP method and guarded add retain legacy typed decoding.",
+      "over_designed": "First cut included an unnecessary transport shim. Recut removed 9 lines.",
+      "wrong_layer": "No. Authored input rejection belongs at the CLI boundary.",
+      "missed_in_plan": "Estimate omitted authored object/null and positional guard rejection while preserving strict decoding.",
+      "action": "Ruling trs-phase-e.waves-wave_1.2. +72 after recut vs +60; Integration set exact cap of 826."
+    }
+  ],
+  "limit_changes": [
+    {
+      "crate": "store-sqlite",
+      "from": 951,
+      "to": 971,
+      "reason": "Measured transaction guard growth within task estimate."
+    },
+    {
+      "crate": "cli",
+      "from": 754,
+      "to": 826,
+      "reason": "Measured CLI reads and safe guarded add after bounded recut."
+    }
+  ],
+  "summary": "Architect final review PASS for PR 60 at the listed integration head. Stack 58 landed at 3b40c47 with the identical Git tree as the conservative Wave 2 review of fd5c04c. The sole subsequent change abbreviates home paths in the plan export. A structural JSON comparison confirmed every other value in that export is unchanged.\n\nAll four locked anchors map to the changes. ANC-018 uses existing CLI catalogue and exact-version GET routes with controlled transport tests. ANC-019 leaves immutable definition identity unchanged, validates the optional condition before calling Store and checks Draft state, digest and prior review in the write transaction. The CLI-and-daemon fixture covers independent insert, replace, stale, pass/fail/skip and legacy outcomes, including full stored-record comparisons on refusal. ANC-020 fail-closed guide commands and sitr pin are recorded, with directory/output and shell failure evidence. ANC-021 uses one shared note rule and controlled real-browser regressions for exact newlines and wrapping.\n\nThe integration-head phase validator, crate line checker, boundary lint and diff checks passed. Wave 2 QA supplies the Rust, UI, signature/schema, release payload and browser gate evidence for the identical product tree. Phase QA and the independent findings audit record their own verdicts.\n\nTwo exact limit adjustments: CLI 754 to 826 (826 measured), Store 951 to 971 (969 measured after Wave 2). Phase growth: +99 counted Rust lines and +1 hand-authored Vue/CSS line. The Store reduction is two measured lines; the four estimated lines in the pre-existing reverse-dependency cleanup remain deferred.\n\nPhase execution findings: eight adjudicated, six fixed by four commits in this integration head, one declined, one recorded for later work, zero unresolved. Two minor plan-gate findings were fixed before dispatch. No additional fix wave or product change is indicated.\n\n| Finding | Disposition | Evidence |\n| --- | --- | --- |\n| trs-phase-e.3 | fix | fixed 0a371499143b02963e1cc90b78c4e0fb4fd7ca21 |\n| trs-phase-e.4 | declined | declined: lib.rs:440\u2013456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract. |\n| trs-phase-e.5 | decision | decision: contract.rs:148\u2013229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add. |\n| trs-phase-e.6 | fix | fixed fd5c04c81bcc49241d31a1b1cdb03616a2a15c95 |\n| trs-phase-e.7 | fix | fixed c458fd0dabf6a8d2ca4f5838f276986280a2b632 |\n| trs-phase-e.8 | fix | fixed fd5c04c81bcc49241d31a1b1cdb03616a2a15c95 |\n| trs-phase-e.9 | fix | fixed fd5c04c81bcc49241d31a1b1cdb03616a2a15c95 |\n| trs-phase-e.10 | fix | fixed 96f982ffe528838993a7c7d473ecbb0a415b8583 |\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 2 | 0 | 0 | 4 |"
+}

@@ -1,0 +1,35 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 1)",
+  "mode": "conservative",
+  "scope": [
+    "crates/store-sqlite",
+    "docs/user"
+  ],
+  "frozen_head": "e57c72354a14c73918eb0a30b4fe5386431fe7c4",
+  "crates": [
+    {
+      "crate": "store-sqlite",
+      "lines": 951,
+      "limit": 951
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-d.3",
+      "severity": "important",
+      "location": "docs/user/type-release.md:209-211",
+      "summary": "With a mistyped or unset `db`, the backup block exits 0 and leaves an empty snapshot that passes the integrity check.",
+      "net_line_delta": 0,
+      "outcome": "fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3"
+    },
+    {
+      "id": "trs-phase-d.4",
+      "severity": "minor",
+      "location": "docs/user/sitr-review.md:101-102",
+      "summary": "Trus does not keep `definition.layout` as authored: it stores canonical JSON with object keys sorted.",
+      "net_line_delta": 0,
+      "outcome": "fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3"
+    }
+  ],
+  "net_line_delta": 0
+}

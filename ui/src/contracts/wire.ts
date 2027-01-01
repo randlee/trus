@@ -32,4 +32,8 @@ export type StoredType = Schema['StoredType'];
 export type TypeSummary = Schema['TypeSummary'];
 export type SignInRequest = Schema['SignInRequest'];
 export type SessionInfo = Schema['SessionInfo'];
+export type CommentRequest = Schema['CommentRequest'];
+export type RejectRequest = Schema['RejectRequest'];
+export type DiscussionEntry = Schema['DiscussionEntry'];
 export type TrusResponse<T> = { ok: true; data: T } | { ok: false; error: Fault };
+export const samePin = (left: Pin, right: Pin) => left.digest === right.digest && left.key.name === right.key.name && left.key.version === right.key.version;

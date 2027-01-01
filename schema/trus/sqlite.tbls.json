@@ -365,6 +365,77 @@
         }
       ],
       "type": "table"
+    },
+    {
+      "columns": [
+        {
+          "comment": "Contract name.",
+          "name": "name",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Contract version.",
+          "name": "version",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Per-version entry sequence.",
+          "name": "sequence",
+          "nullable": false,
+          "type": "TEXT"
+        },
+        {
+          "comment": "Serialized entry including its exact pin, author, text, and timestamp.",
+          "name": "data",
+          "nullable": false,
+          "type": "TEXT"
+        }
+      ],
+      "comment": "Append-only comments and decisions across revisions of a type version.",
+      "constraints": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "sequence"
+          ],
+          "def": "PRIMARY KEY (name, version, sequence)",
+          "name": "sqlite_autoindex_discussion_1",
+          "table": "discussion",
+          "type": "PRIMARY KEY"
+        }
+      ],
+      "def": "CREATE TABLE discussion (\n  name TEXT NOT NULL, version TEXT NOT NULL, sequence TEXT NOT NULL, data TEXT NOT NULL,\n  PRIMARY KEY(name, version, sequence)\n) WITHOUT ROWID",
+      "indexes": [
+        {
+          "columns": [
+            "name",
+            "version",
+            "sequence"
+          ],
+          "def": "PRIMARY KEY (name, version, sequence)",
+          "name": "sqlite_autoindex_discussion_1",
+          "table": "discussion"
+        }
+      ],
+      "name": "discussion",
+      "triggers": [
+        {
+          "def": "CREATE TRIGGER discussion_insert BEFORE INSERT ON discussion\nWHEN EXISTS (SELECT 1 FROM discussion WHERE name=NEW.name AND version=NEW.version AND sequence=NEW.sequence)\nBEGIN SELECT RAISE(ABORT, 'discussion entry already exists'); END",
+          "name": "discussion_insert"
+        },
+        {
+          "def": "CREATE TRIGGER discussion_update BEFORE UPDATE ON discussion\nBEGIN SELECT RAISE(ABORT, 'discussion is append-only'); END",
+          "name": "discussion_update"
+        },
+        {
+          "def": "CREATE TRIGGER discussion_delete BEFORE DELETE ON discussion\nBEGIN SELECT RAISE(ABORT, 'discussion is append-only'); END",
+          "name": "discussion_delete"
+        }
+      ],
+      "type": "table"
     }
   ]
 }

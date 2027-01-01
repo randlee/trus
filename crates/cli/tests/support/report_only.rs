@@ -35,7 +35,7 @@ async fn report_only_keeps_an_injected_daemon_down_report() {
         panic!("expected a report-only operation");
     };
     let called = std::cell::Cell::new(false);
-    let (code, text) = execute_inner(command, async |flag, path, body, json| {
+    let (code, text) = execute_inner(command, async |_, flag, path, body, json| {
         called.set(true);
         assert_eq!(flag, Some(endpoint));
         assert_eq!(
@@ -122,7 +122,7 @@ async fn submission(
     } else {
         &expected["key"]
     };
-    let (status, stdout) = execute_inner(op, async |_, path, body, flag| {
+    let (status, stdout) = execute_inner(op, async |_, _, path, body, flag| {
         assert_eq!(path, expected_path);
         assert_eq!(body, expected);
         assert!(!flag);
@@ -261,7 +261,7 @@ async fn export_returns_exact_bytes_or_a_typed_error() {
         let Command::Op(op) = parse(&args).unwrap() else {
             panic!("expected operation")
         };
-        let (code, output) = execute_inner(op, async |_, path, body, json| {
+        let (code, output) = execute_inner(op, async |_, _, path, body, json| {
             assert_eq!(
                 path,
                 format!("/trus/export?name=Rust::Type&version=0.10&digest={digest}")

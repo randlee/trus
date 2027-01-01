@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>phase-e wave 1 hexide-review report</title>
+  <style type="text/css">
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1f2937; background: #ffffff; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e5e7eb; } .section { background: #111827; border-color: #1f2937; } th, td { border-color: #1f2937 !important; } thead th, code { background: #1f2937; } a { color: #93c5fd; } }
+    header { border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
+    .subtitle, .fragment-source { color: #6b7280; }
+    .status { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 0.8em; border: 1px solid transparent; }
+    .status-info { color: #1e40af; background: #dbeafe; border-color: #3b82f6; }
+    .status-fail { color: #991b1b; background: #fee2e2; border-color: #ef4444; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; }
+    .section-summary { font-style: italic; }
+    .icon-button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; font-size: 0.9rem; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    .finding { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-top: 10px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; min-width: 180px; color: #6b7280; font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; color: inherit; }
+    td.over { color: #991b1b; font-weight: 700; }
+    .bar-dev { fill: #3b82f6; background: #3b82f6; } .bar-fix { fill: #f59e0b; background: #f59e0b; } .bar-review { fill: #8b5cf6; background: #8b5cf6; }
+    .bar-qa { fill: #10b981; background: #10b981; } .bar-triage { fill: #ef4444; background: #ef4444; } .bar-land { fill: #6b7280; background: #6b7280; } .bar-decision { fill: #ec4899; background: #ec4899; }
+    .legend span { color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>phase-e wave 1 hexide-review report</h1>
+  </header>
+  <table>
+    <thead><tr><th scope="col">Panel</th><th scope="col">Findings / rulings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decision</th><th scope="col">Open</th><th scope="col">Fix beads</th><th scope="col">Net line delta</th><th scope="col">Crates over limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#panel-001">wave-1 hexide-bd-reviewer A and B (wave 1)</a></th><td>6</td><td>4</td><td>1</td><td>0</td><td>1</td><td>0</td><td></td><td>-17</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-002">wave-1 quality-mgr trus-qa</a></th><td>2</td><td>2</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>1</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-003">wave-1 hexide-bd-architect arch-trus</a></th><td>8</td><td>6</td><td>1</td><td>0</td><td>1</td><td>0</td><td>4</td><td>-16</td><td></td></tr>
+    </tbody>
+  </table>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-001">
+  <div class="section-head">
+    <h2>hexide-bd-reviewer A and B (wave 1) <span class="status status-info">aggressive</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-reviewer A and B (wave 1)&quot;,&quot;mode&quot;:&quot;aggressive&quot;,&quot;scope&quot;:[&quot;crates/schema&quot;,&quot;crates/service&quot;,&quot;crates/store-sqlite&quot;,&quot;crates/cli&quot;,&quot;ui&quot;,&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;2a1f21088e86fab2e9783015c50ae4cff60ad98a&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:736,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:307,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:971,&quot;limit&quot;:971},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:826,&quot;limit&quot;:826}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-e.3&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/store-sqlite/src/contract.rs:326-343&quot;,&quot;summary&quot;:&quot;The guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define, and repeats one fault.&quot;,&quot;net_line_delta&quot;:-5,&quot;outcome&quot;:&quot;fixed 0a37149&quot;},{&quot;id&quot;:&quot;trs-phase-e.4&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/cli/src/lib.rs:440-456&quot;,&quot;summary&quot;:&quot;Refusing a guard written in the definition file threads a flag and a positional-slot case through the file reader shared with review and evidence.&quot;,&quot;net_line_delta&quot;:-10,&quot;outcome&quot;:&quot;declined&quot;},{&quot;id&quot;:&quot;trs-phase-e.5&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/store-sqlite/src/contract.rs:148-229&quot;,&quot;summary&quot;:&quot;load and used_by each build a Pin from the same stored columns. Predates the wave.&quot;,&quot;net_line_delta&quot;:-4,&quot;outcome&quot;:&quot;decision&quot;},{&quot;id&quot;:&quot;trs-phase-e.6&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/smoke.spec.ts:192-193,234-235&quot;,&quot;summary&quot;:&quot;toHaveText collapses whitespace, so the browser test would still pass if the view replaced the newline in a note with a space, which ANC-021 must rule out. The product code renders correctly.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed fd5c04c&quot;},{&quot;id&quot;:&quot;trs-phase-e.7&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;docs/user/type-release.md:150-152&quot;,&quot;summary&quot;:&quot;If an output name is a directory, mv puts the file inside it and the export block exits 0.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;fixed c458fd0&quot;},{&quot;id&quot;:&quot;trs-phase-e.8&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/Approval.vue:153, ui/src/contracts/Evidence.vue:39&quot;,&quot;summary&quot;:&quot;The review-note rule is written twice; it belongs once in pages.css.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;fixed fd5c04c&quot;}],&quot;net_line_delta&quot;:-17}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>2a1f21088e86fab2e9783015c50ae4cff60ad98a</code> · scope crates/schema, crates/service, crates/store-sqlite, crates/cli, ui, docs/user · net line delta -17</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">schema</th><td>736</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>307</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>971</td><td>971</td></tr>
+      <tr><th scope="row">cli</th><td>826</td><td>826</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-e.3</th><td>minor</td><td><code>crates/store-sqlite/src/contract.rs:326-343</code></td><td>The guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define, and repeats one fault.</td><td>-5</td><td>fixed 0a37149</td></tr>
+      <tr><th scope="row">trs-phase-e.4</th><td>minor</td><td><code>crates/cli/src/lib.rs:440-456</code></td><td>Refusing a guard written in the definition file threads a flag and a positional-slot case through the file reader shared with review and evidence.</td><td>-10</td><td>declined</td></tr>
+      <tr><th scope="row">trs-phase-e.5</th><td>minor</td><td><code>crates/store-sqlite/src/contract.rs:148-229</code></td><td>load and used_by each build a Pin from the same stored columns. Predates the wave.</td><td>-4</td><td>decision</td></tr>
+      <tr><th scope="row">trs-phase-e.6</th><td>important</td><td><code>ui/test/smoke.spec.ts:192-193,234-235</code></td><td>toHaveText collapses whitespace, so the browser test would still pass if the view replaced the newline in a note with a space, which ANC-021 must rule out. The product code renders correctly.</td><td>0</td><td>fixed fd5c04c</td></tr>
+      <tr><th scope="row">trs-phase-e.7</th><td>minor</td><td><code>docs/user/type-release.md:150-152</code></td><td>If an output name is a directory, mv puts the file inside it and the export block exits 0.</td><td>1</td><td>fixed c458fd0</td></tr>
+      <tr><th scope="row">trs-phase-e.8</th><td>minor</td><td><code>ui/src/contracts/Approval.vue:153, ui/src/contracts/Evidence.vue:39</code></td><td>The review-note rule is written twice; it belongs once in pages.css.</td><td>1</td><td>fixed fd5c04c</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-002">
+  <div class="section-head">
+    <h2>quality-mgr trus-qa <span class="status status-info">quality</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;quality-mgr trus-qa&quot;,&quot;mode&quot;:&quot;quality&quot;,&quot;scope&quot;:[&quot;Phase E wave 1, 1167e887302646caedecbc8150a09c79f55ee8f0...2a1f21088e86fab2e9783015c50ae4cff60ad98a&quot;],&quot;frozen_head&quot;:&quot;2a1f21088e86fab2e9783015c50ae4cff60ad98a&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:172,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:826,&quot;limit&quot;:826},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1607,&quot;limit&quot;:1607},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:736,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:307,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:971,&quot;limit&quot;:971}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-e.9&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/smoke.spec.ts:28&quot;,&quot;summary&quot;:&quot;The long review token contains hyphens, so the narrow-viewport overflow assertions still pass with wrapping disabled (ANC-021). The product wraps correctly today. Use an unbroken token. Not blocking.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed fd5c04c&quot;},{&quot;id&quot;:&quot;trs-phase-e.10&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/cli/src/lib.rs:194&quot;,&quot;summary&quot;:&quot;trus add --help shows --if-draft-digest with no description and no user doc mentions it (ANC-019). Add one doc comment line. Not blocking.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;fixed 96f982f&quot;}],&quot;net_line_delta&quot;:1,&quot;summary&quot;:&quot;PASS with 1 important and 1 minor finding, neither blocking. All six dev deliverables are present at the frozen head. Wave gates pass: lint, builds, 232 Rust tests (1 ignored), 133 UI tests, api-check, schema-check, release-ui. phase_a 8/8 and browser smoke 1/1 (Node 22.24.0) pass. Release-guide export block preserved prior files on three failure cases and succeeded against head binaries in bash and zsh; sitr 0.6.5 recipe refused eight failure cases without new or changed captures and succeeded in both shells. Line counts match the architect rulings (CLI 826, Store 971).&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>2a1f21088e86fab2e9783015c50ae4cff60ad98a</code> · scope Phase E wave 1, 1167e887302646caedecbc8150a09c79f55ee8f0...2a1f21088e86fab2e9783015c50ae4cff60ad98a · net line delta 1</p>
+  <p class="section-summary">PASS with 1 important and 1 minor finding, neither blocking. All six dev deliverables are present at the frozen head. Wave gates pass: lint, builds, 232 Rust tests (1 ignored), 133 UI tests, api-check, schema-check, release-ui. phase_a 8/8 and browser smoke 1/1 (Node 22.24.0) pass. Release-guide export block preserved prior files on three failure cases and succeeded against head binaries in bash and zsh; sitr 0.6.5 recipe refused eight failure cases without new or changed captures and succeeded in both shells. Line counts match the architect rulings (CLI 826, Store 971).</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>172</td><td>185</td></tr>
+      <tr><th scope="row">cli</th><td>826</td><td>826</td></tr>
+      <tr><th scope="row">daemon</th><td>1607</td><td>1607</td></tr>
+      <tr><th scope="row">schema</th><td>736</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>307</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>971</td><td>971</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-e.9</th><td>important</td><td><code>ui/test/smoke.spec.ts:28</code></td><td>The long review token contains hyphens, so the narrow-viewport overflow assertions still pass with wrapping disabled (ANC-021). The product wraps correctly today. Use an unbroken token. Not blocking.</td><td>0</td><td>fixed fd5c04c</td></tr>
+      <tr><th scope="row">trs-phase-e.10</th><td>minor</td><td><code>crates/cli/src/lib.rs:194</code></td><td>trus add --help shows --if-draft-digest with no description and no user doc mentions it (ANC-019). Add one doc comment line. Not blocking.</td><td>1</td><td>fixed 96f982f</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-003">
+  <div class="section-head">
+    <h2>hexide-bd-architect arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-architect arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;crates/schema&quot;,&quot;crates/service&quot;,&quot;crates/store-sqlite&quot;,&quot;crates/cli&quot;,&quot;ui&quot;,&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;2a1f21088e86fab2e9783015c50ae4cff60ad98a&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:172,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:826,&quot;limit&quot;:826},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1607,&quot;limit&quot;:1607},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:736,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:307,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:971,&quot;limit&quot;:971}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-e.3&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/store-sqlite/src/contract.rs:326-343&quot;,&quot;summary&quot;:&quot;The guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define, and repeats one fault.&quot;,&quot;net_line_delta&quot;:-5,&quot;outcome&quot;:&quot;fixed 0a37149&quot;},{&quot;id&quot;:&quot;trs-phase-e.4&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/cli/src/lib.rs:440-456&quot;,&quot;summary&quot;:&quot;Refusing a guard written in the definition file threads a flag and a positional-slot case through the file reader shared with review and evidence.&quot;,&quot;net_line_delta&quot;:-10,&quot;outcome&quot;:&quot;declined&quot;},{&quot;id&quot;:&quot;trs-phase-e.5&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/store-sqlite/src/contract.rs:148-229&quot;,&quot;summary&quot;:&quot;load and used_by each build a Pin from the same stored columns. Predates the wave.&quot;,&quot;net_line_delta&quot;:-4,&quot;outcome&quot;:&quot;decision&quot;},{&quot;id&quot;:&quot;trs-phase-e.6&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/smoke.spec.ts:192-193,234-235&quot;,&quot;summary&quot;:&quot;toHaveText collapses whitespace, so the browser test would still pass if the view replaced the newline in a note with a space, which ANC-021 must rule out. The product code renders correctly.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed fd5c04c&quot;},{&quot;id&quot;:&quot;trs-phase-e.7&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;docs/user/type-release.md:150-152&quot;,&quot;summary&quot;:&quot;If an output name is a directory, mv puts the file inside it and the export block exits 0.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;fixed c458fd0&quot;},{&quot;id&quot;:&quot;trs-phase-e.8&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/Approval.vue:153, ui/src/contracts/Evidence.vue:39&quot;,&quot;summary&quot;:&quot;The review-note rule is written twice; it belongs once in pages.css.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;fixed fd5c04c&quot;},{&quot;id&quot;:&quot;trs-phase-e.9&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/smoke.spec.ts:28&quot;,&quot;summary&quot;:&quot;The long review token contains hyphens, so the narrow-viewport overflow assertions still pass with wrapping disabled (ANC-021). The product wraps correctly today. Use an unbroken token. Not blocking.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed fd5c04c&quot;},{&quot;id&quot;:&quot;trs-phase-e.10&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/cli/src/lib.rs:194&quot;,&quot;summary&quot;:&quot;trus add --help shows --if-draft-digest with no description and no user doc mentions it (ANC-019). Add one doc comment line. Not blocking.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;fixed 96f982f&quot;}],&quot;net_line_delta&quot;:-16,&quot;triage&quot;:[{&quot;finding&quot;:&quot;trs-phase-e.3&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse&quot;,&quot;reason&quot;:&quot;contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.4&quot;,&quot;call&quot;:&quot;declined&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.5&quot;,&quot;call&quot;:&quot;decision&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.6&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-e.waves-wave_2.wave-fix_note_proof&quot;,&quot;reason&quot;:&quot;smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.7&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-e.waves-wave_2.wave-fix_guide_output&quot;,&quot;reason&quot;:&quot;type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.8&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-e.waves-wave_2.wave-fix_note_proof&quot;,&quot;reason&quot;:&quot;Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.9&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-e.waves-wave_2.wave-fix_note_proof&quot;,&quot;reason&quot;:&quot;smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled.&quot;},{&quot;finding&quot;:&quot;trs-phase-e.10&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-e.waves-wave_2.wave-fix_cli_guard_help&quot;,&quot;reason&quot;:&quot;lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof.&quot;}],&quot;overages&quot;:[{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;plan_followed&quot;:&quot;Yes. Transactional state, digest and review checks matched ANC-019.&quot;,&quot;over_designed&quot;:&quot;No after reusing count and removing redundant work.&quot;,&quot;wrong_layer&quot;:&quot;No. Store must enforce it inside the write transaction.&quot;,&quot;missed_in_plan&quot;:&quot;No task gap. The existing cap was at its baseline and the planned integration adjustment was needed.&quot;,&quot;action&quot;:&quot;Ruling trs-phase-e.waves-wave_1.1. Integration set 971 after +20 Store and +6 Service; wave checker passes.&quot;},{&quot;crate&quot;:&quot;cli&quot;,&quot;plan_followed&quot;:&quot;Yes. Explicit HTTP method and guarded add retain legacy typed decoding.&quot;,&quot;over_designed&quot;:&quot;First cut included an unnecessary transport shim. Recut removed 9 lines.&quot;,&quot;wrong_layer&quot;:&quot;No. Authored input rejection belongs at the CLI boundary.&quot;,&quot;missed_in_plan&quot;:&quot;Estimate omitted authored object/null and positional guard rejection while preserving strict decoding.&quot;,&quot;action&quot;:&quot;Ruling trs-phase-e.waves-wave_1.2. +72 after recut vs +60; Integration set exact cap of 826.&quot;}],&quot;limit_changes&quot;:[{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;from&quot;:951,&quot;to&quot;:971,&quot;reason&quot;:&quot;Measured transaction guard growth within task estimate.&quot;},{&quot;crate&quot;:&quot;cli&quot;,&quot;from&quot;:754,&quot;to&quot;:826,&quot;reason&quot;:&quot;Measured CLI reads and safe guarded add after bounded recut.&quot;}],&quot;summary&quot;:&quot;Reviewed six completed dev sprints at the frozen head. No reviewer or QA blocker. The most consequential gaps were in the browser proof: whitespace normalization and a breakable fixture could both pass with a product regression. Four scoped repairs cover six findings. The aggressive pass also found two potential reductions that would weaken input compatibility or churn a read path outside this wave. No later-wave work is assigned here.\n\nWave production growth: +101 counted Rust lines and net zero in the hand-authored Vue changes, against +120 total sprint budget. Generated API/UI payload files and docs are excluded from production deltas. Two dev decisions were recorded (Store and CLI line-budget rulings; the CLI ruling included the three test signature path grants).\n\nWave and phase execution findings to date: 8 triaged, 6 fix calls, 4 distinct fix beads, 1.5 findings per fix bead. The plan-gate pair were adjudicated separately before Wave 1. Projected smallest fix deltas below include reviewer estimates, including declined/deferred items. No removal savings have landed at this head.\n\n| Finding | Call | Fix bead | Reason | Decider |\n| --- | --- | --- | --- | --- |\n| trs-phase-e.3 | fix | trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse | contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.4 | declined | — | lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.5 | decision | — | contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.6 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.7 | fix | trs-phase-e.waves-wave_2.wave-fix_guide_output | type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.8 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.9 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.10 | fix | trs-phase-e.waves-wave_2.wave-fix_cli_guard_help | lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 0 | 0 | 0 | 9 |&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>2a1f21088e86fab2e9783015c50ae4cff60ad98a</code> · scope crates/schema, crates/service, crates/store-sqlite, crates/cli, ui, docs/user · net line delta -16</p>
+  <p class="section-summary">Reviewed six completed dev sprints at the frozen head. No reviewer or QA blocker. The most consequential gaps were in the browser proof: whitespace normalization and a breakable fixture could both pass with a product regression. Four scoped repairs cover six findings. The aggressive pass also found two potential reductions that would weaken input compatibility or churn a read path outside this wave. No later-wave work is assigned here.
+
+Wave production growth: +101 counted Rust lines and net zero in the hand-authored Vue changes, against +120 total sprint budget. Generated API/UI payload files and docs are excluded from production deltas. Two dev decisions were recorded (Store and CLI line-budget rulings; the CLI ruling included the three test signature path grants).
+
+Wave and phase execution findings to date: 8 triaged, 6 fix calls, 4 distinct fix beads, 1.5 findings per fix bead. The plan-gate pair were adjudicated separately before Wave 1. Projected smallest fix deltas below include reviewer estimates, including declined/deferred items. No removal savings have landed at this head.
+
+| Finding | Call | Fix bead | Reason | Decider |
+| --- | --- | --- | --- | --- |
+| trs-phase-e.3 | fix | trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse | contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.4 | declined | — | lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.5 | decision | — | contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.6 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.7 | fix | trs-phase-e.waves-wave_2.wave-fix_guide_output | type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.8 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.9 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| trs-phase-e.10 | fix | trs-phase-e.waves-wave_2.wave-fix_cli_guard_help | lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |
+| Crate | Estimated | Landed | Kept | Obsolete | Pending |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| cli | 10 | 0 | 10 | 0 | 0 |
+| store-sqlite | 9 | 0 | 0 | 0 | 9 |</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>172</td><td>185</td></tr>
+      <tr><th scope="row">cli</th><td>826</td><td>826</td></tr>
+      <tr><th scope="row">daemon</th><td>1607</td><td>1607</td></tr>
+      <tr><th scope="row">schema</th><td>736</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>307</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>971</td><td>971</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-e.3</th><td>minor</td><td><code>crates/store-sqlite/src/contract.rs:326-343</code></td><td>The guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define, and repeats one fault.</td><td>-5</td><td>fixed 0a37149</td></tr>
+      <tr><th scope="row">trs-phase-e.4</th><td>minor</td><td><code>crates/cli/src/lib.rs:440-456</code></td><td>Refusing a guard written in the definition file threads a flag and a positional-slot case through the file reader shared with review and evidence.</td><td>-10</td><td>declined</td></tr>
+      <tr><th scope="row">trs-phase-e.5</th><td>minor</td><td><code>crates/store-sqlite/src/contract.rs:148-229</code></td><td>load and used_by each build a Pin from the same stored columns. Predates the wave.</td><td>-4</td><td>decision</td></tr>
+      <tr><th scope="row">trs-phase-e.6</th><td>important</td><td><code>ui/test/smoke.spec.ts:192-193,234-235</code></td><td>toHaveText collapses whitespace, so the browser test would still pass if the view replaced the newline in a note with a space, which ANC-021 must rule out. The product code renders correctly.</td><td>0</td><td>fixed fd5c04c</td></tr>
+      <tr><th scope="row">trs-phase-e.7</th><td>minor</td><td><code>docs/user/type-release.md:150-152</code></td><td>If an output name is a directory, mv puts the file inside it and the export block exits 0.</td><td>1</td><td>fixed c458fd0</td></tr>
+      <tr><th scope="row">trs-phase-e.8</th><td>minor</td><td><code>ui/src/contracts/Approval.vue:153, ui/src/contracts/Evidence.vue:39</code></td><td>The review-note rule is written twice; it belongs once in pages.css.</td><td>1</td><td>fixed fd5c04c</td></tr>
+      <tr><th scope="row">trs-phase-e.9</th><td>important</td><td><code>ui/test/smoke.spec.ts:28</code></td><td>The long review token contains hyphens, so the narrow-viewport overflow assertions still pass with wrapping disabled (ANC-021). The product wraps correctly today. Use an unbroken token. Not blocking.</td><td>0</td><td>fixed fd5c04c</td></tr>
+      <tr><th scope="row">trs-phase-e.10</th><td>minor</td><td><code>crates/cli/src/lib.rs:194</code></td><td>trus add --help shows --if-draft-digest with no description and no user doc mentions it (ANC-019). Add one doc comment line. Not blocking.</td><td>1</td><td>fixed 96f982f</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-e.3</th><td>fix</td><td>trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse</td><td>contract.rs:326–343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order.</td></tr>
+      <tr><th scope="row">trs-phase-e.4</th><td>declined</td><td></td><td>lib.rs:440–456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract.</td></tr>
+      <tr><th scope="row">trs-phase-e.5</th><td>decision</td><td></td><td>contract.rs:148–229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add.</td></tr>
+      <tr><th scope="row">trs-phase-e.6</th><td>fix</td><td>trs-phase-e.waves-wave_2.wave-fix_note_proof</td><td>smoke.spec.ts:192–193 and 234–235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view.</td></tr>
+      <tr><th scope="row">trs-phase-e.7</th><td>fix</td><td>trs-phase-e.waves-wave_2.wave-fix_guide_output</td><td>type-release.md:150–152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output.</td></tr>
+      <tr><th scope="row">trs-phase-e.8</th><td>fix</td><td>trs-phase-e.waves-wave_2.wave-fix_note_proof</td><td>Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI.</td></tr>
+      <tr><th scope="row">trs-phase-e.9</th><td>fix</td><td>trs-phase-e.waves-wave_2.wave-fix_note_proof</td><td>smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled.</td></tr>
+      <tr><th scope="row">trs-phase-e.10</th><td>fix</td><td>trs-phase-e.waves-wave_2.wave-fix_cli_guard_help</td><td>lib.rs:193–194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof.</td></tr>
+    </tbody>
+  </table>
+  <article class="finding">
+    <h4>Limit overage: store-sqlite</h4>
+    <dl>
+      <dt>Plan followed</dt><dd>Yes. Transactional state, digest and review checks matched ANC-019.</dd>
+      <dt>Over-designed</dt><dd>No after reusing count and removing redundant work.</dd>
+      <dt>Wrong layer</dt><dd>No. Store must enforce it inside the write transaction.</dd>
+      <dt>Missed in plan</dt><dd>No task gap. The existing cap was at its baseline and the planned integration adjustment was needed.</dd>
+      <dt>Action</dt><dd>Ruling trs-phase-e.waves-wave_1.1. Integration set 971 after +20 Store and +6 Service; wave checker passes.</dd>
+    </dl>
+  </article>
+  <article class="finding">
+    <h4>Limit overage: cli</h4>
+    <dl>
+      <dt>Plan followed</dt><dd>Yes. Explicit HTTP method and guarded add retain legacy typed decoding.</dd>
+      <dt>Over-designed</dt><dd>First cut included an unnecessary transport shim. Recut removed 9 lines.</dd>
+      <dt>Wrong layer</dt><dd>No. Authored input rejection belongs at the CLI boundary.</dd>
+      <dt>Missed in plan</dt><dd>Estimate omitted authored object/null and positional guard rejection while preserving strict decoding.</dd>
+      <dt>Action</dt><dd>Ruling trs-phase-e.waves-wave_1.2. +72 after recut vs +60; Integration set exact cap of 826.</dd>
+    </dl>
+  </article>
+  <p>Limit store-sqlite: 951 → 971 (Measured transaction guard growth within task estimate.)</p>
+  <p>Limit cli: 754 → 826 (Measured CLI reads and safe guarded add after bounded recut.)</p>
+</section>
+
+  <script>
+    document.addEventListener("click", async function (event) {
+      var button = event.target.closest("[data-copy-text]");
+      if (!button) return;
+      try { await navigator.clipboard.writeText(button.getAttribute("data-copy-text") || ""); button.setAttribute("title", "Copied"); }
+      catch (err) { button.setAttribute("title", "Copy failed"); }
+    });
+  </script>
+</body>
+</html>

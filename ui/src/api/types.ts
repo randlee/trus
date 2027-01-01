@@ -145,6 +145,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trus/types/comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Append an exact-pin comment with a same-origin session or an explicit agent identity. */
+        post: operations["comment_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trus/types/drop": {
         parameters: {
             query?: never;
@@ -156,6 +173,23 @@ export interface paths {
         put?: never;
         /** @description Drop an unlocked type version. */
         post: operations["drop_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/types/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reject an exact Proposed pin or withdraw its rejection as the signed-in approver. */
+        post: operations["reject_type"];
         delete?: never;
         options?: never;
         head?: never;
@@ -192,6 +226,8 @@ export interface components {
         AddRequest: {
             /** @description Exact type definition. */
             definition: components["schemas"]["Definition"];
+            /** @description Optional expected digest for a guarded draft write. */
+            if_draft_digest?: string | null;
             /** @description Exact type and version. */
             key: components["schemas"]["TypeKey"];
             /** @description Schema correspondence check. */
@@ -204,6 +240,11 @@ export interface components {
             /** @description Artifact path. */
             path: string;
         };
+        /**
+         * @description Whether the identity came from a session or was submitted.
+         * @enum {string}
+         */
+        AuthorAttribution: "session" | "submitted";
         /** @description Stable identity of a required or reported consumer case. */
         CaseKey: {
             /** @description Identifier of the case in its suite. */
@@ -235,6 +276,15 @@ export interface components {
          * @enum {string}
          */
         ChangeKind: "added" | "changed" | "unchanged";
+        /** @description An exact-pin comment submission. */
+        CommentRequest: {
+            /** @description Exact type version and digest. */
+            pin: components["schemas"]["Pin"];
+            /** @description Optional submitted identity for an agent comment. */
+            submitted_by?: string | null;
+            /** @description Comment text. */
+            text: string;
+        };
         /** @description A failed type-release response. */
         ContractFailure: {
             /** @description Machine-readable fault and message. */
@@ -248,6 +298,8 @@ export interface components {
             data: {
                 /** @description Exact type definition. */
                 definition: components["schemas"]["Definition"];
+                /** @description Discussion in sequence order across revisions. */
+                discussion?: components["schemas"]["DiscussionEntry"][];
                 /** @description Digest of the evidence for this lock. */
                 evidence_digest: string;
                 /** @description State changes in recorded order. */
@@ -282,6 +334,7 @@ export interface components {
                 before?: string | null;
                 /** @description Change relative to the previous release. */
                 change: components["schemas"]["ChangeKind"];
+                current_rejection?: components["schemas"]["DiscussionEntry"] | null;
                 /** @description Reachable property names in the submitted schema. */
                 field_names?: string[];
                 /** @description Definition kind. */
@@ -376,6 +429,8 @@ export interface components {
             data: {
                 /** @description Exact type definition. */
                 definition: components["schemas"]["Definition"];
+                /** @description Discussion in sequence order across revisions. */
+                discussion?: components["schemas"]["DiscussionEntry"][];
                 /** @description Digest of the evidence for this lock. */
                 evidence_digest: string;
                 /** @description State changes in recorded order. */
@@ -435,6 +490,39 @@ export interface components {
             /** @description Exact JSON Schema source. */
             schema: string;
         };
+        /** @description Identity displayed with a discussion entry. */
+        DiscussionAuthor: {
+            /** @description Source of the displayed identity. */
+            attribution: components["schemas"]["AuthorAttribution"];
+            /** @description Display name recorded with the entry. */
+            name: string;
+        };
+        /** @description An immutable discussion event tied to an exact pin. */
+        DiscussionEntry: {
+            /**
+             * Format: int64
+             * @description Timestamp in Unix seconds.
+             */
+            at: number;
+            /** @description Author and source of their identity. */
+            author: components["schemas"]["DiscussionAuthor"];
+            /** @description Comment or decision recorded by this entry. */
+            kind: components["schemas"]["DiscussionKind"];
+            /** @description Exact pin discussed at the time of the entry. */
+            pin: components["schemas"]["Pin"];
+            /**
+             * Format: int64
+             * @description Position in the discussion for this type version.
+             */
+            sequence: number;
+            /** @description Comment text or reason for the decision. */
+            text: string;
+        };
+        /**
+         * @description The kind of event recorded in discussion.
+         * @enum {string}
+         */
+        DiscussionKind: "comment" | "rejected" | "withdrawal";
         EnvelopeFailure: {
             data: null;
             error: components["schemas"]["ScError"];
@@ -569,6 +657,20 @@ export interface components {
             /** @description Whether the configured stores can answer queries. */
             status: string;
         };
+        /** @description A rejection or withdrawal with the state token seen by the approver. */
+        RejectRequest: {
+            /** @description Decision to record. */
+            action: components["schemas"]["RejectionAction"];
+            /** @description Reason for the decision. */
+            reason: string;
+            /** @description Exact reviewed pin and its current token. */
+            target: components["schemas"]["ReviewedType"];
+        };
+        /**
+         * @description Decision to record against an exact pin.
+         * @enum {string}
+         */
+        RejectionAction: "reject" | "withdraw";
         /** @description Selected pin and the state token seen during review. */
         ReviewedType: {
             /** @description Type version and content digest. */
@@ -669,6 +771,8 @@ export interface components {
         StoredType: {
             /** @description Exact type definition. */
             definition: components["schemas"]["Definition"];
+            /** @description Discussion in sequence order across revisions. */
+            discussion?: components["schemas"]["DiscussionEntry"][];
             /** @description Digest of the evidence for this lock. */
             evidence_digest: string;
             /** @description State changes in recorded order. */
@@ -710,6 +814,7 @@ export interface components {
             before?: string | null;
             /** @description Change relative to the previous release. */
             change: components["schemas"]["ChangeKind"];
+            current_rejection?: components["schemas"]["DiscussionEntry"] | null;
             /** @description Reachable property names in the submitted schema. */
             field_names?: string[];
             /** @description Definition kind. */
@@ -1241,6 +1346,75 @@ export interface operations {
             };
         };
     };
+    comment_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_TypeKey"];
+                };
+            };
+            /** @description Invalid comment or mixed identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin mismatch */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
     drop_type: {
         parameters: {
             query?: never;
@@ -1282,6 +1456,75 @@ export interface operations {
                 };
             };
             /** @description Type state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    reject_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_StoredType"];
+                };
+            };
+            /** @description Invalid decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin or state conflict */
             409: {
                 headers: {
                     [name: string]: unknown;

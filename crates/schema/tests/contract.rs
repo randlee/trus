@@ -246,3 +246,107 @@ fn shared_version_pin_and_schema_match_validators_cover_both_bindings() {
         ErrorCode::InputInvalid
     );
 }
+
+#[test]
+fn guarded_add_is_optional_and_does_not_change_the_definition() {
+    let legacy_wire = fixture()["add_request"].clone();
+    let legacy: AddRequest = serde_json::from_value(legacy_wire.clone()).unwrap();
+    assert_eq!(legacy.if_draft_digest, None);
+    assert!(
+        serde_json::to_value(&legacy)
+            .unwrap()
+            .get("if_draft_digest")
+            .is_none()
+    );
+    let mut guarded_wire = legacy_wire.clone();
+    guarded_wire["if_draft_digest"] = serde_json::json!("a".repeat(64));
+    let guarded: AddRequest = serde_json::from_value(guarded_wire.clone()).unwrap();
+    assert_eq!(
+        guarded.if_draft_digest.as_deref(),
+        Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    );
+    assert_eq!(serde_json::to_value(&guarded).unwrap(), guarded_wire);
+    assert_eq!(
+        canonical_definition(&guarded.definition),
+        canonical_definition(&legacy.definition)
+    );
+    assert_eq!(
+        digest(&guarded.key, &guarded.definition),
+        digest(&legacy.key, &legacy.definition)
+    );
+    guarded_wire["unexpected"] = serde_json::json!(true);
+    assert!(serde_json::from_value::<AddRequest>(guarded_wire).is_err());
+}
+
+#[cfg(feature = "openapi")]
+#[test]
+fn guarded_add_openapi_field_is_optional_string() {
+    use utoipa::PartialSchema;
+    let schema = serde_json::to_value(AddRequest::schema()).unwrap();
+    assert_eq!(
+        schema["properties"]["if_draft_digest"]["type"],
+        serde_json::json!(["string", "null"])
+    );
+    assert!(
+        !schema["required"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|name| name == "if_draft_digest")
+    );
+}
+
+#[test]
+fn discussion_fields_are_optional_and_preserve_the_wire_shapes() {
+    let wire = fixture();
+    let mut stored: StoredType =
+        serde_json::from_value(wire["show_response"]["data"].clone()).unwrap();
+    let mut list: Vec<TypeSummary> =
+        serde_json::from_value(wire["list_response"]["data"].clone()).unwrap();
+    assert!(stored.discussion.is_empty());
+    assert!(list.iter().all(|row| row.current_rejection.is_none()));
+    assert!(
+        serde_json::to_value(&stored)
+            .unwrap()
+            .get("discussion")
+            .is_none()
+    );
+    assert!(
+        serde_json::to_value(&list[0])
+            .unwrap()
+            .get("current_rejection")
+            .is_none()
+    );
+
+    let pin = &stored.pin;
+    let comment = serde_json::json!({"pin":pin,"text":"question","submitted_by":"agent@team"});
+    assert_eq!(
+        serde_json::to_value(serde_json::from_value::<CommentRequest>(comment.clone()).unwrap())
+            .unwrap(),
+        comment
+    );
+    let reject = serde_json::json!({
+        "target":{"pin":pin,"review_token":stored.review_token},
+        "action":"reject","reason":"correction required"
+    });
+    assert_eq!(
+        serde_json::to_value(serde_json::from_value::<RejectRequest>(reject.clone()).unwrap())
+            .unwrap(),
+        reject
+    );
+    let entry = serde_json::json!({
+        "sequence": 1, "pin": pin, "kind":"rejected", "author":{"name":"approver","attribution":"session"},
+        "text":"correction required", "at":42
+    });
+    let entry: DiscussionEntry = serde_json::from_value(entry).unwrap();
+    stored.discussion.push(entry.clone());
+    list[0].current_rejection = Some(entry);
+    assert_eq!(
+        serde_json::from_value::<StoredType>(serde_json::to_value(&stored).unwrap()).unwrap(),
+        stored
+    );
+    assert_eq!(
+        serde_json::from_value::<TypeSummary>(serde_json::to_value(&list[0]).unwrap()).unwrap(),
+        list[0]
+    );
+}

@@ -1,0 +1,67 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "phase-f wave 1 e531dbd8b095dedb65ac75ce38dec1a2a2df3f2d...27ae8f96de817cd2649439910909002fb80ee10f: quality gates and the seven dev assignments"
+  ],
+  "frozen_head": "27ae8f96de817cd2649439910909002fb80ee10f",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 174,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1095,
+      "limit": 1095
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-f.7",
+      "severity": "minor",
+      "location": "crates/cli/src/main.rs:26",
+      "summary": "--json is ignored by verify and export --all",
+      "net_line_delta": 12,
+      "outcome": "fixed dc94bb2fcbfe0aaac5a218cdf17e86159af7991e"
+    },
+    {
+      "id": "trs-phase-f.8",
+      "severity": "minor",
+      "location": "ui/test/smoke.spec.ts:25",
+      "summary": "Browser failure proof removes the element itself and cannot fail for a product change",
+      "net_line_delta": -9,
+      "outcome": "fixed 445b39ac1bfb30c232a714ea3a55aa232f6d7509"
+    },
+    {
+      "id": "trs-phase-f.9",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:216",
+      "summary": "Rejection, discussion and Reject are visible only in the History tab",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": 3
+}

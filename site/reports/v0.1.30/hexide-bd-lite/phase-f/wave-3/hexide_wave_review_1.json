@@ -1,0 +1,28 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 3)",
+  "mode": "conservative",
+  "scope": [
+    "crates/cli",
+    "ui",
+    "docs/user"
+  ],
+  "frozen_head": "ac9bd0e18bb72395e0017366cb03015ad0f6e292",
+  "crates": [
+    {
+      "crate": "cli",
+      "lines": 1113,
+      "limit": 1113
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-f.32",
+      "severity": "minor",
+      "location": "crates/cli/tests/phase_a/bundle_export.rs:229-231",
+      "summary": "A new export test gives a child process and two local requests 10 seconds of wall-clock time, so a loaded machine could fail it.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    }
+  ],
+  "net_line_delta": 0
+}

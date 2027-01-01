@@ -18,6 +18,13 @@
             "$ref": "#/components/schemas/Definition",
             "description": "Exact type definition."
           },
+          "if_draft_digest": {
+            "description": "Optional expected digest for a guarded draft write.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "key": {
             "$ref": "#/components/schemas/TypeKey",
             "description": "Exact type and version."
@@ -51,6 +58,14 @@
           "digest"
         ],
         "type": "object"
+      },
+      "AuthorAttribution": {
+        "description": "Whether the identity came from a session or was submitted.",
+        "enum": [
+          "session",
+          "submitted"
+        ],
+        "type": "string"
       },
       "CaseKey": {
         "description": "Stable identity of a required or reported consumer case.",
@@ -130,6 +145,31 @@
         ],
         "type": "string"
       },
+      "CommentRequest": {
+        "description": "An exact-pin comment submission.",
+        "properties": {
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Exact type version and digest."
+          },
+          "submitted_by": {
+            "description": "Optional submitted identity for an agent comment.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "Comment text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "text"
+        ],
+        "type": "object"
+      },
       "ContractFailure": {
         "description": "A failed type-release response.",
         "properties": {
@@ -159,6 +199,13 @@
                 "definition": {
                   "$ref": "#/components/schemas/Definition",
                   "description": "Exact type definition."
+                },
+                "discussion": {
+                  "description": "Discussion in sequence order across revisions.",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscussionEntry"
+                  },
+                  "type": "array"
                 },
                 "evidence_digest": {
                   "description": "Digest of the evidence for this lock.",
@@ -265,6 +312,17 @@
                 "change": {
                   "$ref": "#/components/schemas/ChangeKind",
                   "description": "Change relative to the previous release."
+                },
+                "current_rejection": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DiscussionEntry",
+                      "description": "Active rejection of the current Draft pin."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "field_names": {
                   "description": "Reachable property names in the submitted schema.",
@@ -537,6 +595,13 @@
                 "$ref": "#/components/schemas/Definition",
                 "description": "Exact type definition."
               },
+              "discussion": {
+                "description": "Discussion in sequence order across revisions.",
+                "items": {
+                  "$ref": "#/components/schemas/DiscussionEntry"
+                },
+                "type": "array"
+              },
               "evidence_digest": {
                 "description": "Digest of the evidence for this lock.",
                 "type": "string"
@@ -713,6 +778,75 @@
           "required_cases"
         ],
         "type": "object"
+      },
+      "DiscussionAuthor": {
+        "description": "Identity displayed with a discussion entry.",
+        "properties": {
+          "attribution": {
+            "$ref": "#/components/schemas/AuthorAttribution",
+            "description": "Source of the displayed identity."
+          },
+          "name": {
+            "description": "Display name recorded with the entry.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "attribution"
+        ],
+        "type": "object"
+      },
+      "DiscussionEntry": {
+        "description": "An immutable discussion event tied to an exact pin.",
+        "properties": {
+          "at": {
+            "description": "Timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "author": {
+            "$ref": "#/components/schemas/DiscussionAuthor",
+            "description": "Author and source of their identity."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscussionKind",
+            "description": "Comment or decision recorded by this entry."
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Exact pin discussed at the time of the entry."
+          },
+          "sequence": {
+            "description": "Position in the discussion for this type version.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Comment text or reason for the decision.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "pin",
+          "kind",
+          "author",
+          "text",
+          "at"
+        ],
+        "type": "object"
+      },
+      "DiscussionKind": {
+        "description": "The kind of event recorded in discussion.",
+        "enum": [
+          "comment",
+          "rejected",
+          "withdrawal"
+        ],
+        "type": "string"
       },
       "EnvelopeFailure": {
         "additionalProperties": false,
@@ -1095,6 +1229,37 @@
         ],
         "type": "object"
       },
+      "RejectRequest": {
+        "description": "A rejection or withdrawal with the state token seen by the approver.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/RejectionAction",
+            "description": "Decision to record."
+          },
+          "reason": {
+            "description": "Reason for the decision.",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ReviewedType",
+            "description": "Exact reviewed pin and its current token."
+          }
+        },
+        "required": [
+          "target",
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "RejectionAction": {
+        "description": "Decision to record against an exact pin.",
+        "enum": [
+          "reject",
+          "withdraw"
+        ],
+        "type": "string"
+      },
       "ReviewedType": {
         "description": "Selected pin and the state token seen during review.",
         "properties": {
@@ -1366,6 +1531,13 @@
             "$ref": "#/components/schemas/Definition",
             "description": "Exact type definition."
           },
+          "discussion": {
+            "description": "Discussion in sequence order across revisions.",
+            "items": {
+              "$ref": "#/components/schemas/DiscussionEntry"
+            },
+            "type": "array"
+          },
           "evidence_digest": {
             "description": "Digest of the evidence for this lock.",
             "type": "string"
@@ -1482,6 +1654,17 @@
             "$ref": "#/components/schemas/ChangeKind",
             "description": "Change relative to the previous release."
           },
+          "current_rejection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscussionEntry",
+                "description": "Active rejection of the current Draft pin."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "field_names": {
             "description": "Reachable property names in the submitted schema.",
             "items": {
@@ -1579,7 +1762,7 @@
   },
   "info": {
     "title": "trus",
-    "version": "0.1.2"
+    "version": "0.1.3"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -2170,6 +2353,85 @@
         "tags": []
       }
     },
+    "/trus/types/comment": {
+      "post": {
+        "description": "Append an exact-pin comment with a same-origin session or an explicit agent identity.",
+        "operationId": "comment_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_TypeKey"
+                }
+              }
+            },
+            "description": "Comment recorded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid comment or mixed identity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin mismatch"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
     "/trus/types/drop": {
       "post": {
         "description": "Drop an unlocked type version.",
@@ -2224,6 +2486,85 @@
               }
             },
             "description": "Type state conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/types/reject": {
+      "post": {
+        "description": "Reject an exact Proposed pin or withdraw its rejection as the signed-in approver.",
+        "operationId": "reject_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_StoredType"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid decision"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin or state conflict"
           },
           "500": {
             "content": {

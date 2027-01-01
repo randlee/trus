@@ -1,0 +1,112 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "phase-f",
+  "intent_ref": "docs/plans/phase-f/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-022",
+      "summary": "Reject with a reason",
+      "source_type": "owner",
+      "source_ref": "trs-joqg",
+      "statement": "Reject with a reason",
+      "quote": "with export and reject w/ reason",
+      "deterministic_check": "Reject exact Proposed pin, refuse an active rejected digest and stale decision, and allow fresh review after signed-in withdrawal.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Approved Phase F brief and a controlled closing case."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T08:37:09.850417+00:00",
+          "reason": "Scope approved in the Phase F brief relayed by the phase lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-023",
+      "summary": "Per-version discussion",
+      "source_type": "owner",
+      "source_ref": "trs-1uj",
+      "statement": "Per-version discussion",
+      "quote": "can comment and create dialog per type (per release) so historical decision info is recorded",
+      "deterministic_check": "Check authenticated human and submitted agent attribution, retention across revision, and absence of agent approval authority.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Approved Phase F brief and a controlled closing case."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T08:37:09.850584+00:00",
+          "reason": "Scope approved in the Phase F brief relayed by the phase lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-024",
+      "summary": "Portable export and offline verification",
+      "source_type": "owner",
+      "source_ref": "trs-ked, trs-2z1",
+      "statement": "Portable export and offline verification",
+      "quote": "with export and reject w/ reason",
+      "deterministic_check": "Export the selected exact pins and verify bytes with no daemon; corrupt, missing and unsafe members fail.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Approved Phase F brief and a controlled closing case."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T08:37:09.850586+00:00",
+          "reason": "Scope approved in the Phase F brief relayed by the phase lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-025",
+      "summary": "Samples during confirmation",
+      "source_type": "owner",
+      "source_ref": "trs-x5y",
+      "statement": "Samples during confirmation",
+      "quote": "Also address any deferred issues.",
+      "deterministic_check": "Fixture changes only samples and the confirm page exposes the changed input, expected output and validity.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Approved Phase F brief and a controlled closing case."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T08:37:09.850587+00:00",
+          "reason": "Scope approved in the Phase F brief relayed by the phase lead."
+        }
+      ]
+    },
+    {
+      "id": "ANC-026",
+      "summary": "Deferred read cleanup and regression proof",
+      "source_type": "owner",
+      "source_ref": "trs-phase-e.5, trs-phase-a.267, trs-i5do",
+      "statement": "Deferred read cleanup and regression proof",
+      "quote": "Also address any deferred issues.",
+      "deterministic_check": "Shared Store row-to-pin helper preserves read results; controlled browser tests fail when the approved behavior is broken.",
+      "status": "locked",
+      "screen": {
+        "result": "pass",
+        "evidence": "Approved Phase F brief and a controlled closing case."
+      },
+      "history": [
+        {
+          "event": "locked",
+          "at": "2027-01-01T08:37:09.850588+00:00",
+          "reason": "Scope approved in the Phase F brief relayed by the phase lead."
+        }
+      ]
+    }
+  ]
+}

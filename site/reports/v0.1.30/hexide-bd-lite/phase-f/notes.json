@@ -1,0 +1,7 @@
+{
+  "ANC-022": "Delivered: the signed-in approver can reject or withdraw on one exact pin; stale decisions are refused and reasons remain in history.",
+  "ANC-023": "Delivered: human and submitted-agent comments carry exact pins and distinct attribution; earlier-pin discussion survives correction.",
+  "ANC-024": "Delivered: selected locked or released definitions export with exact bytes and verify offline; failed bundles preserve the prior destination and return a typed diagnostic when available.",
+  "ANC-025": "Delivered: confirmation shows previous and current examples and labels a change as examples-only only when non-sample data is unchanged.",
+  "ANC-026": "Delivered: Store shares exact-pin mapping and controlled browser regressions demonstrate both negative failures and the normal pass."
+}

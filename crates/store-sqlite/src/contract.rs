@@ -66,6 +66,12 @@ row!(
     ["name", "version", "sequence", "data"],
     ["name", "version", "sequence"]
 );
+row!(
+    DiscussionRow,
+    "discussion",
+    ["name", "version", "sequence", "data"],
+    ["name", "version", "sequence"]
+);
 fn val(s: &str) -> StorageValue {
     StorageValue::Text(s.into())
 }
@@ -76,6 +82,9 @@ fn filter(k: &TypeKey) -> Filter {
     Filter::all()
         .eq("name", val(&k.name))
         .eq("version", val(&k.version))
+}
+fn stage_filter(k: &TypeKey, stage: SignOffStage) -> Filter {
+    filter(k).eq("stage", val(&serde_json::json!(stage).to_string()))
 }
 #[derive(Debug)]
 struct PortFault(Fault);
@@ -116,13 +125,20 @@ fn number(value: &str) -> Result<Option<u64>, StorageError> {
 fn read_state(row: &TypeRow) -> Result<TypeState, StorageError> {
     serde_json::from_value(serde_json::json!(row.0[2])).map_err(|e| codes::invalid(e.to_string()))
 }
+fn editable(row: &TypeRow) -> Result<(), StorageError> {
+    match read_state(row)? {
+        TypeState::Draft | TypeState::Proposed => Ok(()),
+        TypeState::Locked => Err(err(ErrorCode::StateConflict, "type is locked")),
+        TypeState::Released => Err(err(ErrorCode::StateConflict, "type is released")),
+    }
+}
 async fn row_for<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<TypeRow, StorageError> {
     tx.get::<TypeRow>(&key(k))
         .await?
         .ok_or_else(|| err(ErrorCode::NotFound, "type not found"))
 }
-fn checked(row: &TypeRow, pin: &Pin) -> Result<(), StorageError> {
-    if row.0[3] != pin.digest {
+fn checked(row: &TypeRow, digest: &str) -> Result<(), StorageError> {
+    if row.0[3] != digest {
         return Err(err(ErrorCode::PinMismatch, "pin does not match"));
     }
     Ok(())
@@ -133,18 +149,76 @@ macro_rules! parse {
             .map_err(|e| codes::invalid(format!("invalid stored JSON: {e}")))?
     };
 }
-async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageError> {
-    let k = TypeKey {
-        name: row.0[0].clone(),
-        version: row.0[1].clone(),
-    };
-    let p = Pin {
-        key: k.clone(),
+fn pin_of(row: &TypeRow) -> Pin {
+    Pin {
+        key: TypeKey {
+            name: row.0[0].clone(),
+            version: row.0[1].clone(),
+        },
         digest: row.0[3].clone(),
-    };
+    }
+}
+
+async fn discussion<T: Tx>(
+    tx: &mut T,
+    key: &TypeKey,
+) -> Result<Vec<DiscussionEntry>, StorageError> {
+    let mut entries = Vec::new();
+    for row in tx.select::<DiscussionRow>(&Query::new(filter(key))).await? {
+        entries.push(parse!(&row.0[3]));
+    }
+    entries.sort_by_key(|entry: &DiscussionEntry| entry.sequence);
+    Ok(entries)
+}
+
+fn latest_decision<'a>(entries: &'a [DiscussionEntry], pin: &Pin) -> Option<&'a DiscussionEntry> {
+    entries
+        .iter()
+        .rev()
+        .find(|entry| entry.pin == *pin && entry.kind != DiscussionKind::Comment)
+}
+
+fn current_rejection<'a>(
+    state: TypeState,
+    entries: &'a [DiscussionEntry],
+    pin: &Pin,
+) -> Option<&'a DiscussionEntry> {
+    if state != TypeState::Draft {
+        return None;
+    }
+    latest_decision(entries, pin).filter(|entry| entry.kind == DiscussionKind::Rejected)
+}
+
+fn rejected() -> StorageError {
+    err(ErrorCode::StateConflict, "pin is rejected")
+}
+
+async fn append<T: Tx>(
+    tx: &mut T,
+    entries: &[DiscussionEntry],
+    mut entry: DiscussionEntry,
+) -> Result<(), StorageError> {
+    entry.sequence = entries
+        .last()
+        .map_or(0, |previous| previous.sequence)
+        .checked_add(1)
+        .ok_or_else(|| codes::invalid("discussion sequence exhausted"))?;
+    tx.insert(&DiscussionRow(vec![
+        entry.pin.key.name.clone(),
+        entry.pin.key.version.clone(),
+        entry.sequence.to_string(),
+        serde_json::json!(entry).to_string(),
+    ]))
+    .await?;
+    Ok(())
+}
+
+async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageError> {
+    let p = pin_of(row);
+    let k = &p.key;
     let state = read_state(row)?;
     let mut sign_offs = Vec::new();
-    for s in tx.select::<SignRow>(&Query::new(filter(&k))).await? {
+    for s in tx.select::<SignRow>(&Query::new(filter(k))).await? {
         sign_offs.push(SignOff {
             stage: parse!(&s.0[2]),
             reviewer: s.0[3].clone(),
@@ -160,11 +234,11 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
     }
     sign_offs.sort_by(|a, b| (a.stage as u8, &a.reviewer).cmp(&(b.stage as u8, &b.reviewer)));
     let mut reports = Vec::new();
-    for r in tx.select::<ReportRow>(&Query::new(filter(&k))).await? {
+    for r in tx.select::<ReportRow>(&Query::new(filter(k))).await? {
         reports.push(parse!(&r.0[6]));
     }
     let mut history_rows = tx
-        .select::<HistoryRow>(&Query::new(filter(&k)))
+        .select::<HistoryRow>(&Query::new(filter(k)))
         .await?
         .into_iter()
         .map(|h| {
@@ -190,7 +264,9 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
         .filter(|s| s.stage == SignOffStage::Qa)
         .cloned()
         .collect();
-    let token = review_token(&p, state, lock_id.as_deref(), &evidence, &qa);
+    let discussion = discussion(tx, k).await?;
+    let decision = latest_decision(&discussion, &p).map(|entry| entry.sequence);
+    let token = review_token_with_decision(&p, state, lock_id.as_deref(), &evidence, &qa, decision);
     Ok(StoredType {
         pin: p,
         definition: parse!(&row.0[4]),
@@ -203,6 +279,7 @@ async fn load<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageErr
         review_token: token,
         history,
         used_by: vec![],
+        discussion,
     })
 }
 async fn used_by<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<Vec<Pin>, StorageError> {
@@ -212,17 +289,16 @@ async fn used_by<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<Vec<Pin>, StorageErro
         if (candidate.0[0] != k.name || candidate.0[1] != k.version)
             && definition.references.contains(k)
         {
-            used_by.push(Pin {
-                key: TypeKey {
-                    name: candidate.0[0].clone(),
-                    version: candidate.0[1].clone(),
-                },
-                digest: candidate.0[3].clone(),
-            });
+            used_by.push(pin_of(&candidate));
         }
     }
     used_by.sort_by(|a, b| a.key.cmp(&b.key));
     Ok(used_by)
+}
+async fn load_complete<T: Tx>(tx: &mut T, row: &TypeRow) -> Result<StoredType, StorageError> {
+    let mut stored = load(tx, row).await?;
+    stored.used_by = used_by(tx, &stored.pin.key).await?;
+    Ok(stored)
 }
 async fn history<T: Tx>(tx: &mut T, k: &TypeKey, entry: HistoryEntry) -> Result<(), StorageError> {
     let n = tx.count::<HistoryRow>(&filter(k)).await?;
@@ -253,8 +329,7 @@ async fn clear_stage<T: Tx>(
     k: &TypeKey,
     stage: SignOffStage,
 ) -> Result<(), StorageError> {
-    tx.delete_where::<SignRow>(&filter(k).eq("stage", val(&serde_json::json!(stage).to_string())))
-        .await?;
+    tx.delete_where::<SignRow>(&stage_filter(k, stage)).await?;
     Ok(())
 }
 fn state_text(state: TypeState) -> Result<String, StorageError> {
@@ -284,9 +359,7 @@ impl ContractStore for Store {
             let k = k.clone();
             Box::pin(async move {
                 let row = row_for(tx, &k).await?;
-                let mut stored = load(tx, &row).await?;
-                stored.used_by = used_by(tx, &k).await?;
-                Ok(stored)
+                load_complete(tx, &row).await
             })
         })
         .await
@@ -297,7 +370,7 @@ impl ContractStore for Store {
             let p = p.clone();
             Box::pin(async move {
                 let row = row_for(tx, &p.key).await?;
-                checked(&row, &p)?;
+                checked(&row, &p.digest)?;
                 if !matches!(read_state(&row)?, TypeState::Locked | TypeState::Released) {
                     return Err(err(ErrorCode::StateConflict, "not locked"));
                 }
@@ -315,16 +388,35 @@ impl ContractStore for Store {
         self.contract_transaction(|tx| {
             let input = input.clone();
             Box::pin(async move {
-                if let Some(old) = tx.get::<TypeRow>(&key(&input.key)).await? {
-                    if !matches!(read_state(&old)?, TypeState::Draft | TypeState::Proposed) {
-                        return Err(err(ErrorCode::StateConflict, "type is locked"));
-                    }
-                    clear_stage(tx, &input.key, SignOffStage::First).await?;
-                }
                 let p = Pin {
                     key: input.key.clone(),
                     digest: digest(&input.key, &input.definition),
                 };
+                if let Some(old) = tx.get::<TypeRow>(&key(&input.key)).await? {
+                    let old_pin = pin_of(&old);
+                    let state = read_state(&old)?;
+                    let entries = discussion(tx, &p.key).await?;
+                    let active = current_rejection(state, &entries, &old_pin).is_some();
+                    let conflict =
+                        || err(ErrorCode::StateConflict, "type is not an unreviewed draft");
+                    match input.if_draft_digest.as_deref() {
+                        Some(expected) if state == TypeState::Draft => checked(&old, expected)?,
+                        Some(_) => return Err(conflict()),
+                        None => editable(&old)?,
+                    }
+                    if active && p == old_pin {
+                        return Err(rejected());
+                    }
+                    if active || input.if_draft_digest.is_none() {
+                        clear_stage(tx, &input.key, SignOffStage::First).await?;
+                    } else if tx
+                        .count::<SignRow>(&stage_filter(&input.key, SignOffStage::First))
+                        .await?
+                        != 0
+                    {
+                        return Err(conflict());
+                    }
+                }
                 tx.upsert(&TypeRow(vec![
                     input.key.name,
                     input.key.version,
@@ -347,13 +439,17 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 let mut row = row_for(tx, &input.pin.key).await?;
-                checked(&row, &input.pin)?;
-                if !matches!(read_state(&row)?, TypeState::Draft | TypeState::Proposed) {
-                    return Err(err(ErrorCode::StateConflict, "type is locked"));
-                }
+                checked(&row, &input.pin.digest)?;
+                editable(&row)?;
                 let stored = load(tx, &row).await?;
+                let passes = input.outcome == Outcome::Pass;
+                if passes
+                    && current_rejection(stored.state, &stored.discussion, &stored.pin).is_some()
+                {
+                    return Err(rejected());
+                }
                 if stored.state == TypeState::Draft
-                    && input.outcome == Outcome::Pass
+                    && passes
                     && (stored.schema_match.outcome != Outcome::Pass
                         || stored.definition.required_cases.is_empty())
                 {
@@ -372,7 +468,7 @@ impl ContractStore for Store {
                     },
                 )
                 .await?;
-                if stored.state == TypeState::Draft && input.outcome == Outcome::Pass {
+                if stored.state == TypeState::Draft && passes {
                     history(
                         tx,
                         &input.pin.key,
@@ -391,15 +487,96 @@ impl ContractStore for Store {
         })
         .await
     }
+    async fn append_comment(
+        &self,
+        pin: Pin,
+        text: String,
+        author: DiscussionAuthor,
+        at: u64,
+    ) -> Result<(), Fault> {
+        self.contract_transaction(|tx| {
+            let (pin, text, author) = (pin.clone(), text.clone(), author.clone());
+            Box::pin(async move {
+                let row = row_for(tx, &pin.key).await?;
+                checked(&row, &pin.digest)?;
+                let entries = discussion(tx, &pin.key).await?;
+                append(
+                    tx,
+                    &entries,
+                    DiscussionEntry {
+                        sequence: 0,
+                        pin,
+                        kind: DiscussionKind::Comment,
+                        author,
+                        text,
+                        at,
+                    },
+                )
+                .await
+            })
+        })
+        .await
+    }
+
+    async fn decide_rejection(
+        &self,
+        request: RejectRequest,
+        actor: Actor,
+        at: u64,
+    ) -> Result<StoredType, Fault> {
+        self.contract_transaction(|tx| {
+            let (request, actor) = (request.clone(), actor.clone());
+            Box::pin(async move {
+                let pin = request.target.pin;
+                let mut row = row_for(tx, &pin.key).await?;
+                checked(&row, &pin.digest)?;
+                let item = load(tx, &row).await?;
+                if item.review_token != request.target.review_token {
+                    return Err(err(ErrorCode::StateConflict, "stale token"));
+                }
+                let active = current_rejection(item.state, &item.discussion, &item.pin).is_some();
+                let kind = match request.action {
+                    RejectionAction::Reject if item.state == TypeState::Proposed => {
+                        row.0[2] = state_text(TypeState::Draft)?;
+                        tx.upsert(&row).await?;
+                        DiscussionKind::Rejected
+                    }
+                    RejectionAction::Withdraw if active => DiscussionKind::Withdrawal,
+                    _ => {
+                        return Err(err(
+                            ErrorCode::StateConflict,
+                            "wrong state for rejection decision",
+                        ));
+                    }
+                };
+                append(
+                    tx,
+                    &item.discussion,
+                    DiscussionEntry {
+                        sequence: 0,
+                        pin,
+                        kind,
+                        author: DiscussionAuthor {
+                            name: actor.name,
+                            attribution: AuthorAttribution::Session,
+                        },
+                        text: request.reason,
+                        at,
+                    },
+                )
+                .await?;
+                load_complete(tx, &row).await
+            })
+        })
+        .await
+    }
     async fn drop_unlocked(&self, k: &TypeKey) -> Result<(), Fault> {
         let k = k.clone();
         self.contract_transaction(|tx| {
             let k = k.clone();
             Box::pin(async move {
                 let row = row_for(tx, &k).await?;
-                if !matches!(read_state(&row)?, TypeState::Draft | TypeState::Proposed) {
-                    return Err(err(ErrorCode::StateConflict, "type is locked"));
-                }
+                editable(&row)?;
                 tx.delete_where::<SignRow>(&filter(&k)).await?;
                 tx.delete_where::<ReportRow>(&filter(&k)).await?;
                 tx.delete_where::<HistoryRow>(&filter(&k)).await?;
@@ -414,7 +591,7 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 let row = row_for(tx, &input.pin.key).await?;
-                checked(&row, &input.pin)?;
+                checked(&row, &input.pin.digest)?;
                 if read_state(&row)? != TypeState::Locked {
                     return Err(err(ErrorCode::StateConflict, "type is not locked"));
                 }
@@ -528,9 +705,7 @@ impl ContractStore for Store {
                     }
                     row.0[2] = state_text(next)?;
                     tx.upsert(&row).await?;
-                    let mut stored = load(tx, &row).await?;
-                    stored.used_by = used_by(tx, &selected.pin.key).await?;
-                    result.push(stored);
+                    result.push(load_complete(tx, &row).await?);
                 }
                 Ok(result)
             })
@@ -737,8 +912,12 @@ fn summary(d: &Definition, schema: Option<&serde_json::Value>) -> String {
         .and_then(|v| v.as_array())
         .filter(|_| d.kind == "enum")
     {
-        let mut values: Vec<_> = values.iter().filter_map(|v| v.as_str()).collect();
-        values.sort();
+        let mut strings: Vec<_> = values.iter().filter_map(Json::as_str).collect();
+        if strings.len() == values.len() {
+            strings.sort();
+            return format!("enum: {}", strings.join(", "));
+        }
+        let values: Vec<_> = values.iter().map(Json::to_string).collect();
         return format!("enum: {}", values.join(", "));
     }
     if let Some(props) = schema
@@ -852,6 +1031,7 @@ async fn summaries<T: Tx>(
             released_at: metadata[idx].1,
             passing_languages: languages.into_iter().collect(),
             last_change: s.history.last().cloned(),
+            current_rejection: current_rejection(s.state, &s.discussion, &s.pin).cloned(),
         });
     }
     Ok(output)

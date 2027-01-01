@@ -1,0 +1,51 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "crates/cli",
+    "ui",
+    "docs/user"
+  ],
+  "frozen_head": "fd5c04c81bcc49241d31a1b1cdb03616a2a15c95",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 969,
+      "limit": 971
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "PASS at the frozen Wave 2 head. Conservative Hexide review and independent QA reported zero new findings. All six accepted Wave 1 findings are fixed by four commits. The repository crate-line check and git diff --check passed. QA ran the lint and build gates, Rust and UI tests, snapshots, release UI, focused integration and real-browser checks, including negative controls for newline preservation and wrapping.\n\nWave 2 production delta: Store \u22122 counted Rust lines, CLI 0 counted lines (help comment only), and Vue/CSS +1 hand-authored line, net \u22121 against the sum of +2 sprint budgets. Generated payloads, tests and docs are excluded. No crate limits changed and no overage or dev design question was recorded in Wave 2.\n\nWave 2 triage: 0 new findings, 0 new fix calls or beads. Phase execution: 8 findings adjudicated, 6 fixed by 4 fix beads (1.5 findings per bead), 1 declined for parser compatibility, 1 deferred. No closed wave finding lacks a triage reason. Land the reviewed stack after the report gate; no further fix wave.\n\n| Finding | Call | Fix bead | Reason | Decider |\n| --- | --- | --- | --- | --- |\n| trs-phase-e.3 | fix | trs-phase-e.waves-wave_2.wave-fix_store_guard_reuse | contract.rs:326\u2013343 duplicates the pin fault and sign-off filter introduced by this wave. Reuse the existing comparison and stage filter while preserving the three-check order. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.4 | declined | \u2014 | lib.rs:440\u2013456 must check the same bytes that are decoded and reject the fourth positional guard slot, including null. The proposed second file read and accepted null slot would weaken the existing authored-file contract. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.5 | decision | \u2014 | contract.rs:148\u2013229 duplicates pre-existing stored-column mapping. Defer to the next phase because the correction would touch read and reverse-dependency paths outside guarded add. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.6 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:192\u2013193 and 234\u2013235 normalize whitespace and miss a newline-to-space regression. Assert the exact DOM text in each view. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.7 | fix | trs-phase-e.waves-wave_2.wave-fix_guide_output | type-release.md:150\u2013152 treats a directory destination as a successful move into the directory. Refuse it before fetching and preserve all prior output. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.8 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | Approval.vue:153 and Evidence.vue:39 independently define the same note rule. Use one existing shared stylesheet and verify the compiled UI. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.9 | fix | trs-phase-e.waves-wave_2.wave-fix_note_proof | smoke.spec.ts:28 offers hyphen breakpoints, so the overflow check passes with forced wrapping disabled. Use a genuinely unbroken token and demonstrate failure with wrapping disabled. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n| trs-phase-e.10 | fix | trs-phase-e.waves-wave_2.wave-fix_cli_guard_help | lib.rs:193\u2013194 shows an unexplained flag. Include the missing-key and matching unreviewed Draft semantics in the existing help proof. | trs-phase-e.waves-wave_1.wave_end-hexide_wave_triage |\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 2 | 0 | 0 | 4 |"
+}
