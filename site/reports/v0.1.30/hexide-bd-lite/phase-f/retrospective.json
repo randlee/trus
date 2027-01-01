@@ -1,0 +1,66 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "Phase F implementation, review and phase-end correction"
+  ],
+  "frozen_head": "d2a2ef7a679ddbab16e342dbd1e9f0a9451049af",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 174,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1113,
+      "limit": 1113
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "Phase F implemented all five approved acceptance anchors in three waves. The original aggressive review found important product defects, and the first conservative fix wave caught a false success message that blocked landing. The final wave required one test-only phase-end repair; a separate guide correction followed phase QA. The guide is the only tree change after the audited integration head, so the production counts, shipped UI and behavior evidence carry forward.\n\nMeasured authored growth was 629 Rust production lines and 91 hand-authored UI lines (+720 total) against the combined +893 live wave allowances. These totals exclude tests, generated API code, generated release assets and documentation. Seven historical crate ceiling entries affected five distinct crates. Six ceiling changes were applied, including both exact CLI adjustments. The last Store recut came back to its existing ceiling; the UI escalated count had included 77 test lines and did not need a budget increase.\n\n| Review scope | Findings | Disposition |\n| --- | ---: | --- |\n| Three waves | 26 | 19 fixed through eight grouped fixes, four duplicates, two declined, one deferred design decision |\n| Plan gate and hardening | 32 | One review finding and 31 hardening findings, all addressed in the plan |\n| Final phase review after the audit snapshot | 1 | Reject/withdraw guide corrected and rechecked |\n\nThe initial independent findings audit pinned b487568 and covered 58 findings. The later guide finding raises the recorded total to 59, with no unresolved finding in this phase. History-tab discoverability remains a follow-up awaiting evidence from a real consumer; no change to the approved layout was made here. Vue maintenance remains separate.\n\nThe narrowed bundle checks removed three measured production lines. The CLI grew overall. The other estimated removals do not count as measured savings when shared with feature work.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 8 | 3 | 0 | 5 | 0 |\n| schema | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 0 | 3 | 6 | 0 |\n| web | 3 | 0 | 0 | 3 | 0 |\n| web tests | 9 | 0 | 0 | 9 | 0 |",
+  "retrospective": {
+    "went_sideways": "Wave 1 omitted local --json handling and unmounted discussion during refresh. Wave 2 implemented the missing behaviors but treated typed daemon refusals as UNAVAILABLE, used success copy for failed writes and kept draft text across a changed digest. Tests asserted that copy rather than the required outcome. The replacement failure proof then added a 10-second process deadline, caught in Wave 3 and removed before final review. The guide omitted the rejection recovery until phase review. The invalid discussion fix SHA in manually copied close reasons also broke report collection until normalized to the independently verified commit.",
+    "helped": "The aggressive review found meaningful product defects early. Conservative QA prevented landing the false-success UI. Exact-pin State/Store fixtures, same-origin and submitted-identity separation, and a real binary reading controlled replies exposed defects on the actual command path. The two disposable browser product changes genuinely failed unchanged assertions; the normal run then passed. The focused phase-end test-only branch preserved all frozen wave evidence and was checked again on integration.",
+    "real_issues": "The meaningful failures were misleading success, erased error classification, lost or misbound drafts, overly broad examples-only notice, and a proof that would pass regardless of the application. Preserve the distinction between a refused write and an unknown outcome. Review exact pin, identity and outcome together. Treat the 10-second deadline as a fixture defect and the missing recovery guide as a user task gap.",
+    "recommendations": "Put one observable outcome matrix into the existing brief for risky writes and CLI changes: confirmed success, typed refusal, unknown transport result, and stale identity or pin. Exercise those cases through the UI or emitted CLI result using controlled inputs. For user-visible controls, put the recovery steps in the same sprint as the behavior. Compare production-only before and after counts using one scope. Resolve a fix SHA once at closure and reuse it in reports. Keep only the existing emergency hang guard around process/fixture synchronization. Use real consumer evidence before revisiting the approved Type page layout.",
+    "beads": [
+      {
+        "repo": "~/github/hexide-bd",
+        "ids": [
+          "hxd-wdbs",
+          "hxd-lvhm",
+          "hxd-pvt5"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "trs-wyl1"
+        ]
+      }
+    ],
+    "cancelled": []
+  }
+}

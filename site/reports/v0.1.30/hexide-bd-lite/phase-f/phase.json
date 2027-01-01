@@ -1,0 +1,387 @@
+{
+ "phase": "f",
+ "pr": {
+  "url": "https://github.com/randlee/trus/pull/69",
+  "number": "69"
+ },
+ "base": "e531dbd8b095dedb65ac75ce38dec1a2a2df3f2d",
+ "final": "d2a2ef7a679ddbab16e342dbd1e9f0a9451049af",
+ "start": "2027-01-01 08:42 UTC",
+ "end": "2027-01-01 11:56 UTC",
+ "wall_h": 3.2,
+ "headline": {
+  "prod_base": 4617,
+  "prod_final": 5246,
+  "prod_delta": 629,
+  "dev_hours": 2.7,
+  "findings": 26,
+  "fixed": 19,
+  "fix_beads": 9
+ },
+ "deliverables": [
+  {
+   "id": "ANC-022",
+   "what": "A signed-in approver rejects one exact proposed type with a reason.",
+   "wave": 1,
+   "status": "Delivered: the signed-in approver can reject or withdraw on one exact pin; stale decisions are refused and reasons remain in history."
+  },
+  {
+   "id": "ANC-023",
+   "what": "A person and a named agent can discuss a type version with messages tied to a pin.",
+   "wave": 1,
+   "status": "Delivered: human and submitted-agent comments carry exact pins and distinct attribution; earlier-pin discussion survives correction."
+  },
+  {
+   "id": "ANC-024",
+   "what": "Export all types in a selected eligible state to a portable folder and verify it offline.",
+   "wave": 1,
+   "status": "Delivered: selected locked or released definitions export with exact bytes and verify offline; failed bundles preserve the prior destination and return a typed diagnostic when available."
+  },
+  {
+   "id": "ANC-025",
+   "what": "See samples and sample-only changes during confirmation.",
+   "wave": 1,
+   "status": "Delivered: confirmation shows previous and current examples and labels a change as examples-only only when non-sample data is unchanged."
+  },
+  {
+   "id": "ANC-026",
+   "what": "Complete the scoped deferred cleanup and preserve meaningful browser checks.",
+   "wave": 1,
+   "status": "Delivered: Store shares exact-pin mapping and controlled browser regressions demonstrate both negative failures and the normal pass."
+  }
+ ],
+ "notes": {},
+ "agents": [
+  {
+   "agent": "lintel",
+   "dev_h": 1.4
+  },
+  {
+   "agent": "strut",
+   "dev_h": 0.5
+  },
+  {
+   "agent": "trestle",
+   "dev_h": 0.3
+  },
+  {
+   "agent": "trus-lead",
+   "dev_h": 0.3
+  },
+  {
+   "agent": "trus-qa",
+   "dev_h": 0.1
+  },
+  {
+   "agent": "arch-trus",
+   "dev_h": 0.1
+  }
+ ],
+ "waves": [
+  {
+   "wave": 1,
+   "deliverables": "ANC-022, ANC-023, ANC-024, ANC-025, ANC-026",
+   "start": "01-01 09:31",
+   "end": "01-01 10:41",
+   "wall_h": 1.2,
+   "dev_h": 1.3,
+   "freeze_to_triage_h": 0.2,
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 2,
+   "deliverables": "fix-only",
+   "start": "01-01 10:41",
+   "end": "01-01 11:16",
+   "wall_h": 0.6,
+   "dev_h": 0.6,
+   "freeze_to_triage_h": 0.2,
+   "blocked_h": 0.0
+  }
+ ],
+ "points": [
+  "base",
+  "w1",
+  "w2",
+  "w3",
+  "final"
+ ],
+ "crates": [
+  {
+   "crate": "api-types",
+   "limit": "",
+   "sizes": [
+    172,
+    174,
+    174,
+    174,
+    174
+   ],
+   "delta": 2
+  },
+  {
+   "crate": "cli",
+   "limit": "",
+   "sizes": [
+    826,
+    1095,
+    1113,
+    1113,
+    1113
+   ],
+   "delta": 287
+  },
+  {
+   "crate": "crates/cli",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "crates/daemon",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "crates/schema",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "crates/service",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "crates/store-sqlite",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "daemon",
+   "limit": "",
+   "sizes": [
+    1607,
+    1663,
+    1663,
+    1663,
+    1663
+   ],
+   "delta": 56
+  },
+  {
+   "crate": "schema",
+   "limit": "",
+   "sizes": [
+    736,
+    814,
+    814,
+    814,
+    814
+   ],
+   "delta": 78
+  },
+  {
+   "crate": "service",
+   "limit": "",
+   "sizes": [
+    307,
+    363,
+    363,
+    363,
+    363
+   ],
+   "delta": 56
+  },
+  {
+   "crate": "store-sqlite",
+   "limit": "",
+   "sizes": [
+    969,
+    1119,
+    1119,
+    1119,
+    1119
+   ],
+   "delta": 150
+  },
+  {
+   "crate": "ui",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  }
+ ],
+ "totals": [
+  4617,
+  5228,
+  5246,
+  5246,
+  5246
+ ],
+ "growth": [
+  {
+   "crate": "api-types",
+   "delta": 2,
+   "top_growth": "trs-phase-f.waves-wave_1.wave-dev_discussion_http (+2)",
+   "top_title": "Expose exact-pin comments and authenticated human rejection"
+  },
+  {
+   "crate": "cli",
+   "delta": 287,
+   "top_growth": "trs-phase-f.waves-wave_1.wave-dev_cli_commands (+143), trs-phase-f.waves-wave_1.wave-dev_bundle_files (+126), trs-phase-f.waves-wave_2.wave-fix_cli_local_output (+18)",
+   "top_title": "Wire batch export, offline verification and agent comments into the CLI"
+  },
+  {
+   "crate": "daemon",
+   "delta": 56,
+   "top_growth": "trs-phase-f.waves-wave_1.wave-dev_discussion_http (+56)",
+   "top_title": "Expose exact-pin comments and authenticated human rejection"
+  },
+  {
+   "crate": "schema",
+   "delta": 78,
+   "top_growth": "trs-phase-f.waves-wave_1.wave-dev_discussion_store (+78)",
+   "top_title": "Persist comments and enforce rejected pins transactionally"
+  },
+  {
+   "crate": "service",
+   "delta": 56,
+   "top_growth": "trs-phase-f.waves-wave_1.wave-dev_discussion_http (+56)",
+   "top_title": "Expose exact-pin comments and authenticated human rejection"
+  },
+  {
+   "crate": "store-sqlite",
+   "delta": 150,
+   "top_growth": "trs-phase-f.waves-wave_1.wave-dev_discussion_store (+150)",
+   "top_title": "Persist comments and enforce rejected pins transactionally"
+  }
+ ],
+ "reviewers": [
+  {
+   "reviewer": "hexide-bd-reviewer",
+   "findings": 21,
+   "fixed": 15,
+   "declined": 2,
+   "duplicate": 3,
+   "decline_rate": "10%"
+  },
+  {
+   "reviewer": "quality-mgr",
+   "findings": 5,
+   "fixed": 4,
+   "declined": 0,
+   "duplicate": 0,
+   "decline_rate": "0%"
+  }
+ ],
+ "repeats": [
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-f.12",
+   "again": "wave 2 trs-phase-f.27"
+  },
+  {
+   "file": "ui/src/App.vue",
+   "first": "wave 1 trs-phase-f.13",
+   "again": "wave 2 trs-phase-f.27"
+  }
+ ],
+ "verify": {
+  "fix touches file": 18,
+  "fix does not touch file": 1
+ },
+ "caused": [
+  {
+   "bead": "trs-phase-f.waves-wave_1.wave-dev_discussion_ui",
+   "findings": 5,
+   "title": "Add exact-pin discussion and reject to existing browser pages"
+  },
+  {
+   "bead": "trs-phase-f.waves-wave_1.wave-dev_cli_commands",
+   "findings": 5,
+   "title": "Wire batch export, offline verification and agent comments into the CLI"
+  },
+  {
+   "bead": "trs-phase-f.waves-wave_2.wave-fix_discussion",
+   "findings": 4,
+   "title": "Preserve discussion text and report exact-type write outcomes"
+  },
+  {
+   "bead": "trs-phase-f.waves-wave_1.wave-dev_phase_assembly",
+   "findings": 2,
+   "title": "Prove the daemon and browser workflows and shipped assets"
+  },
+  {
+   "bead": "trs-phase-a.waves-wave_1.wave-dev_store",
+   "findings": 2,
+   "title": ""
+  },
+  {
+   "bead": "trs-phase-f.waves-wave_3.wave-fix_cli_fault",
+   "findings": 2,
+   "title": "Carry typed daemon faults through bundle export"
+  },
+  {
+   "bead": "trs-phase-a.final_verify-wave_6.wave-fix_approval_source",
+   "findings": 1,
+   "title": ""
+  },
+  {
+   "bead": "trs-phase-a.final_fix-wave_2.wave-fix_web_actions",
+   "findings": 1,
+   "title": ""
+  },
+  {
+   "bead": "trs-phase-a.page_build-wave_5.wave-dev_page_wiring",
+   "findings": 1,
+   "title": ""
+  },
+  {
+   "bead": "trs-phase-f.waves-wave_1.wave-dev_bundle_files",
+   "findings": 1,
+   "title": "Write and verify portable export bundles offline"
+  }
+ ],
+ "phase_report": "phase-report.html"
+}
