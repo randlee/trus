@@ -1,0 +1,10 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["phase-end integration fixes (none)"],
+  "frozen_head": "50309689b40b5a6abc15f09825ab737f02371e43",
+  "crates": [],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no findings. There are no integration fixes to re-review: phase-d is still at the head of the phase review, the phase review and the architect final review raised no new finding, and no fix wave was added. The gate, phase_a, e2e and CI results in phase_review.json stand for this head. trs-phase-d.6 and .7 remain deferred."
+}

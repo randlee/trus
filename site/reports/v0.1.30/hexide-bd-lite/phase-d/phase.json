@@ -1,0 +1,252 @@
+{
+  "phase": "d",
+  "pr": {
+    "url": "https://github.com/randlee/trus/pull/53",
+    "number": "53"
+  },
+  "base": "ece4d27fc1e8ecd14e7d3ff0f7afa2e48ee9a0da",
+  "final": "50309689b40b5a6abc15f09825ab737f02371e43",
+  "start": "2027-01-01 04:22 UTC",
+  "end": "2027-01-01 05:20 UTC",
+  "wall_h": 1.0,
+  "headline": {
+    "prod_base": 4513,
+    "prod_final": 4518,
+    "prod_delta": 5,
+    "dev_hours": 0.2,
+    "findings": 5,
+    "fixed": 3,
+    "fix_beads": 2
+  },
+  "deliverables": [
+    {
+      "id": "H1",
+      "what": "Catalogue enum values and accurate released-state refusals",
+      "wave": 1,
+      "status": "Delivered. Numeric/mixed enum summaries and accurate state refusals are in the Store."
+    },
+    {
+      "id": "H2",
+      "what": "Release guide corrections and sitr capture recipe",
+      "wave": 1,
+      "status": "Delivered. The guide includes the sitr recipe and corrected backup/restore instructions; two recoverable output issues carry forward."
+    },
+    {
+      "id": "H3",
+      "what": "Individual Approval page proposal",
+      "wave": "",
+      "status": "Not delivered: held by owner pending use of the approved site in the live trial."
+    }
+  ],
+  "notes": {},
+  "agents": [
+    {
+      "agent": "strut",
+      "dev_h": 0.1
+    },
+    {
+      "agent": "trestle",
+      "dev_h": 0.1
+    },
+    {
+      "agent": "trus-qa",
+      "dev_h": 0.0
+    },
+    {
+      "agent": "arch-trus",
+      "dev_h": 0.0
+    }
+  ],
+  "waves": [
+    {
+      "wave": 1,
+      "deliverables": "H1, H2",
+      "start": "01-01 04:22",
+      "end": "01-01 05:20",
+      "wall_h": 1.0,
+      "dev_h": 0.2,
+      "freeze_to_triage_h": 0.7,
+      "blocked_h": 0.0
+    },
+    {
+      "wave": 2,
+      "deliverables": "fix-only",
+      "start": "01-01 04:40",
+      "end": "01-01 04:52",
+      "wall_h": 0.2,
+      "dev_h": 0.0,
+      "freeze_to_triage_h": 0.1,
+      "blocked_h": 0.0
+    },
+    {
+      "wave": 3,
+      "deliverables": "fix-only",
+      "start": "01-01 04:47",
+      "end": "01-01 04:54",
+      "wall_h": 0.1,
+      "dev_h": 0.0,
+      "freeze_to_triage_h": 0.1,
+      "blocked_h": 0.0
+    }
+  ],
+  "points": [
+    "base",
+    "w1",
+    "w2",
+    "w3",
+    "final"
+  ],
+  "crates": [
+    {
+      "crate": "api-types",
+      "limit": 185,
+      "sizes": [
+        172,
+        172,
+        172,
+        172,
+        172
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "cli",
+      "limit": 754,
+      "sizes": [
+        754,
+        754,
+        754,
+        754,
+        754
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "daemon",
+      "limit": 1607,
+      "sizes": [
+        1607,
+        1607,
+        1607,
+        1607,
+        1607
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "schema",
+      "limit": 748,
+      "sizes": [
+        733,
+        733,
+        733,
+        733,
+        733
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "service",
+      "limit": 320,
+      "sizes": [
+        301,
+        301,
+        301,
+        301,
+        301
+      ],
+      "delta": 0
+    },
+    {
+      "crate": "store-sqlite",
+      "limit": 951,
+      "sizes": [
+        946,
+        951,
+        951,
+        951,
+        951
+      ],
+      "delta": 5
+    }
+  ],
+  "totals": [
+    4513,
+    4518,
+    4518,
+    4518,
+    4518
+  ],
+  "growth": [
+    {
+      "crate": "api-types",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "cli",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "daemon",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "schema",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "service",
+      "delta": 0,
+      "top_growth": "",
+      "top_title": ""
+    },
+    {
+      "crate": "store-sqlite",
+      "delta": 5,
+      "top_growth": "trs-phase-d.hotfix-store_summary (+5)",
+      "top_title": "Keep number enum values and name the released state"
+    }
+  ],
+  "reviewers": [
+    {
+      "reviewer": "hexide-bd-reviewer",
+      "findings": 4,
+      "fixed": 2,
+      "declined": 0,
+      "duplicate": 0,
+      "decline_rate": "0%"
+    },
+    {
+      "reviewer": "quality-mgr",
+      "findings": 1,
+      "fixed": 1,
+      "declined": 0,
+      "duplicate": 0,
+      "decline_rate": "0%"
+    }
+  ],
+  "repeats": [],
+  "verify": {
+    "fix touches file": 3
+  },
+  "caused": [
+    {
+      "bead": "trs-phase-d.hotfix-guide",
+      "findings": 4,
+      "title": "Correct the release guide and add the sitr recipe"
+    },
+    {
+      "bead": "trs-phase-d.wave_2-fix_guide_accuracy",
+      "findings": 1,
+      "title": "Guard snapshot source and describe canonical layout"
+    }
+  ]
+}
