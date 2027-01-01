@@ -130,11 +130,19 @@ the limit receives HTTP 400 with `INPUT_INVALID` and a length-limit message.
 After the approver locks the Proposed version, run the entire Bash or zsh
 block below from a private working directory. It stages the response, exact
 pin and canonical definition before replacing their output files. If fetch,
-pin extraction, or export fails, the existing files keep their contents.
+pin extraction, or export fails, the existing files keep their contents. The
+block also refuses directories at any of the three output paths before fetching.
 Read the live `lock_id` from `locked-type.json`.
 
 ```sh
 (
+  for output in pin.json definition.json locked-type.json; do
+    if [ -d "$output" ]; then
+      printf 'Export destination is a directory: %s\n' "$output" >&2
+      exit 1
+    fi
+  done
+
   stage=$(mktemp -d ./.trus-export.XXXXXX) || exit 1
   trap 'rm -f "$stage/locked-type.json" "$stage/pin.json" "$stage/definition.json"; rmdir "$stage"' EXIT
 
