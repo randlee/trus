@@ -1,0 +1,327 @@
+{
+ "phase": "g",
+ "pr": {
+  "url": "https://github.com/randlee/trus/pull/76",
+  "number": "76"
+ },
+ "base": "c955d2aa800005483248a253b651b5d87ac6d517",
+ "final": "2a274de281e4237cae815a3dc6e026dac3e392c6",
+ "start": "2027-01-01 19:38 UTC",
+ "end": "2027-01-01 22:31 UTC",
+ "wall_h": 2.9,
+ "headline": {
+  "prod_base": 5246,
+  "prod_final": 5603,
+  "prod_delta": 357,
+  "dev_hours": 1.7,
+  "findings": 30,
+  "fixed": 24,
+  "fix_beads": 10
+ },
+ "deliverables": [
+  {
+   "id": "H1",
+   "what": "Web release version",
+   "wave": 1,
+   "status": "delivered. The web header shows the release version."
+  },
+  {
+   "id": "H2",
+   "what": "Shared comment and rejection editor",
+   "wave": 1,
+   "status": "delivered. Comment and Reject share one full-width editor."
+  },
+  {
+   "id": "H3",
+   "what": "Database History for future writes",
+   "wave": 1,
+   "status": "delivered. History groups future writes with actor attribution and exact-pin links where available."
+  },
+  {
+   "id": "H4",
+   "what": "Source syntax highlighting",
+   "wave": 1,
+   "status": "delivered. Type and Approval source uses language-aware coloring with a plain text fallback."
+  },
+  {
+   "id": "H5",
+   "what": "Reports on the current Proposed pin",
+   "wave": 1,
+   "status": "delivered. Reports on the current Proposed pin are visible before lock and carry through lock on that pin."
+  }
+ ],
+ "notes": {},
+ "agents": [
+  {
+   "agent": "lintel",
+   "dev_h": 1.1
+  },
+  {
+   "agent": "trestle",
+   "dev_h": 0.4
+  },
+  {
+   "agent": "strut",
+   "dev_h": 0.2
+  },
+  {
+   "agent": "trus-qa",
+   "dev_h": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "wave": 1,
+   "deliverables": "H1, H2, H3, H4, H5",
+   "start": "01-01 19:52",
+   "end": "01-01 20:49",
+   "wall_h": 0.9,
+   "dev_h": 1.0,
+   "freeze_to_triage_h": "",
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 2,
+   "deliverables": "fix-only",
+   "start": "01-01 21:06",
+   "end": "01-01 21:25",
+   "wall_h": 0.3,
+   "dev_h": 0.3,
+   "freeze_to_triage_h": "",
+   "blocked_h": 0.0
+  },
+  {
+   "wave": 3,
+   "deliverables": "fix-only",
+   "start": "01-01 21:37",
+   "end": "01-01 22:16",
+   "wall_h": 0.7,
+   "dev_h": 0.2,
+   "freeze_to_triage_h": 0.2,
+   "blocked_h": 0.0
+  }
+ ],
+ "points": [
+  "base",
+  "w1",
+  "w2",
+  "w3",
+  "final"
+ ],
+ "crates": [
+  {
+   "crate": "api-types",
+   "limit": 175,
+   "sizes": [
+    174,
+    181,
+    175,
+    175,
+    175
+   ],
+   "delta": 1
+  },
+  {
+   "crate": "cli",
+   "limit": 1146,
+   "sizes": [
+    1113,
+    1146,
+    1146,
+    1146,
+    1146
+   ],
+   "delta": 33
+  },
+  {
+   "crate": "daemon",
+   "limit": 1692,
+   "sizes": [
+    1663,
+    1706,
+    1692,
+    1692,
+    1692
+   ],
+   "delta": 29
+  },
+  {
+   "crate": "schema",
+   "limit": 914,
+   "sizes": [
+    814,
+    913,
+    914,
+    914,
+    914
+   ],
+   "delta": 100
+  },
+  {
+   "crate": "service",
+   "limit": 388,
+   "sizes": [
+    363,
+    395,
+    388,
+    388,
+    388
+   ],
+   "delta": 25
+  },
+  {
+   "crate": "store-sqlite",
+   "limit": 1288,
+   "sizes": [
+    1119,
+    1304,
+    1288,
+    1288,
+    1288
+   ],
+   "delta": 169
+  }
+ ],
+ "totals": [
+  5246,
+  5645,
+  5603,
+  5603,
+  5603
+ ],
+ "growth": [
+  {
+   "crate": "api-types",
+   "delta": 1,
+   "top_growth": "trs-phase-g.waves-wave_1.wave-dev_history_contract (+6), trs-phase-g.waves-wave_1.wave-dev_history_integration (+1)",
+   "top_title": "Define the History feed contract and fixtures"
+  },
+  {
+   "crate": "cli",
+   "delta": 33,
+   "top_growth": "trs-phase-g.waves-wave_1.wave-dev_history_integration (+33)",
+   "top_title": "Verify global History across daemon and browser"
+  },
+  {
+   "crate": "daemon",
+   "delta": 29,
+   "top_growth": "trs-phase-g.waves-wave_1.wave-dev_history_http (+36), trs-phase-g.waves-wave_1.wave-dev_history_integration (+7)",
+   "top_title": "History sprint 2: Expose a paginated activity read"
+  },
+  {
+   "crate": "schema",
+   "delta": 100,
+   "top_growth": "trs-phase-g.waves-wave_1.wave-dev_history_contract (+86), trs-phase-g.waves-wave_1.wave-dev_history_integration (+12), trs-phase-g.waves-wave_2.wave-fix_history_store_invariants (+1)",
+   "top_title": "Define the History feed contract and fixtures"
+  },
+  {
+   "crate": "service",
+   "delta": 25,
+   "top_growth": "trs-phase-g.waves-wave_1.wave-dev_history_integration (+21), trs-phase-g.waves-wave_1.wave-dev_history_http (+5), trs-phase-g.waves-wave_1.wave-dev_history_contract (+4)",
+   "top_title": "Verify global History across daemon and browser"
+  },
+  {
+   "crate": "store-sqlite",
+   "delta": 169,
+   "top_growth": "trs-phase-g.waves-wave_1.wave-dev_history_store (+158), trs-phase-g.waves-wave_1.wave-dev_history_contract (+15), trs-phase-g.waves-wave_1.wave-dev_proposed_reports (+12)",
+   "top_title": "History sprint 1: Record contract activity in SQLite"
+  }
+ ],
+ "reviewers": [
+  {
+   "reviewer": "hexide-bd-reviewer",
+   "findings": 27,
+   "fixed": 21,
+   "declined": 2,
+   "duplicate": 2,
+   "decline_rate": "7%"
+  },
+  {
+   "reviewer": "quality-mgr",
+   "findings": 3,
+   "fixed": 3,
+   "declined": 0,
+   "duplicate": 0,
+   "decline_rate": "0%"
+  }
+ ],
+ "repeats": [
+  {
+   "file": "ui/src/contracts/CodeBlock.vue",
+   "first": "wave 1 trs-phase-g.8",
+   "again": "wave 2 trs-phase-g.34"
+  },
+  {
+   "file": "ui/src/contracts/History.test.ts",
+   "first": "wave 1 trs-phase-g.16",
+   "again": "wave 2 trs-phase-g.30"
+  },
+  {
+   "file": "ui/test/history.spec.ts",
+   "first": "wave 2 trs-phase-g.32",
+   "again": "wave 3 trs-phase-g.35"
+  },
+  {
+   "file": "ui/test/history.spec.ts",
+   "first": "wave 2 trs-phase-g.31",
+   "again": "wave 3 trs-phase-g.35"
+  }
+ ],
+ "verify": {
+  "fix touches file": 22,
+  "fix does not touch file": 2
+ },
+ "caused": [
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-dev_history_web",
+   "findings": 7,
+   "title": "History sprint 3: Build a compact database-wide History page"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-dev_history_contract",
+   "findings": 3,
+   "title": "Define the History feed contract and fixtures"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-dev_history_integration",
+   "findings": 3,
+   "title": "Verify global History across daemon and browser"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_2.wave-fix_web_review",
+   "findings": 3,
+   "title": "Web review"
+  },
+  {
+   "bead": "trs-phase-g.hotfix-discussion_composer",
+   "findings": 2,
+   "title": "Use one full-width editor for comment and reject"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-dev_history_store",
+   "findings": 2,
+   "title": "History sprint 1: Record contract activity in SQLite"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-dev_syntax_highlighting",
+   "findings": 1,
+   "title": "Highlight stored code by language in Type and Approval"
+  },
+  {
+   "bead": "trs-phase-g.hotfix-web_version",
+   "findings": 1,
+   "title": "Show the shipped Trus version beside the web brand"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-dev_proposed_evidence_review",
+   "findings": 1,
+   "title": "Show Proposed case outcomes in the pre-lock review"
+  },
+  {
+   "bead": "trs-phase-g.waves-wave_1.wave-fix_web_version_payload",
+   "findings": 1,
+   "title": "Bundle only the version scalar and refresh the daemon UI payload"
+  }
+ ],
+ "phase_report": "phase-report.html"
+}
