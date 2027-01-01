@@ -40,7 +40,7 @@ cargo metadata --locked --format-version 1 --no-deps
 
 The tag planner reads the workspace version from the committed `HEAD`, prints
 its source SHA and the corresponding `prerelease/vX.Y.Z` tag, and makes no
-changes. At workspace version `0.1.2` the planned tag is `prerelease/v0.1.2`.
+changes. At workspace version `0.1.3` the planned tag is `prerelease/v0.1.3`.
 Run the planner again on the final candidate commit for its exact source SHA.
 
 The matrix declares x86-64 and ARM64 Linux, Intel and Apple silicon macOS, and
