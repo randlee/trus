@@ -75,7 +75,6 @@ function historyRoute(next: Route, replace = false, state: ApprovalDraft | null 
   const sameTypeRoute = sameType(old, next);
   window.history[replace ? 'replaceState' : 'pushState'](state, '', formatRoute(next));
   route.value = next;
-  routeError.value = '';
   error.value = '';
   if (sameTypeRoute) return;
   viewReadStamp += 1;
@@ -137,13 +136,15 @@ function currentType(next: Route, stamp: number) {
   return next.kind === 'type' && route.value.kind === 'type' && next.key.name === route.value.key.name &&
     next.key.version === route.value.key.version && stamp === viewReadStamp;
 }
-async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: TypeSummary[], stamp = ++viewReadStamp) {
+async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: TypeSummary[], stamp = ++viewReadStamp, preserve = false) {
   const key = next.key, auth = sessionGeneration;
   typeLoading.value = true;
   currentView.value = { key };
-  detail.value = null;
-  previous.value = null;
-  currentSummary.value = null;
+  if (!preserve) {
+    detail.value = null;
+    previous.value = null;
+    currentSummary.value = null;
+  }
   viewError.value = '';
   try {
     const latest = summaries ?? await refreshCatalogue();
@@ -170,19 +171,24 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
     if (auth === sessionGeneration && currentType(next, stamp)) viewError.value = cause instanceof Error ? cause.message : String(cause);
   } finally { if (stamp === viewReadStamp) typeLoading.value = false; }
 }
-async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, message: string) {
+async function writeDiscussion(write: (item: StoredType) => Promise<unknown>, message: string): Promise<boolean> {
   const active = route.value, item = detail.value, auth = sessionGeneration, stamp = viewReadStamp;
-  if (discussionBusy.value || active.kind !== 'type' || !item || !currentSummary.value || !session.value) return;
+  if (discussionBusy.value || active.kind !== 'type' || !item || !currentSummary.value || !session.value) return false;
   discussionBusy.value = true;
   error.value = '';
   actionOutcome.value = '';
   try {
     await write(item);
-    if (auth !== sessionGeneration || !currentType(active, stamp)) return;
-    actionOutcome.value = message;
-    await loadType(active);
+    if (auth !== sessionGeneration) return false;
+    actionOutcome.value = `${message} ${item.pin.key.name} · ${item.pin.key.version}`;
+    if (currentType(active, stamp)) await loadType(active, undefined, stamp, true);
+    return true;
   } catch (cause) {
-    if (auth === sessionGeneration && currentType(active, stamp)) fail(cause, auth);
+    if (auth !== sessionGeneration) return false;
+    const unknown = cause instanceof TrusError && ['CONNECTION', 'UNAVAILABLE'].includes(cause.code);
+    actionOutcome.value = `${message} ${item.pin.key.name} · ${item.pin.key.version} ${unknown ? 'outcome unknown' : 'refused'}: ${cause instanceof Error ? cause.message : String(cause)}`;
+    fail(cause, auth, false);
+    return false;
   } finally {
     discussionBusy.value = false;
   }
@@ -194,6 +200,7 @@ function decideType(action: 'reject' | 'withdraw', reason: string) {
   return writeDiscussion(item => api.reject({ target: { pin: item.pin, review_token: item.review_token }, action, reason }),
     action === 'reject' ? 'Type rejected.' : 'Rejection withdrawn.');
 }
+const discussionWrite = { comment: addComment, decision: decideType };
 async function enterRoute(next: Route, old: Route, state: unknown) {
   if (next.kind === 'catalogue') {
     if (old.kind !== 'catalogue' || !catalogueLoaded.value || catalogueStale.value) retryCatalogue();
@@ -393,7 +400,7 @@ onUnmounted(() => {
   <main v-else-if="route.kind === 'catalogue'" class="page-content"><h1>Types</h1></main>
   <main v-else-if="route.kind === 'type'" class="page-content">
     <h1 v-if="!detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
-    <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" :session="session" :discussion-busy="discussionBusy" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" @comment="addComment" @decision="decideType" />
+    <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" :session="session" :discussion-busy="discussionBusy" :discussion-write="discussionWrite" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
   </main>
   <Approval v-else-if="route.kind === 'approval'" :review="snapshot?.review ?? null" :rows="snapshot?.rows ?? []" :acknowledged="acknowledged" :ready="approvalReady" :busy="transitioning" @acknowledgement="acknowledged = $event" @confirm="confirmReview" @cancel="cancelReview" />
   <main v-else class="page-content"><SignIn @submit="signIn" /></main>
