@@ -384,7 +384,12 @@ impl ContractStore for Store {
         })
         .await
     }
-    async fn put_draft(&self, input: AddRequest) -> Result<Pin, Fault> {
+    async fn put_draft(
+        &self,
+        input: AddRequest,
+        _at: u64,
+        _submitted_actor: Option<&str>,
+    ) -> Result<Pin, Fault> {
         self.contract_transaction(|tx| {
             let input = input.clone();
             Box::pin(async move {
@@ -572,7 +577,12 @@ impl ContractStore for Store {
         })
         .await
     }
-    async fn drop_unlocked(&self, k: &TypeKey) -> Result<(), Fault> {
+    async fn drop_unlocked(
+        &self,
+        k: &TypeKey,
+        _at: u64,
+        _submitted_actor: Option<&str>,
+    ) -> Result<(), Fault> {
         let k = k.clone();
         self.contract_transaction(|tx| {
             let k = k.clone();
@@ -588,7 +598,12 @@ impl ContractStore for Store {
         })
         .await
     }
-    async fn record_evidence(&self, input: EvidenceRequest, at: u64) -> Result<(), Fault> {
+    async fn record_evidence(
+        &self,
+        input: EvidenceRequest,
+        at: u64,
+        _submitted_actor: Option<&str>,
+    ) -> Result<(), Fault> {
         self.contract_transaction(|tx| {
             let input = input.clone();
             Box::pin(async move {
