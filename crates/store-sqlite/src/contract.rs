@@ -77,6 +77,9 @@ fn filter(k: &TypeKey) -> Filter {
         .eq("name", val(&k.name))
         .eq("version", val(&k.version))
 }
+fn stage_filter(k: &TypeKey, stage: SignOffStage) -> Filter {
+    filter(k).eq("stage", val(&serde_json::json!(stage).to_string()))
+}
 #[derive(Debug)]
 struct PortFault(Fault);
 impl std::fmt::Display for PortFault {
@@ -128,8 +131,8 @@ async fn row_for<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<TypeRow, StorageError
         .await?
         .ok_or_else(|| err(ErrorCode::NotFound, "type not found"))
 }
-fn checked(row: &TypeRow, pin: &Pin) -> Result<(), StorageError> {
-    if row.0[3] != pin.digest {
+fn checked(row: &TypeRow, digest: &str) -> Result<(), StorageError> {
+    if row.0[3] != digest {
         return Err(err(ErrorCode::PinMismatch, "pin does not match"));
     }
     Ok(())
@@ -260,8 +263,7 @@ async fn clear_stage<T: Tx>(
     k: &TypeKey,
     stage: SignOffStage,
 ) -> Result<(), StorageError> {
-    tx.delete_where::<SignRow>(&filter(k).eq("stage", val(&serde_json::json!(stage).to_string())))
-        .await?;
+    tx.delete_where::<SignRow>(&stage_filter(k, stage)).await?;
     Ok(())
 }
 fn state_text(state: TypeState) -> Result<String, StorageError> {
@@ -304,7 +306,7 @@ impl ContractStore for Store {
             let p = p.clone();
             Box::pin(async move {
                 let row = row_for(tx, &p.key).await?;
-                checked(&row, &p)?;
+                checked(&row, &p.digest)?;
                 if !matches!(read_state(&row)?, TypeState::Locked | TypeState::Released) {
                     return Err(err(ErrorCode::StateConflict, "not locked"));
                 }
@@ -324,22 +326,18 @@ impl ContractStore for Store {
             Box::pin(async move {
                 if let Some(old) = tx.get::<TypeRow>(&key(&input.key)).await? {
                     if let Some(expected) = &input.if_draft_digest {
+                        let conflict =
+                            || err(ErrorCode::StateConflict, "type is not an unreviewed draft");
                         if read_state(&old)? != TypeState::Draft {
-                            return Err(err(
-                                ErrorCode::StateConflict,
-                                "type is not an unreviewed draft",
-                            ));
+                            return Err(conflict());
                         }
-                        if old.0[3] != *expected {
-                            return Err(err(ErrorCode::PinMismatch, "pin does not match"));
-                        }
-                        let stage = serde_json::json!(SignOffStage::First).to_string();
-                        let first = filter(&input.key).eq("stage", val(&stage));
-                        if tx.count::<SignRow>(&first).await? != 0 {
-                            return Err(err(
-                                ErrorCode::StateConflict,
-                                "type is not an unreviewed draft",
-                            ));
+                        checked(&old, expected)?;
+                        if tx
+                            .count::<SignRow>(&stage_filter(&input.key, SignOffStage::First))
+                            .await?
+                            != 0
+                        {
+                            return Err(conflict());
                         }
                     } else {
                         editable(&old)?;
@@ -372,7 +370,7 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 let mut row = row_for(tx, &input.pin.key).await?;
-                checked(&row, &input.pin)?;
+                checked(&row, &input.pin.digest)?;
                 editable(&row)?;
                 let stored = load(tx, &row).await?;
                 if stored.state == TypeState::Draft
@@ -435,7 +433,7 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 let row = row_for(tx, &input.pin.key).await?;
-                checked(&row, &input.pin)?;
+                checked(&row, &input.pin.digest)?;
                 if read_state(&row)? != TypeState::Locked {
                     return Err(err(ErrorCode::StateConflict, "type is not locked"));
                 }
