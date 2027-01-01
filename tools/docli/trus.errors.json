@@ -14,7 +14,9 @@
     },
     {
       "name": "CONFIG"
-    }
+    },
+    { "name": "RUNTIME" },
+    { "name": "DAEMON" }
   ],
   "errors": [
     {
@@ -270,30 +272,6 @@
       "shares_wire": false
     },
     {
-      "code": "CFG.AMBIGUOUS_FILE",
-      "crate": "sc-config",
-      "module": "sc_config::codes",
-      "class": "CONFIG",
-      "message": "More than one file matched a configuration layer.",
-      "hint": "",
-      "description": "CLI exit 1. Keep one intended file for the layer.",
-      "severity": "error",
-      "placeholders": [],
-      "shares_wire": false
-    },
-    {
-      "code": "CFG.UNSUPPORTED_FORMAT",
-      "crate": "sc-config",
-      "module": "sc_config::codes",
-      "class": "CONFIG",
-      "message": "The configuration file format is unsupported.",
-      "hint": "",
-      "description": "CLI exit 1. Use a supported configuration format.",
-      "severity": "error",
-      "placeholders": [],
-      "shares_wire": false
-    },
-    {
       "code": "CFG.OVERRIDE",
       "crate": "sc-config",
       "module": "sc_config::codes",
@@ -330,28 +308,144 @@
       "shares_wire": false
     },
     {
-      "code": "CFG.UNKNOWN_KEY",
-      "crate": "sc-config",
-      "module": "sc_config::codes",
-      "class": "CONFIG",
-      "message": "The configuration contains an unrecognized key.",
-      "hint": "",
-      "description": "CLI exit 1. Correct the named configuration field.",
-      "severity": "error",
-      "placeholders": [],
-      "shares_wire": false
+      "code": "RUNTIME.HOST_REJECTED", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "The request host does not match daemon admission rules.",
+      "description": "HTTP 400 in the runtime error envelope. Contract CLI commands that do not recognize the runtime code surface UNAVAILABLE.",
+      "hint": "", "placeholders": [], "shares_wire": false
     },
     {
-      "code": "CFG.SOURCE",
-      "crate": "sc-config",
-      "module": "sc_config::codes",
-      "class": "CONFIG",
-      "message": "The configuration source could not supply its values.",
-      "hint": "",
-      "description": "CLI exit 1. Inspect the source diagnostic.",
-      "severity": "error",
-      "placeholders": [],
-      "shares_wire": false
+      "code": "RUNTIME.REQUEST_TIMEOUT", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "A request exceeded its handler deadline.",
+      "description": "HTTP 503 in the runtime error envelope.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.DRAIN_TIMEOUT", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "An in-flight request exceeded the shutdown drain deadline.",
+      "description": "HTTP 503 in the runtime error envelope.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.STORES_FAILED", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "Opening stores or configuring their application services failed.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. DAEMON.CONTRACTS can appear as a nested cause.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.BIND_FAILED", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "The daemon could not bind its listener.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. The cause can identify a transport bind, endpoint lock or socket-path failure.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.ENDPOINT_FAILED", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "The daemon could not resolve its configured endpoint.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. The nested transport code describes the invalid or unavailable endpoint.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.HOST_ENTRY_INVALID", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "A configured allowed host is invalid.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. Correct the runtime allowed-host configuration.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.LOCK_HELD", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "Another process holds the daemon instance lock.",
+      "description": "Daemon startup diagnostic on stderr, exit 1.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.INSTANCE_FAILED", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "The daemon could not prepare or open its instance lock.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. Inspect the reported operation and path.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.SERVE_FAILED", "crate": "sc-runtime", "module": "sc_runtime::codes",
+      "class": "RUNTIME", "severity": "error",
+      "message": "The daemon could not register shutdown handling or serve its listener.",
+      "description": "Daemon diagnostic on stderr, exit 1. This can occur at startup or while serving.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "DAEMON.CONTRACTS", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The daemon could not configure type-release services.",
+      "description": "Nested cause in RUNTIME.STORES_FAILED. Check the configured approver password hash.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "DAEMON.UI_EXTRACT", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The daemon could not extract the bundled approval UI.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. Check the temporary directory.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "DAEMON.OBSERVABILITY", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The daemon could not initialize logging or attach its store logs.",
+      "description": "Daemon startup diagnostic on stderr, exit 1.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "DAEMON.OBSERVABILITY_SHUTDOWN", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The daemon could not shut down its log sinks.",
+      "description": "May be the primary daemon stderr diagnostic with exit 1, or a secondary diagnostic appended to the primary failure.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.UI_DIR_INVALID", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The configured UI directory does not contain index.html.",
+      "description": "Daemon startup diagnostic on stderr, exit 1.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.UI_DIR_RELATIVE", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The UI directory supplied by the environment was relative.",
+      "description": "Daemon startup diagnostic on stderr, exit 1. Use an absolute path.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "RUNTIME.CURRENT_DIR_FAILED", "crate": "trus-daemon", "module": "trus_daemon::composition",
+      "class": "DAEMON", "severity": "error",
+      "message": "The daemon could not determine the working directory to resolve a relative UI path.",
+      "description": "Daemon startup diagnostic on stderr, exit 1.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "TRANSPORT.BIND", "crate": "sc-transport", "module": "sc_transport::codes",
+      "class": "TRANSPORT", "severity": "error",
+      "message": "The transport could not open or bind the daemon listener.",
+      "description": "Nested cause in RUNTIME.BIND_FAILED. Inspect the endpoint and operating system diagnostic.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "TRANSPORT.NOT_A_SOCKET", "crate": "sc-transport", "module": "sc_transport::codes",
+      "class": "TRANSPORT", "severity": "error",
+      "message": "The Unix socket path points to a non-socket file.",
+      "description": "Nested cause in RUNTIME.BIND_FAILED.",
+      "hint": "", "placeholders": [], "shares_wire": false
+    },
+    {
+      "code": "TRANSPORT.ENDPOINT_BUSY", "crate": "sc-transport", "module": "sc_transport::codes",
+      "class": "TRANSPORT", "severity": "error",
+      "message": "Another listener holds the Unix socket endpoint lock.",
+      "description": "Nested cause in RUNTIME.BIND_FAILED.",
+      "hint": "", "placeholders": [], "shares_wire": false
     }
   ]
 }
