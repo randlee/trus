@@ -3,7 +3,8 @@ export type CatalogueTab = 'needs-you' | 'needs-evidence' | 'draft' | 'released'
 export type TypeTab = 'overview' | 'changes' | 'code' | 'evidence' | 'history';
 export type Route =
   | { kind: 'catalogue'; tab: CatalogueTab; query: string; version: string; page: number }
-  | { kind: 'type'; key: TypeKey; tab: TypeTab; language?: string }
+  | { kind: 'type'; key: TypeKey; tab: TypeTab; language?: string; expectedDigest?: string }
+  | { kind: 'history' }
   | { kind: 'approval'; action: Action }
   | { kind: 'signin' };
 
@@ -25,6 +26,7 @@ export function parseRoute(hash: string): Route | null {
   const parts = path.split('/');
   if (parts[0] !== '') return null;
   if (parts[1] === 'signin' && parts.length === 2 && !query) return { kind: 'signin' };
+  if (parts[1] === 'history' && parts.length === 2 && !query) return { kind: 'history' };
   if (parts[1] === 'approve' && parts.length === 3 && !query && actions.includes(parts[2] as Action)) {
     return { kind: 'approval', action: parts[2] as Action };
   }
@@ -44,21 +46,26 @@ export function parseRoute(hash: string): Route | null {
     if (!Number.isSafeInteger(page) || page < 1 || (values.page !== undefined && !/^[1-9]\d*$/.test(values.page))) return null;
     return { kind: 'catalogue', tab: tab as CatalogueTab, query: values.q ?? '', version: values.version ?? '', page };
   }
-  if (parts[1] === 'type' && (parts.length === 5 || parts.length === 6) && !query) {
+  if (parts[1] === 'type' && (parts.length === 5 || parts.length === 6)) {
     const name = decode(parts[2] ?? ''), version = decode(parts[3] ?? ''), tab = decode(parts[4] ?? '');
     const language = parts.length === 6 ? decode(parts[5] ?? '') : undefined;
     if (!name || !version || !validKey(name) || !validKey(version) || !tab || !typeTabs.includes(tab as TypeTab)) return null;
+    const params = new URLSearchParams(query);
+    const expectedDigest = params.get('digest') ?? undefined;
+    if ([...params.keys()].some(key => key !== 'digest') || params.getAll('digest').length > 1 ||
+      (expectedDigest !== undefined && !/^[a-f0-9]{64}$/.test(expectedDigest))) return null;
     if (parts.length === 6) {
       if (!language || tab !== 'code') return null;
-      return { kind: 'type', key: { name, version }, tab: tab as TypeTab, language };
+      return { kind: 'type', key: { name, version }, tab: tab as TypeTab, language, expectedDigest };
     }
-    return { kind: 'type', key: { name, version }, tab: tab as TypeTab };
+    return { kind: 'type', key: { name, version }, tab: tab as TypeTab, expectedDigest };
   }
   return null;
 }
 
 export function formatRoute(route: Route): string {
   if (route.kind === 'signin') return '#/signin';
+  if (route.kind === 'history') return '#/history';
   if (route.kind === 'approval') {
     if (!actions.includes(route.action)) throw new TypeError('Invalid approval action');
     return `#/approve/${route.action}`;
@@ -72,7 +79,9 @@ export function formatRoute(route: Route): string {
     const suffix = params.toString();
     return `#/types/${route.tab}${suffix ? `?${suffix}` : ''}`;
   }
-  if (!validKey(route.key.name) || !validKey(route.key.version) || !typeTabs.includes(route.tab) || (route.language !== undefined && (!route.language || route.tab !== 'code'))) throw new TypeError('Invalid type route');
+  if (!validKey(route.key.name) || !validKey(route.key.version) || !typeTabs.includes(route.tab) || (route.language !== undefined && (!route.language || route.tab !== 'code')) ||
+    (route.expectedDigest !== undefined && !/^[a-f0-9]{64}$/.test(route.expectedDigest))) throw new TypeError('Invalid type route');
   const base = `#/type/${encodeURIComponent(route.key.name)}/${encodeURIComponent(route.key.version)}/${route.tab}`;
-  return route.language === undefined ? base : `${base}/${encodeURIComponent(route.language)}`;
+  const path = route.language === undefined ? base : `${base}/${encodeURIComponent(route.language)}`;
+  return route.expectedDigest === undefined ? path : `${path}?digest=${route.expectedDigest}`;
 }
