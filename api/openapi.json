@@ -145,6 +145,31 @@
         ],
         "type": "string"
       },
+      "CommentRequest": {
+        "description": "An exact-pin comment submission.",
+        "properties": {
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Exact type version and digest."
+          },
+          "submitted_by": {
+            "description": "Optional submitted identity for an agent comment.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "Comment text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "text"
+        ],
+        "type": "object"
+      },
       "ContractFailure": {
         "description": "A failed type-release response.",
         "properties": {
@@ -1203,6 +1228,37 @@
           "status"
         ],
         "type": "object"
+      },
+      "RejectRequest": {
+        "description": "A rejection or withdrawal with the state token seen by the approver.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/RejectionAction",
+            "description": "Decision to record."
+          },
+          "reason": {
+            "description": "Reason for the decision.",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ReviewedType",
+            "description": "Exact reviewed pin and its current token."
+          }
+        },
+        "required": [
+          "target",
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "RejectionAction": {
+        "description": "Decision to record against an exact pin.",
+        "enum": [
+          "reject",
+          "withdraw"
+        ],
+        "type": "string"
       },
       "ReviewedType": {
         "description": "Selected pin and the state token seen during review.",
@@ -2297,6 +2353,85 @@
         "tags": []
       }
     },
+    "/trus/types/comment": {
+      "post": {
+        "description": "Append an exact-pin comment with a same-origin session or an explicit agent identity.",
+        "operationId": "comment_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_TypeKey"
+                }
+              }
+            },
+            "description": "Comment recorded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid comment or mixed identity"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin mismatch"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
     "/trus/types/drop": {
       "post": {
         "description": "Drop an unlocked type version.",
@@ -2351,6 +2486,85 @@
               }
             },
             "description": "Type state conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Operation unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
+    "/trus/types/reject": {
+      "post": {
+        "description": "Reject an exact Proposed pin or withdraw its rejection as the signed-in approver.",
+        "operationId": "reject_type",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_StoredType"
+                }
+              }
+            },
+            "description": "Operation succeeded"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid decision"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Approval session required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Type version not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Pin or state conflict"
           },
           "500": {
             "content": {

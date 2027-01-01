@@ -31,6 +31,8 @@ pub enum TrusRequest {
     FirstReview(FirstReview),
     Evidence(EvidenceRequest),
     Drop(TypeKey),
+    Comment(CommentRequest),
+    Reject(RejectRequest),
     Export(Pin),
     List(Option<String>),
     Show(TypeKey),

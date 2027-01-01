@@ -472,6 +472,16 @@ fn state_free_openapi_describes_the_exact_live_routes_and_statuses() {
             "post",
             &["200", "400", "404", "409", "500"],
         ),
+        (
+            "/trus/types/comment",
+            "post",
+            &["200", "400", "401", "404", "409", "500"],
+        ),
+        (
+            "/trus/types/reject",
+            "post",
+            &["200", "400", "401", "404", "409", "500"],
+        ),
         ("/trus/export", "get", &["200", "400", "404", "409", "500"]),
         ("/trus/type", "get", &["200", "400", "404", "500"]),
         ("/trus/group/review", "post", &["200", "400", "401", "500"]),
@@ -588,4 +598,317 @@ async fn authored_typos_fail_before_http_dispatch() {
         );
     }
     assert!(calls.calls().is_empty());
+}
+
+#[tokio::test]
+async fn discussion_routes_keep_agent_comments_separate_from_session_authority() {
+    use api_types::contract::{CommentRequest, RejectRequest};
+
+    let (app, calls, clock) = web_app(Some(credentials()), Ok(json!({})));
+    let cookie = sign_in(&app, "/trus/session", ORIGIN, 28_900, false).await;
+    let pin = fixture()["show_response"]["data"]["pin"].clone();
+    let human = json!({"pin":pin,"text":"human note"});
+    let agent = json!({"pin":pin,"text":"agent note","submitted_by":"agent@team"});
+    let mut decision = json!({
+        "target":{"pin":pin,"review_token":"a".repeat(64)},
+        "action":"reject","reason":"needs work"
+    });
+    for (body, origin, cookies, status, code) in [
+        (
+            &human,
+            None,
+            None,
+            StatusCode::UNAUTHORIZED,
+            "SESSION_REQUIRED",
+        ),
+        (
+            &human,
+            Some("http://127.0.0.1:4178"),
+            Some(cookie.as_str()),
+            StatusCode::UNAUTHORIZED,
+            "SESSION_REQUIRED",
+        ),
+        (
+            &human,
+            Some(ORIGIN),
+            Some("trus_session=invalid"),
+            StatusCode::UNAUTHORIZED,
+            "SESSION_REQUIRED",
+        ),
+        (
+            &agent,
+            Some(ORIGIN),
+            Some(cookie.as_str()),
+            StatusCode::BAD_REQUEST,
+            "INPUT_INVALID",
+        ),
+        (
+            &agent,
+            None,
+            Some("trus_session=invalid"),
+            StatusCode::BAD_REQUEST,
+            "INPUT_INVALID",
+        ),
+    ] {
+        let req = request(
+            Method::POST,
+            "/trus/types/comment",
+            Some(&body.to_string()),
+            origin,
+            cookies,
+        );
+        error_code(send(&app, req).await, status, code);
+    }
+    let mut malformed = request(
+        Method::POST,
+        "/trus/types/comment",
+        Some(&agent.to_string()),
+        None,
+        None,
+    );
+    malformed.headers_mut().insert(
+        header::COOKIE,
+        axum::http::HeaderValue::from_bytes(b"trus_session=invalid; other=\x80").unwrap(),
+    );
+    error_code(
+        send(&app, malformed).await,
+        StatusCode::UNAUTHORIZED,
+        "SESSION_REQUIRED",
+    );
+    for action in ["reject", "withdraw"] {
+        decision["action"] = json!(action);
+        let mut forged = decision.clone();
+        forged["submitted_by"] = json!("agent@team");
+        for (body, origin, cookies) in [
+            (&forged, Some(ORIGIN), None),
+            (
+                &decision,
+                Some("http://127.0.0.1:4178"),
+                Some(cookie.as_str()),
+            ),
+        ] {
+            let req = request(
+                Method::POST,
+                "/trus/types/reject",
+                Some(&body.to_string()),
+                origin,
+                cookies,
+            );
+            error_code(
+                send(&app, req).await,
+                StatusCode::UNAUTHORIZED,
+                "SESSION_REQUIRED",
+            );
+        }
+    }
+    assert!(calls.calls().is_empty());
+    let human_actor = Some(Actor {
+        name: "fixture-approver".into(),
+    });
+    for (body, origin, cookies) in [
+        (&human, Some(ORIGIN), Some(cookie.as_str())),
+        (&agent, None, None),
+    ] {
+        let req = request(
+            Method::POST,
+            "/trus/types/comment",
+            Some(&body.to_string()),
+            origin,
+            cookies,
+        );
+        assert_eq!(send(&app, req).await.0, StatusCode::OK);
+    }
+    let mut expected = vec![
+        (
+            TrusRequest::Comment(serde_json::from_value::<CommentRequest>(human.clone()).unwrap()),
+            human_actor.clone(),
+        ),
+        (
+            TrusRequest::Comment(serde_json::from_value::<CommentRequest>(agent).unwrap()),
+            None,
+        ),
+    ];
+    for action in ["reject", "withdraw"] {
+        decision["action"] = json!(action);
+        let req = request(
+            Method::POST,
+            "/trus/types/reject",
+            Some(&decision.to_string()),
+            Some(ORIGIN),
+            Some(&cookie),
+        );
+        assert_eq!(send(&app, req).await.0, StatusCode::OK);
+        expected.push((
+            TrusRequest::Reject(serde_json::from_value::<RejectRequest>(decision.clone()).unwrap()),
+            human_actor.clone(),
+        ));
+    }
+
+    clock.0.store(28_900, Ordering::Relaxed);
+    for (path, body) in [
+        ("/trus/types/comment", &human),
+        ("/trus/types/reject", &decision),
+    ] {
+        let req = request(
+            Method::POST,
+            path,
+            Some(&body.to_string()),
+            Some(ORIGIN),
+            Some(&cookie),
+        );
+        error_code(
+            send(&app, req).await,
+            StatusCode::UNAUTHORIZED,
+            "SESSION_REQUIRED",
+        );
+    }
+    assert_eq!(calls.calls(), expected);
+}
+
+#[tokio::test]
+async fn discussion_http_preserves_release_fields_and_reports_exact_pin_faults() {
+    use api_types::contract::{
+        Action, ContractStore, DiscussionEntry, EvidenceInput, EvidenceRequest, ReviewedType,
+        TransitionRequest,
+    };
+
+    let directory = tempfile::tempdir().unwrap();
+    let store = store_sqlite::open(&store_sqlite::OpenConfig::sqlite(
+        directory.path().join("discussion.db"),
+    ))
+    .await
+    .unwrap();
+    let clock = Arc::new(FixedClock(AtomicU64::new(100)));
+    let app = contract_routes(
+        service::Contracts::new(store.clone(), clock.clone()),
+        WebSessions::new(Some(credentials()), clock).unwrap(),
+    )
+    .into();
+    let cookie = sign_in(&app, "/trus/session", ORIGIN, 28_900, false).await;
+    let fixture = fixture();
+    let pin = store
+        .put_draft(serde_json::from_value(fixture["add_request"].clone()).unwrap())
+        .await
+        .unwrap();
+    store
+        .first_review(
+            serde_json::from_value(fixture["first_review"].clone()).unwrap(),
+            1,
+        )
+        .await
+        .unwrap();
+    let proposed = store.get(&pin.key).await.unwrap();
+    let transition = |action, review_token| TransitionRequest {
+        group: GroupRequest {
+            action,
+            selection: vec![ReviewedType {
+                pin: pin.clone(),
+                review_token,
+            }],
+        },
+        actor: Actor {
+            name: "fixture-approver".into(),
+        },
+        at: 2,
+    };
+    let locked = store
+        .transition(transition(Action::Lock, proposed.review_token))
+        .await
+        .unwrap()
+        .remove(0);
+    let mut report: EvidenceRequest =
+        serde_json::from_value(fixture["report_request"].clone()).unwrap();
+    report.lock_id = locked.lock_id.clone().unwrap();
+    store.record_evidence(report, 3).await.unwrap();
+    let ready = store.get(&pin.key).await.unwrap();
+    let mut qa: EvidenceRequest = serde_json::from_value(fixture["qa_request"].clone()).unwrap();
+    qa.lock_id = locked.lock_id.unwrap();
+    if let EvidenceInput::Qa(ref mut review) = qa.evidence {
+        review.evidence_digest = ready.evidence_digest;
+    } else {
+        panic!("expected QA fixture");
+    }
+    store.record_evidence(qa, 4).await.unwrap();
+    let ready = store.get(&pin.key).await.unwrap();
+    let released = store
+        .transition(transition(Action::Release, ready.review_token))
+        .await
+        .unwrap()
+        .remove(0);
+
+    let show = || {
+        request(
+            Method::GET,
+            "/trus/type?name=Rust::Type&version=0.10",
+            None,
+            None,
+            None,
+        )
+    };
+    let (_, _, before) = send(&app, show()).await;
+    assert!(before["data"].get("discussion").is_none());
+    let (_, _, catalogue) = send(&app, request(Method::GET, "/trus/types", None, None, None)).await;
+    assert!(catalogue["data"][0].get("current_rejection").is_none());
+    let decision = json!({"target":{"pin":pin,"review_token":"f".repeat(64)},"action":"reject","reason":"stale"});
+    error_code(
+        send(
+            &app,
+            request(
+                Method::POST,
+                "/trus/types/reject",
+                Some(&decision.to_string()),
+                Some(ORIGIN),
+                Some(&cookie),
+            ),
+        )
+        .await,
+        StatusCode::CONFLICT,
+        "STATE_CONFLICT",
+    );
+    let mut comment = json!({"pin":pin,"text":"release note","submitted_by":"agent@team"});
+    comment["pin"]["digest"] = json!("f".repeat(64));
+    error_code(
+        send(
+            &app,
+            request(
+                Method::POST,
+                "/trus/types/comment",
+                Some(&comment.to_string()),
+                None,
+                None,
+            ),
+        )
+        .await,
+        StatusCode::CONFLICT,
+        "PIN_MISMATCH",
+    );
+    assert_eq!(send(&app, show()).await.2, before);
+    comment["pin"]["digest"] = json!(pin.digest);
+    let (status, _, body) = send(
+        &app,
+        request(
+            Method::POST,
+            "/trus/types/comment",
+            Some(&comment.to_string()),
+            None,
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({"ok":true,"data":pin.key}));
+    let (_, _, mut after) = send(&app, show()).await;
+    let entries: Vec<DiscussionEntry> = serde_json::from_value(
+        after["data"]
+            .as_object_mut()
+            .unwrap()
+            .remove("discussion")
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0].pin, released.pin);
+    assert_eq!(entries[0].text, "release note");
+    assert_eq!(entries[0].at, 100);
+    assert_eq!(after, before);
 }

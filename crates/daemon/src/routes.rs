@@ -48,9 +48,9 @@ async fn ready_route(State(stores): State<Stores>) -> Envelope<ReadyBody> {
 use std::net::IpAddr;
 
 use api_types::contract::{
-    AddRequest, ContractApplication, ErrorCode, EvidenceRequest, ExportDocument, Fault,
-    FirstReview, GroupRequest, GroupReview, Pin, SessionInfo, SignInRequest, StoredType,
-    TrusRequest, TrusResponse, TypeKey, TypeSummary,
+    AddRequest, CommentRequest, ContractApplication, ErrorCode, EvidenceRequest, ExportDocument,
+    Fault, FirstReview, GroupRequest, GroupReview, Pin, RejectRequest, SessionInfo, SignInRequest,
+    StoredType, TrusRequest, TrusResponse, TypeKey, TypeSummary,
 };
 use axum::{
     Json,
@@ -341,11 +341,11 @@ fn set_cookie<T: serde::Serialize>(data: T, value: &str, age: u64, secure: bool)
     }
 }
 
-macro_rules! group_route {
-    ($handler:ident, $path:literal, $description:literal, $result:ty, $variant:ident $(, $status:literal => $reason:literal)*) => {
-        #[utoipa::path(post, path = $path, description = $description, request_body = GroupRequest,
+macro_rules! session_route {
+    ($handler:ident, $path:literal, $description:literal, $request:ty, $invalid:literal, $result:ty, $variant:ident $(, $status:literal => $reason:literal)*) => {
+        #[utoipa::path(post, path = $path, description = $description, request_body = $request,
             responses((status = 200, description = "Operation succeeded", body = $result),
-                (status = 400, description = "Invalid group", body = ContractFailure),
+                (status = 400, description = $invalid, body = ContractFailure),
                 (status = 401, description = "Approval session required", body = ContractFailure),
                 $((status = $status, description = $reason, body = ContractFailure),)*
                 (status = 500, description = "Operation unavailable", body = ContractFailure)))]
@@ -353,33 +353,89 @@ macro_rules! group_route {
             State(state): State<ContractState<A>>,
             OriginalUri(uri): OriginalUri,
             headers: HeaderMap,
-            payload: Result<Json<GroupRequest>, JsonRejection>,
+            payload: Result<Json<$request>, JsonRejection>,
         ) -> Response {
             let actor = matched_origin(&uri, &headers).and_then(|_| state.web.actor(&session_token(&headers)?));
             match (actor, payload) {
                 (Err(error), _) => fault_response(error),
                 (_, Err(rejection)) => bad_input(rejection.body_text()),
-                (Ok(actor), Ok(Json(group))) => dispatch(state, TrusRequest::$variant(group), Some(actor)).await,
+                (Ok(actor), Ok(Json(input))) => dispatch(state, TrusRequest::$variant(input), Some(actor)).await,
             }
         }
     };
 }
 
-group_route!(
+session_route!(
     review_group,
     "/trus/group/review",
     "Review a group selection.",
+    GroupRequest,
+    "Invalid group",
     ContractSuccess<GroupReview>,
     Review
 );
-group_route!(
+session_route!(
     transition_group,
     "/trus/group",
     "Apply an authenticated group transition.",
+    GroupRequest,
+    "Invalid group",
     ContractList<StoredType>,
     Transition,
     404 => "Type version not found", 409 => "Group is no longer eligible"
 );
+
+session_route!(
+    reject_type,
+    "/trus/types/reject",
+    "Reject an exact Proposed pin or withdraw its rejection as the signed-in approver.",
+    RejectRequest,
+    "Invalid decision",
+    ContractSuccess<StoredType>,
+    Reject,
+    404 => "Type version not found", 409 => "Pin or state conflict"
+);
+
+#[utoipa::path(post, path = "/trus/types/comment",
+    description = "Append an exact-pin comment with a same-origin session or an explicit agent identity.",
+    request_body = CommentRequest,
+    responses((status = 200, description = "Comment recorded", body = ContractSuccess<TypeKey>),
+        (status = 400, description = "Invalid comment or mixed identity", body = ContractFailure),
+        (status = 401, description = "Approval session required", body = ContractFailure),
+        (status = 404, description = "Type version not found", body = ContractFailure),
+        (status = 409, description = "Pin mismatch", body = ContractFailure),
+        (status = 500, description = "Operation unavailable", body = ContractFailure)))]
+async fn comment_type<A: ContractApplication>(
+    State(state): State<ContractState<A>>,
+    OriginalUri(uri): OriginalUri,
+    headers: HeaderMap,
+    payload: Result<Json<CommentRequest>, JsonRejection>,
+) -> Response {
+    let input = match payload {
+        Ok(Json(input)) => input,
+        Err(rejection) => return bad_input(rejection.body_text()),
+    };
+    let token = session_token(&headers);
+    let actor = if input.submitted_by.is_some() {
+        if headers
+            .get_all(header::COOKIE)
+            .iter()
+            .any(|value| value.to_str().is_err())
+        {
+            return fault_response(session_required());
+        }
+        if token.is_ok() {
+            return bad_input("comment cannot use both session and submitted identity".into());
+        }
+        None
+    } else {
+        match matched_origin(&uri, &headers).and_then(|_| state.web.actor(&token?)) {
+            Ok(actor) => Some(actor),
+            Err(error) => return fault_response(error),
+        }
+    };
+    dispatch(state, TrusRequest::Comment(input), actor).await
+}
 
 #[utoipa::path(post, path = "/trus/session", description = "Sign in as the configured approver.",
     request_body = SignInRequest,
@@ -455,6 +511,8 @@ contract_endpoints!(
     first_review,
     add_evidence,
     drop_type,
+    comment_type,
+    reject_type,
     list_types,
     show_type,
     export_type,

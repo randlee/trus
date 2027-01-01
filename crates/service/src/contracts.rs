@@ -43,13 +43,39 @@ fn validate_group(g: &GroupRequest) -> Result<(), Fault> {
         return Err(invalid("empty selection"));
     }
     for item in &g.selection {
-        validate_pin(&item.pin)?;
-        if !hash(&item.review_token) {
-            return Err(invalid("invalid review token"));
-        }
+        validate_reviewed(item)?;
     }
     Ok(())
 }
+fn validate_reviewed(item: &ReviewedType) -> Result<(), Fault> {
+    validate_pin(&item.pin)?;
+    if !hash(&item.review_token) {
+        return Err(invalid("invalid review token"));
+    }
+    Ok(())
+}
+
+fn validate_discussion_text(text: &str) -> Result<(), Fault> {
+    if !nonempty(text)
+        || text.len() > 4000
+        || text
+            .chars()
+            .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
+    {
+        return Err(invalid(
+            "expected nonblank plain text of at most 4000 bytes",
+        ));
+    }
+    Ok(())
+}
+
+fn trusted_actor_required() -> Fault {
+    Fault {
+        code: ErrorCode::SessionRequired,
+        message: "trusted actor required".into(),
+    }
+}
+
 impl<S: ContractStore> Contracts<S> {
     pub fn new(store: S, clock: Arc<dyn Clock>) -> Self {
         Self {
@@ -151,10 +177,7 @@ impl<S: ContractStore> Contracts<S> {
     ) -> Result<Vec<StoredType>, Fault> {
         validate_group(&group)?;
         if !nonempty(&actor.name) {
-            return Err(Fault {
-                code: ErrorCode::SessionRequired,
-                message: "trusted actor required".into(),
-            });
+            return Err(trusted_actor_required());
         }
         self.store
             .transition(TransitionRequest {
@@ -192,6 +215,45 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
                 self.drop(v.clone()).await?;
                 json!(v)
             }
+            TrusRequest::Comment(v) => {
+                validate_pin(&v.pin)?;
+                validate_discussion_text(&v.text)?;
+                let (name, attribution) = match (actor, v.submitted_by) {
+                    (Some(actor), None) if nonempty(&actor.name) => {
+                        (actor.name, AuthorAttribution::Session)
+                    }
+                    (None, Some(name)) if reviewer(&name) => (name, AuthorAttribution::Submitted),
+                    (Some(_), Some(_)) => {
+                        return Err(invalid(
+                            "comment cannot use both session and submitted identity",
+                        ));
+                    }
+                    (None, Some(_)) => return Err(invalid("invalid submitted identity")),
+                    _ => return Err(trusted_actor_required()),
+                };
+                let key = v.pin.key.clone();
+                self.store
+                    .append_comment(
+                        v.pin,
+                        v.text,
+                        DiscussionAuthor { name, attribution },
+                        self.clock.now_seconds(),
+                    )
+                    .await?;
+                json!(key)
+            }
+            TrusRequest::Reject(v) => {
+                let actor = actor
+                    .filter(|actor| nonempty(&actor.name))
+                    .ok_or_else(trusted_actor_required)?;
+                validate_reviewed(&v.target)?;
+                validate_discussion_text(&v.reason)?;
+                json!(
+                    self.store
+                        .decide_rejection(v, actor, self.clock.now_seconds())
+                        .await?
+                )
+            }
             TrusRequest::Export(v) => json!(self.export(v).await?),
             TrusRequest::List(v) => {
                 if let Some(version) = &v {
@@ -208,10 +270,7 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
                 json!(self.store.review(v).await?)
             }
             TrusRequest::Transition(v) => {
-                let actor = actor.ok_or_else(|| Fault {
-                    code: ErrorCode::SessionRequired,
-                    message: "trusted actor required".into(),
-                })?;
+                let actor = actor.ok_or_else(trusted_actor_required)?;
                 json!(self.transition(v, actor).await?)
             }
         }
@@ -661,5 +720,138 @@ mod tests {
                 Some(&StoreCall::List(Some(good.into())))
             );
         }
+    }
+
+    #[tokio::test]
+    async fn comments_validate_text_and_record_only_the_selected_attribution() {
+        let app = app(StoreResults {
+            append_comment: Some(Ok(())),
+            ..Default::default()
+        });
+        let actor = Actor {
+            name: "approver".into(),
+        };
+        let human = CommentRequest {
+            pin: pin_value(),
+            text: "human\nnote".into(),
+            submitted_by: None,
+        };
+        let agent = CommentRequest {
+            text: "é".repeat(2000),
+            submitted_by: Some("agent@team".into()),
+            ..human.clone()
+        };
+        for (value, identity) in [(human.clone(), Some(actor.clone())), (agent.clone(), None)] {
+            let response = app
+                .handle(TrusRequest::Comment(value), identity)
+                .await
+                .unwrap();
+            assert_eq!(response, serde_json::to_value(key()).unwrap());
+        }
+        assert_eq!(
+            app.store.calls(),
+            [
+                StoreCall::AppendComment(
+                    human.pin.clone(),
+                    human.text.clone(),
+                    DiscussionAuthor {
+                        name: actor.name.clone(),
+                        attribution: AuthorAttribution::Session
+                    },
+                    123
+                ),
+                StoreCall::AppendComment(
+                    agent.pin.clone(),
+                    agent.text.clone(),
+                    DiscussionAuthor {
+                        name: "agent@team".into(),
+                        attribution: AuthorAttribution::Submitted
+                    },
+                    123
+                ),
+            ]
+        );
+        for text in [" \t\n".into(), "nul\0".into(), format!("{}!", agent.text)] {
+            let invalid = CommentRequest {
+                text,
+                ..agent.clone()
+            };
+            assert_invalid(app.handle(TrusRequest::Comment(invalid), None).await);
+        }
+        for name in ["agent", "@team", "agent@team@other", "agent@two words"] {
+            let invalid = CommentRequest {
+                submitted_by: Some(name.into()),
+                ..agent.clone()
+            };
+            assert_invalid(app.handle(TrusRequest::Comment(invalid), None).await);
+        }
+        let mut invalid = agent.clone();
+        invalid.pin.digest = "invalid".into();
+        assert_invalid(app.handle(TrusRequest::Comment(invalid), None).await);
+        assert_invalid(app.handle(TrusRequest::Comment(agent), Some(actor)).await);
+        assert_eq!(
+            app.handle(TrusRequest::Comment(human), None)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::SessionRequired
+        );
+        assert_eq!(app.store.calls().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn decisions_forward_the_exact_selection_and_use_only_the_trusted_actor() {
+        let fault = Fault {
+            code: ErrorCode::StateConflict,
+            message: "stale token".into(),
+        };
+        let app = app(StoreResults {
+            decide_rejection: Some(Err(fault.clone())),
+            ..Default::default()
+        });
+        let actor = Actor {
+            name: "approver".into(),
+        };
+        let target = ReviewedType {
+            pin: pin_value(),
+            review_token: "a".repeat(64),
+        };
+        let mut expected = Vec::new();
+        for action in [RejectionAction::Reject, RejectionAction::Withdraw] {
+            let input = RejectRequest {
+                target: target.clone(),
+                action,
+                reason: "fix required".into(),
+            };
+            assert_eq!(
+                app.handle(TrusRequest::Reject(input.clone()), None)
+                    .await
+                    .unwrap_err()
+                    .code,
+                ErrorCode::SessionRequired
+            );
+            let mut invalid = input.clone();
+            invalid.target.review_token.clear();
+            assert_invalid(
+                app.handle(TrusRequest::Reject(invalid), Some(actor.clone()))
+                    .await,
+            );
+            let invalid = RejectRequest {
+                reason: "  ".into(),
+                ..input.clone()
+            };
+            assert_invalid(
+                app.handle(TrusRequest::Reject(invalid), Some(actor.clone()))
+                    .await,
+            );
+            assert_eq!(
+                app.handle(TrusRequest::Reject(input.clone()), Some(actor.clone()))
+                    .await
+                    .unwrap_err(),
+                fault
+            );
+            expected.push(StoreCall::DecideRejection(input, actor.clone(), 123));
+        }
+        assert_eq!(app.store.calls(), expected);
     }
 }

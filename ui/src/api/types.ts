@@ -145,6 +145,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trus/types/comment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Append an exact-pin comment with a same-origin session or an explicit agent identity. */
+        post: operations["comment_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trus/types/drop": {
         parameters: {
             query?: never;
@@ -156,6 +173,23 @@ export interface paths {
         put?: never;
         /** @description Drop an unlocked type version. */
         post: operations["drop_type"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trus/types/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reject an exact Proposed pin or withdraw its rejection as the signed-in approver. */
+        post: operations["reject_type"];
         delete?: never;
         options?: never;
         head?: never;
@@ -242,6 +276,15 @@ export interface components {
          * @enum {string}
          */
         ChangeKind: "added" | "changed" | "unchanged";
+        /** @description An exact-pin comment submission. */
+        CommentRequest: {
+            /** @description Exact type version and digest. */
+            pin: components["schemas"]["Pin"];
+            /** @description Optional submitted identity for an agent comment. */
+            submitted_by?: string | null;
+            /** @description Comment text. */
+            text: string;
+        };
         /** @description A failed type-release response. */
         ContractFailure: {
             /** @description Machine-readable fault and message. */
@@ -614,6 +657,20 @@ export interface components {
             /** @description Whether the configured stores can answer queries. */
             status: string;
         };
+        /** @description A rejection or withdrawal with the state token seen by the approver. */
+        RejectRequest: {
+            /** @description Decision to record. */
+            action: components["schemas"]["RejectionAction"];
+            /** @description Reason for the decision. */
+            reason: string;
+            /** @description Exact reviewed pin and its current token. */
+            target: components["schemas"]["ReviewedType"];
+        };
+        /**
+         * @description Decision to record against an exact pin.
+         * @enum {string}
+         */
+        RejectionAction: "reject" | "withdraw";
         /** @description Selected pin and the state token seen during review. */
         ReviewedType: {
             /** @description Type version and content digest. */
@@ -1289,6 +1346,75 @@ export interface operations {
             };
         };
     };
+    comment_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Comment recorded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_TypeKey"];
+                };
+            };
+            /** @description Invalid comment or mixed identity */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin mismatch */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
     drop_type: {
         parameters: {
             query?: never;
@@ -1330,6 +1456,75 @@ export interface operations {
                 };
             };
             /** @description Type state conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Operation unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
+    reject_type: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequest"];
+            };
+        };
+        responses: {
+            /** @description Operation succeeded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_StoredType"];
+                };
+            };
+            /** @description Invalid decision */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Approval session required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Type version not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Pin or state conflict */
             409: {
                 headers: {
                     [name: string]: unknown;
