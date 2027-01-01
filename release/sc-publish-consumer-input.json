@@ -1,4 +1,10 @@
 {
+  "docli": {
+    "enabled": true,
+    "generate_script": "scripts/generate-cli-docs.sh",
+    "drift_paths": ["site/cli/"],
+    "description": "The CLI, error and schema reference is committed and drift-free"
+  },
   "schema_version": 1,
   "project": {
     "name": "trus",

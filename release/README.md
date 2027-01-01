@@ -25,6 +25,13 @@ when the installed files match. For this setup the pre-install inventory showed
 112 destinations and no collisions, including with the existing project CI.
 The installer produced 109 copied assets and three rendered manifests.
 
+## Regenerate the reference
+
+Run `bash scripts/generate-cli-docs.sh` from the repository root. The adapter reads
+the shipped default-feature CLI tree. The generator uses the pinned sc-docli version
+and installs it in a temporary directory if needed. Release preflight checks for drift
+in `site/cli/`.
+
 ## Review the planned prerelease
 
 ```sh

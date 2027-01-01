@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trus reference</title></head>
+<body>
+<main>
+<h1>Trus v0.1.3 reference</h1>
+<ul>
+  <li><a href="commands.html">CLI commands and options</a></li>
+  <li><a href="errors/index.html">Error codes and exit statuses</a></li>
+  <li><a href="schema/index.html">SQLite storage schema</a></li>
+  <li><a href="https://raw.githubusercontent.com/randlee/trus/v0.1.3/api/openapi.json">HTTP OpenAPI document</a></li>
+  <li><a href="contract-payloads.json">Public HTTP contract payload schemas</a></li>
+  <li><a href="https://github.com/randlee/trus/blob/v0.1.3/docs/user/type-release.md">Type release and offline bundle guide</a></li>
+</ul>
+<h2>Command results</h2>
+<p>Successful commands exit 0. Usage errors exit 2. Other CLI failures generally exit 1.
+Type-release commands write daemon and validation failures to stderr as JSON when
+<code>--json</code> is set and as diagnostics otherwise. Configuration and transport
+failures can still produce plain diagnostics.</p>
+<p>Single export writes canonical definition bytes to stdout in plain mode. Bundle export
+and offline verification are silent on plain success. With <code>--json</code>, they
+write a success envelope with null data to stdout. Failures exit 1 and write the typed
+envelope to stderr, preserving daemon codes where available.</p>
+<h2>Discussion decisions</h2>
+<p><code>trus comment</code> submits plain text for an exact pin using
+<code>ATM_IDENTITY</code> and <code>ATM_TEAM</code>. The HTTP comment route also accepts
+a same-origin approver session. Reject and Withdraw use the authenticated
+<code>POST /trus/types/reject</code> route with the exact pin and current review token.
+Reject returns a Proposed pin to Draft and blocks promotion until withdrawal or correction.</p>
+</main>
+</body>
+</html>

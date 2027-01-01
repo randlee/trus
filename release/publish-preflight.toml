@@ -2,3 +2,12 @@
 # .github/scripts/run-consumer-preflight.sh (fail-closed before release dispatch).
 
 schema_version = 1
+
+[docli]
+generate_script = "scripts/generate-cli-docs.sh"
+drift_paths = ["site/cli/"]
+
+[[checks]]
+id = "docli-cli-html"
+description = "The CLI, error and schema reference is committed and drift-free"
+run = "bash .github/scripts/release-preflight-docli.sh"
