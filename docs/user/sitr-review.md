@@ -99,8 +99,9 @@ jq -n --rawfile rust "$scratch/rust.txt" --rawfile python "$scratch/python.txt" 
 ## Draft interop-1 form
 
 This **draft** is an example of shared layout data for `definition.layout`.
-Trus stores it as authored. Consumers must agree on its meaning and check it
-in their tests. Use symbolic shared types and function IDs here. Record the
+Trus treats it as uninterpreted JSON and stores it as part of the canonical
+definition, with object keys sorted recursively and array order preserved.
+Consumers must agree on its meaning and check it in their tests. Use symbolic shared types and function IDs here. Record the
 actual symbols, native libraries, and Python module or class mappings in each
 consumer's evidence alongside the tested commit and checks.
 

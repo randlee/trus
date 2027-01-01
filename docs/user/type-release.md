@@ -52,6 +52,13 @@ without a decimal point or exponent, for example `1`. JSON Schema `integer`
 also accepts integral values written as `1.0` or `1e0`. Verify the exact
 input text against each consumer when notation matters.
 
+Prefer limits the schema can express, such as Pydantic `Field(ge=0)`. A
+custom validator can reject input the generated schema accepts. For each
+custom validator that restricts inputs, record a synthetic example it must
+reject with `valid: false`, the exact `input` text, and `expected: null`.
+Run that input against the pinned model and the relevant consumers, and
+report any difference from schema validation in the evidence.
+
 For exact source captures and optional layout evidence, see the
 [sitr review recipe](sitr-review.md).
 
@@ -202,11 +209,15 @@ directory. Set `db` to the absolute path of the live database, `backup_dir` to a
 existing private directory, and `pin_file` to the absolute path of the pin saved
 before backup. Use a fresh snapshot filename. Open the source normally for the
 snapshot so the system SQLite can open a WAL-mode database even when its WAL
-files are absent. The integrity check opens the snapshot read-only.
+files are absent. The backup requires a nonempty regular source file
+and a fresh destination. The integrity check opens the snapshot read-only.
 
 ```sh
-cd "$backup_dir"
-test ! -e snapshot.db &&
+cd "$backup_dir" &&
+  test -f "${db:-}" &&
+  test -s "$db" &&
+  test ! -e snapshot.db &&
+  test ! -L snapshot.db &&
   sqlite3 "$db" "VACUUM INTO 'snapshot.db';" &&
   test "$(sqlite3 -readonly snapshot.db 'PRAGMA integrity_check;')" = ok
 ```
