@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import apiSnapshot from '../../api/openapi.json';
 import Approval, { type ApprovalRow } from './contracts/Approval.vue';
 import Catalogue from './contracts/Catalogue.vue';
 import SignIn from './contracts/SignIn.vue';
@@ -13,6 +12,7 @@ import './contracts/pages.css';
 
 type ApprovalDraft = { action: Action; pins: Pin[] };
 type CatalogueRoute = Extract<Route, { kind: 'catalogue' }>;
+const buildVersion = __TRUS_VERSION__;
 const blankCatalogue = (): CatalogueRoute => ({ kind: 'catalogue', tab: 'needs-you', query: '', version: '', page: 1 });
 const parsed = parseRoute(window.location.hash);
 const route = ref<Route>(parsed ?? blankCatalogue());
@@ -387,7 +387,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()"><span>trus</span><span class="brand__version">v{{ apiSnapshot.info.version }}</span></a>
+  <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()"><span>trus</span><span class="brand__version">v{{ buildVersion }}</span></a>
     <label class="app-nav__search"><span class="sr-only">Find a type or field</span><input aria-label="Find a type or field" type="search" placeholder="Find a type or field" :value="route.kind === 'catalogue' ? route.query : ''" @input="searchCatalogue(($event.target as HTMLInputElement).value)"></label>
     <nav aria-label="Main navigation">
       <div class="app-nav__links"><button @click="catalogue('needs-you')">Needs you</button><button @click="catalogue('all')">Types</button><button v-if="currentView" @click="openType(currentView.key, 'evidence')">Evidence</button></div>
