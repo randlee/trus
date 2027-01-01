@@ -819,7 +819,7 @@ impl ContractStore for Store {
                         tx,
                         &selected.pin.key,
                         HistoryEntry {
-                            action: history_action.clone(),
+                            action: history_action,
                             actor: request.actor.name.clone(),
                             at: request.at,
                         },
