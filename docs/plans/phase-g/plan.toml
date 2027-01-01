@@ -1,0 +1,17 @@
+phase = "g"
+phase-lead = "trus-lead"
+architect = "arch-trus"
+integration_branch = "phase-g"
+base = "develop"
+ceiling = "aggressive"
+reduce = ["crates/schema", "crates/store-sqlite", "crates/service", "crates/daemon", "crates/cli", "crates/api-types", "ui"]
+
+[[waves]]
+number = 1
+branch = "phase-g"
+mode = "aggressive"
+
+[[waves]]
+number = 2
+branch = "wave/phase-g-2"
+mode = "conservative"
