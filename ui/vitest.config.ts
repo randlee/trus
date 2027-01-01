@@ -1,3 +1,6 @@
-import { defineConfig } from 'vitest/config';
-import vue from '@vitejs/plugin-vue';
-export default defineConfig({plugins:[vue()],test:{environment:'jsdom',include:['test/contracts.spec.ts','src/contracts/**/*.test.ts']}});
+import { defineConfig, mergeConfig } from 'vitest/config';
+import viteConfig from './vite.config';
+
+export default mergeConfig(viteConfig, defineConfig({
+  test: { environment: 'jsdom', include: ['test/contracts.spec.ts', 'src/contracts/**/*.test.ts'] },
+}));
