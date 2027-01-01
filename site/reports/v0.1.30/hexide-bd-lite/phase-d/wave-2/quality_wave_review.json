@@ -1,0 +1,22 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "docs/user/type-release.md",
+    "docs/user/sitr-review.md"
+  ],
+  "frozen_head": "3a13c09f70e6c45d1851f50686392030b4daf3b3",
+  "crates": [],
+  "findings": [
+    {
+      "id": "trs-phase-d.5",
+      "severity": "minor",
+      "location": "docs/user/type-release.md:216",
+      "summary": "With backup_dir unset or empty, cd succeeds without moving, so the snapshot is written into the current directory and the block exits 0. Not blocking. Fix: cd \"${backup_dir:?}\".",
+      "net_line_delta": 0,
+      "outcome": "fixed ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7"
+    }
+  ],
+  "net_line_delta": 0,
+  "summary": "PASS with one minor non-blocking finding. The assigned task fix_guide_accuracy is delivered; docs only, no crate lines changed. Wave 1 findings trs-phase-d.3 and trs-phase-d.4 are fixed at 3a13c09. Backup block with system sqlite3 in bash and zsh: unset, empty, missing, empty-file, directory and non-database sources and an existing or dangling-link snapshot all exit nonzero and create nothing; a live WAL database backs up. The guide ran end to end against head binaries, including backup and restore of the exact pin. Layout exports with object keys sorted and array order kept; a valid:false sample with expected:null is accepted. Local gates at the frozen head passed (Node 26.12.1): lint, builds, 226 Rust tests (1 ignored), API and schema checks, 133 UI tests, release UI check. phase_a, browser e2e and CI not checked."
+}
