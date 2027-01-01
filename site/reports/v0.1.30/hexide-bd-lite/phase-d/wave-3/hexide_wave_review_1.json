@@ -1,0 +1,28 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 3)",
+  "mode": "conservative",
+  "scope": [
+    "docs/user"
+  ],
+  "frozen_head": "ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7",
+  "crates": [],
+  "findings": [
+    {
+      "id": "trs-phase-d.6",
+      "severity": "minor",
+      "location": "docs/user/type-release.md:135-139",
+      "summary": "The steps are not chained, so a failed fetch goes on to overwrite an earlier pin.json and definition.json with empty files.",
+      "net_line_delta": 0,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-d.7",
+      "severity": "minor",
+      "location": "docs/user/sitr-review.md:14-17 and 41-46",
+      "summary": "When the checkout check fails, a scratch value left from an earlier run stays set and the next block overwrites that run's captures with ones from the unverified checkout.",
+      "net_line_delta": 1,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": 1
+}
