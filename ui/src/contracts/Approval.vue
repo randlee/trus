@@ -21,6 +21,7 @@ const rowKey = ({ pin, review_token }: StoredType | Review['group']['selection']
 const metadata = [['layout', 'Stored layout'], ['enum_text', 'Stored enum text']] as const;
 const sourceFiles = ({ definition }: StoredType) => [
   definition.model, definition.schema, Object.entries(definition.renderings).sort(),
+  definition.kind, definition.references, definition.required_cases,
   ...metadata.map(([key]) => definition[key] ?? null),
 ];
 const selections = computed(() => {
@@ -34,7 +35,7 @@ const selections = computed(() => {
     const cases = row ? evidenceCases(row.current) : [], requiredCases = row?.current.definition.required_cases.length ?? 0;
     return { selected, row, after, before, prior, changes: after && before ? compareFields(before, after) : [],
       sourceChanged: row && prior && JSON.stringify(sourceFiles(row.current)) !== JSON.stringify(sourceFiles(prior)),
-      samplesChanged: row?.prior && JSON.stringify(row.current.definition.samples) !== JSON.stringify(row.prior.definition.samples),
+      samplesChanged: row && prior && JSON.stringify(row.current.definition.samples) !== JSON.stringify(prior.definition.samples),
       signs: row?.current.sign_offs.filter(sign => sign.stage === stage) ?? [],
       cases, requiredCases };
   }) ?? [];

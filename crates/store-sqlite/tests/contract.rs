@@ -1404,6 +1404,9 @@ async fn decisions_require_current_pin_state_and_token() {
         .unwrap();
     let input = sample("Decisions", "1");
     let pin = store.put_draft(input).await.unwrap();
+    let mut dependent = sample("UsesDecisions", "1");
+    dependent.definition.references.push(pin.key.clone());
+    let dependent_pin = store.put_draft(dependent).await.unwrap();
     let draft = store.get(&pin.key).await.unwrap();
     assert_eq!(
         decide(&store, &draft, RejectionAction::Reject)
@@ -1467,6 +1470,8 @@ async fn decisions_require_current_pin_state_and_token() {
         .await
         .unwrap();
     assert_eq!(rejected.state, TypeState::Draft);
+    assert_eq!(rejected.used_by, vec![dependent_pin]);
+    assert_eq!(rejected.used_by, store.get(&pin.key).await.unwrap().used_by);
     assert_eq!(rejected.sign_offs, proposed.sign_offs);
     assert_eq!(
         advance(&store, Action::Lock, &proposed)
@@ -1484,7 +1489,13 @@ async fn decisions_require_current_pin_state_and_token() {
     );
     assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
 
-    let listed = store.list(None).await.unwrap().remove(0);
+    let listed = store
+        .list(None)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|row| row.pin == pin)
+        .unwrap();
     assert_eq!(listed.state, TypeState::Draft);
     let reason = listed.current_rejection.unwrap();
     assert_eq!(reason.pin, pin);
@@ -1506,7 +1517,13 @@ async fn decisions_require_current_pin_state_and_token() {
     assert_eq!(withdrawn.discussion[0], reason);
     assert_eq!(withdrawn.discussion[1].kind, DiscussionKind::Withdrawal);
     assert!(
-        store.list(None).await.unwrap()[0]
+        store
+            .list(None)
+            .await
+            .unwrap()
+            .into_iter()
+            .find(|row| row.pin == pin)
+            .unwrap()
             .current_rejection
             .is_none()
     );

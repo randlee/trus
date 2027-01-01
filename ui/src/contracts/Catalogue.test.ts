@@ -62,11 +62,14 @@ describe('catalogue', () => {
 
   it('shows only an exact current-pin rejection in status and its reason', async () => {
     const rejectedPin = row('Rejected', '1', 'draft').pin;
-    const rejection = { sequence: 1, pin: rejectedPin, kind: 'rejected' as const, author: { name: 'Reviewer', attribution: 'session' as const }, text: 'Schema is unsafe; revise it.', at: 10 };
+    const reason = 'Schema is unsafe;\nrevise it.';
+    const rejection = { sequence: 1, pin: rejectedPin, kind: 'rejected' as const, author: { name: 'Reviewer', attribution: 'session' as const }, text: reason, at: 10 };
     const current = row('Rejected', '1', 'draft', { current_rejection: rejection });
     const older = row('Rejected', '2', 'draft', { current_rejection: rejection });
     const wrapper = mountPage([current, older]);
-    expect(wrapper.findAll('tbody .status-col')[0]!.text()).toContain('RejectedSchema is unsafe; revise it.');
+    const compactReason = wrapper.findAll('tbody .status-col')[0]!.get('.review-note');
+    expect(compactReason.element.textContent).toBe(reason);
+    expect(compactReason.classes()).toContain('review-note');
     expect(wrapper.findAll('tbody .status-col')[1]!.text()).not.toContain('Rejected');
     await wrapper.setProps({ rows: [{ ...current, current_rejection: null }, older] });
     expect(wrapper.findAll('tbody .status-col')[0]!.text()).toBe('Draft');

@@ -3,20 +3,24 @@ import { computed, ref } from 'vue';
 import { readable } from './state';
 import { samePin, type SessionInfo, type StoredType, type TypeSummary } from './wire';
 
-const props = defineProps<{ item: StoredType; summary: TypeSummary; session?: SessionInfo; busy: boolean }>();
-const emit = defineEmits<{ comment: [text: string]; decision: [action: 'reject' | 'withdraw', reason: string] }>();
+const props = defineProps<{ item: StoredType; summary: TypeSummary; session?: SessionInfo; busy: boolean; write: { comment: (text: string) => Promise<boolean>; decision: (action: 'reject' | 'withdraw', reason: string) => Promise<boolean> } }>();
 const comment = ref(''), reason = ref('');
-const entries = computed(() => props.item.discussion ?? []);
 const activeRejection = computed(() => props.summary.current_rejection && samePin(props.summary.current_rejection.pin, props.item.pin) ? props.summary.current_rejection : null);
 const current = (entry: NonNullable<StoredType['discussion']>[number]) => samePin(entry.pin, props.item.pin);
-function sendComment() { const text = comment.value; if (text.trim() && props.session && !props.busy) emit('comment', text); }
-function decide(action: 'reject' | 'withdraw') { if (reason.value.trim() && props.session && !props.busy) emit('decision', action, reason.value); }
+async function sendComment() {
+  const text = comment.value;
+  if (text.trim() && props.session && !props.busy && await props.write.comment(text) && comment.value === text) comment.value = '';
+}
+async function decide(action: 'reject' | 'withdraw') {
+  const text = reason.value;
+  if (text.trim() && props.session && !props.busy && await props.write.decision(action, text) && reason.value === text) reason.value = '';
+}
 </script>
 <template>
   <section aria-label="Discussion"><h2>Discussion</h2>
-    <p v-if="activeRejection" class="type-notice">Active rejection: {{ activeRejection.text }}</p>
-    <ol><li v-for="entry in entries" :key="entry.sequence">
-      <p>{{ entry.kind === 'rejected' ? 'Rejected' : entry.kind === 'withdrawal' ? 'Withdrawal' : 'Comment' }} · {{ entry.text }}</p>
+    <p v-if="activeRejection" class="type-notice review-note">Active rejection: {{ activeRejection.text }}</p>
+    <ol><li v-for="entry in item.discussion ?? []" :key="entry.sequence">
+      <p class="review-note">{{ entry.kind === 'rejected' ? 'Rejected' : entry.kind === 'withdrawal' ? 'Withdrawal' : 'Comment' }} · {{ entry.text }}</p>
       <p>{{ entry.author.attribution === 'session' ? 'Signed in' : 'Submitted identity' }}: {{ entry.author.name }} · {{ readable(entry.at) }}</p>
       <p v-if="!current(entry)">Earlier pin: {{ entry.pin.key.name }} · {{ entry.pin.key.version }} ({{ entry.pin.digest }})</p>
     </li></ol>

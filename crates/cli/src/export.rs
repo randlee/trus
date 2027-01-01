@@ -1,34 +1,30 @@
 //! Snapshot exports using the catalogue and exact-pin reads.
-use super::{ExportDocument, Method, Pin, Reply, TrusResponse, Value, bundle, request};
-use std::{future::Future, path::Path, process::ExitCode};
+use super::{ExportDocument, Method, Reply, TrusResponse, Value, bundle, request};
+use api_types::contract::{TypeState, TypeSummary};
+use std::{future::Future, path::Path};
 
 async fn publish<F, Fut>(state: &str, out: &Path, mut get: F) -> Result<(), String>
 where
     F: FnMut(String) -> Fut,
     Fut: Future<Output = Result<Value, String>>,
 {
-    fn data(value: Value) -> Result<Value, String> {
-        match serde_json::from_value::<TrusResponse<Value>>(value).map_err(|e| e.to_string())? {
+    fn data<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, String> {
+        match serde_json::from_value::<TrusResponse<T>>(value).map_err(|e| e.to_string())? {
             TrusResponse::Ok(data) => Ok(data),
             TrusResponse::Error(fault) => Err(super::fault_text(fault, false)),
         }
     }
-    let catalogue = data(get("/trus/types".into()).await?)?;
-    let rows = catalogue.as_array().ok_or("invalid catalogue response")?;
+    let selected: TypeState =
+        serde_json::from_value(Value::String(state.into())).map_err(|e| e.to_string())?;
+    let catalogue: Vec<TypeSummary> = data(get("/trus/types".into()).await?)?;
     let mut entries = Vec::new();
-    for row in rows {
-        let row_state = row["state"].as_str().ok_or("invalid catalogue state")?;
-        if row_state != state {
-            continue;
-        }
-        let pin: Pin = serde_json::from_value(row["pin"].clone()).map_err(|e| e.to_string())?;
+    for row in catalogue.into_iter().filter(|row| row.state == selected) {
+        let pin = row.pin;
         super::validate_pin(&pin).map_err(|e| e.to_string())?;
-        let path = super::export_path(&pin);
-        let response = get(path)
+        let document: ExportDocument = get(super::export_path(&pin))
             .await
+            .and_then(data)
             .map_err(|e| format!("{}: {e}", pin.key.name))?;
-        let value = data(response).map_err(|e| format!("{}: {e}", pin.key.name))?;
-        let document: ExportDocument = serde_json::from_value(value).map_err(|e| e.to_string())?;
         entries.push((pin, document.definition_json));
     }
     if entries.is_empty() {
@@ -37,28 +33,21 @@ where
     bundle::write_bundle(out, entries).map_err(|e| e.to_string())
 }
 
-pub async fn run(state: &str, out: &Path, endpoint: Option<&str>) -> ExitCode {
-    let result = publish(state, out, |path| async move {
+pub async fn run(state: &str, out: &Path, endpoint: Option<&str>) -> Result<(), String> {
+    publish(state, out, |path| async move {
         match request(Method::Get, endpoint, &path, &Value::Null, false).await {
             Ok(Reply::Value(value)) => Ok(value),
             Ok(Reply::Report(_, text)) => Err(text),
             Err(error) => Err(error.to_string()),
         }
     })
-    .await;
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("{error}");
-            ExitCode::from(1)
-        }
-    }
+    .await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use api_types::contract::{TypeKey, digest_bytes};
+    use api_types::contract::{Pin, TypeKey, digest_bytes};
     use serde_json::json;
     use std::{cell::RefCell, collections::VecDeque};
 
@@ -81,8 +70,17 @@ mod tests {
             digest: digest_bytes(&key2, text),
             key: key2,
         };
-        let catalogue =
-            json!({"ok":true,"data":[{"pin":pin,"state":"locked"},{"pin":pin2,"state":"locked"}]});
+        let wire: Value =
+            serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).unwrap();
+        let mut row: TypeSummary =
+            serde_json::from_value(wire["list_response"]["data"][0].clone()).unwrap();
+        row.state = TypeState::Locked;
+        row.pin = pin.clone();
+        let second = TypeSummary {
+            pin: pin2.clone(),
+            ..row.clone()
+        };
+        let catalogue = json!(TrusResponse::Ok(vec![row, second]));
         let good = json!({"ok":true,"data":{"definition_json":text}});
         let missing = json!({"ok":false,"error":{"code":"NOT_FOUND","message":"missing"}});
         let unlocked = json!({"ok":false,"error":{"code":"STATE_CONFLICT","message":"unlocked"}});

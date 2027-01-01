@@ -51,10 +51,31 @@ describe('group approval', () => {
     expect([currentExamples.get('article').text(), previousExamples.get('article').text()]).toEqual(expect.arrayContaining([expect.stringContaining('Source: same.json · Valid: false'), expect.stringContaining('Source: removed.json · Valid: true')]));
   });
 
+  it.each(['unchanged', 'kind', 'references', 'required_cases'] as const)(
+    'does not claim examples-only for %s', change => {
+      const original = [sample('before', 'old input', 'old output')];
+      const prior = withSamples(stored('First', '1'), original);
+      const after = withSamples(current, change === 'unchanged' ? original : [sample('after', 'new input', 'new output')]);
+      if (change === 'kind') after.definition.kind = 'enum';
+      if (change === 'references') after.definition.references = [{ name: 'Dependency', version: '1' }];
+      if (change === 'required_cases') after.definition.required_cases = [{ ...caseKey, case_id: 'different' }];
+      const card = page({ rows: [{ current: after, prior, priorUnavailable: false }, rows[1]!] }).findAll('article')[0]!;
+      expect(card.get('[aria-label="Sample comparison"]').text()).not.toContain('Only examples changed');
+    },
+  );
+
   it('shows current examples and reports an unavailable prior without inventing samples', () => {
     const after = withSamples(current, [sample('current', 'same input', 'same output')]), card = page({ rows: [{ current: after, prior: null, priorUnavailable: true }, rows[1]!] }).findAll('article')[0]!;
     expect(card.text()).toContain('Previous version unavailable.');
     expect([card.get('[aria-label="Current samples"] pre').element.textContent, card.find('[aria-label="Previous samples"]').exists()]).toEqual(['same input', false]);
+  });
+
+  it('does not claim examples-only when a supplied prior is unavailable', () => {
+    const prior = withSamples(stored('First', '1'), [sample('before', 'old', 'old')]);
+    const after = withSamples(current, [sample('after', 'new', 'new')]);
+    const card = page({ rows: [{ current: after, prior, priorUnavailable: true }, rows[1]!] }).findAll('article')[0]!;
+    expect(card.text()).toContain('Previous version unavailable.');
+    expect(card.text()).not.toContain('Only examples changed');
   });
 
   it('shows both exact selected pins, field changes, exclusions, and evidence', () => {
