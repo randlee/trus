@@ -580,13 +580,20 @@ pub trait Clock: Send + Sync {
 pub type ActivityCursor = String;
 
 /// Pagination for the activity read, with an exclusive cursor.
+///
+/// ```compile_fail
+/// let _ = trus_schema::contract::ActivityQuery { before: Some(0), limit: 0 };
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActivityQuery {
-    pub before: Option<i64>,
-    pub limit: u16,
+    before: Option<i64>,
+    limit: u16,
 }
 
 impl ActivityQuery {
+    pub fn parts(self) -> (Option<i64>, u16) {
+        (self.before, self.limit)
+    }
     pub fn new(before: Option<&str>, limit: Option<u16>) -> Result<Self, Fault> {
         let limit = limit.unwrap_or(50);
         if !(1..=100).contains(&limit) {
@@ -692,7 +699,6 @@ pub trait ContractStore: Send + Sync + 'static {
         &self,
         input: AddRequest,
         at: u64,
-        submitted_actor: Option<&str>,
     ) -> impl Future<Output = Result<Pin, Fault>> + Send;
     fn first_review(
         &self,
@@ -722,7 +728,6 @@ pub trait ContractStore: Send + Sync + 'static {
         &self,
         input: EvidenceRequest,
         at: u64,
-        submitted_actor: Option<&str>,
     ) -> impl Future<Output = Result<(), Fault>> + Send;
     fn review(
         &self,

@@ -20,8 +20,8 @@ mod tests {
             serde_json::from_str(include_str!("../../../ui/test/history-wire.json")).unwrap();
         let request = &fixture["request"];
         let query = ActivityQuery::new(request["before"].as_str(), Some(2)).unwrap();
-        assert_eq!(query.before.unwrap(), 9_007_199_254_741_005);
-        assert_eq!(query.limit, request["limit"]);
+        assert_eq!(query.parts().0.unwrap(), 9_007_199_254_741_005);
+        assert_eq!(query.parts().1, request["limit"]);
         let response: ActivityResponse =
             serde_json::from_value(fixture["response"].clone()).unwrap();
         let TrusResponse::Ok(page) = &response else {

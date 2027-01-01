@@ -427,13 +427,11 @@ impl ContractStore for Store {
         })
         .await
     }
-    async fn put_draft(
-        &self,
-        input: AddRequest,
-        at: u64,
-        submitted_actor: Option<&str>,
-    ) -> Result<Pin, Fault> {
-        let actor = activity_actor(submitted_actor, AuthorAttribution::Submitted);
+    async fn put_draft(&self, input: AddRequest, at: u64) -> Result<Pin, Fault> {
+        let actor = activity_actor(
+            input.submitted_actor.as_deref(),
+            AuthorAttribution::Submitted,
+        );
         self.contract_transaction(|tx| {
             let input = input.clone();
             let actor = actor.clone();
@@ -443,12 +441,7 @@ impl ContractStore for Store {
                     digest: digest(&input.key, &input.definition),
                 };
                 let existing = tx.get::<TypeRow>(&key(&input.key)).await?;
-                let action = if existing.is_some() {
-                    ActivityAction::Replace
-                } else {
-                    ActivityAction::Add
-                };
-                if let Some(old) = existing {
+                let action = if let Some(old) = existing {
                     let old_pin = pin_of(&old);
                     let state = read_state(&old)?;
                     let entries = discussion(tx, &p.key).await?;
@@ -473,7 +466,10 @@ impl ContractStore for Store {
                         return Err(conflict());
                     }
                     tx.delete_where::<ReportRow>(&filter(&input.key)).await?;
-                }
+                    ActivityAction::Replace
+                } else {
+                    ActivityAction::Add
+                };
                 tx.upsert(&TypeRow(vec![
                     input.key.name,
                     input.key.version,
@@ -529,7 +525,7 @@ impl ContractStore for Store {
                     },
                 )
                 .await?;
-                if stored.state == TypeState::Draft && passes {
+                let action = if stored.state == TypeState::Draft && passes {
                     history(
                         tx,
                         &input.pin.key,
@@ -542,8 +538,6 @@ impl ContractStore for Store {
                     .await?;
                     row.0[2] = state_text(TypeState::Proposed)?;
                     tx.upsert(&row).await?;
-                }
-                let action = if stored.state == TypeState::Draft && passes {
                     ActivityAction::Propose
                 } else {
                     ActivityAction::FirstReview
@@ -611,14 +605,16 @@ impl ContractStore for Store {
                     return Err(err(ErrorCode::StateConflict, "stale token"));
                 }
                 let active = current_rejection(item.state, &item.discussion, &item.pin).is_some();
-                let kind = match request.action {
+                let (kind, action) = match request.action {
                     RejectionAction::Reject if item.state == TypeState::Proposed => {
                         tx.delete_where::<ReportRow>(&filter(&pin.key)).await?;
                         row.0[2] = state_text(TypeState::Draft)?;
                         tx.upsert(&row).await?;
-                        DiscussionKind::Rejected
+                        (DiscussionKind::Rejected, ActivityAction::Reject)
                     }
-                    RejectionAction::Withdraw if active => DiscussionKind::Withdrawal,
+                    RejectionAction::Withdraw if active => {
+                        (DiscussionKind::Withdrawal, ActivityAction::Withdraw)
+                    }
                     _ => {
                         return Err(err(
                             ErrorCode::StateConflict,
@@ -626,11 +622,10 @@ impl ContractStore for Store {
                         ));
                     }
                 };
-                let action = match request.action {
-                    RejectionAction::Reject => ActivityAction::Reject,
-                    RejectionAction::Withdraw => ActivityAction::Withdraw,
+                let activity_actor = DiscussionAuthor {
+                    name: actor.name,
+                    attribution: AuthorAttribution::Session,
                 };
-                let activity_actor = activity_actor(Some(&actor.name), AuthorAttribution::Session);
                 append(
                     tx,
                     &item.discussion,
@@ -638,16 +633,13 @@ impl ContractStore for Store {
                         sequence: 0,
                         pin: pin.clone(),
                         kind,
-                        author: DiscussionAuthor {
-                            name: actor.name,
-                            attribution: AuthorAttribution::Session,
-                        },
+                        author: activity_actor.clone(),
                         text: request.reason,
                         at,
                     },
                 )
                 .await?;
-                activity(tx, at, action, None, activity_actor, None, vec![pin]).await?;
+                activity(tx, at, action, None, Some(activity_actor), None, vec![pin]).await?;
                 load_complete(tx, &row).await
             })
         })
@@ -685,13 +677,11 @@ impl ContractStore for Store {
         })
         .await
     }
-    async fn record_evidence(
-        &self,
-        input: EvidenceRequest,
-        at: u64,
-        submitted_actor: Option<&str>,
-    ) -> Result<(), Fault> {
-        let submitted = activity_actor(submitted_actor, AuthorAttribution::Submitted);
+    async fn record_evidence(&self, input: EvidenceRequest, at: u64) -> Result<(), Fault> {
+        let submitted = activity_actor(
+            input.submitted_actor.as_deref(),
+            AuthorAttribution::Submitted,
+        );
         self.contract_transaction(|tx| {
             let input = input.clone();
             let submitted = submitted.clone();
@@ -713,23 +703,11 @@ impl ContractStore for Store {
                     }
                 }
                 let pin = input.pin.clone();
-                let (action, outcome, actor, repository) = match &input.evidence {
-                    EvidenceInput::Report(r) => (
-                        ActivityAction::Report,
-                        r.outcome,
-                        submitted,
-                        Some(r.case.repo.clone()),
-                    ),
-                    EvidenceInput::Qa(q) => (
-                        ActivityAction::Qa,
-                        q.outcome,
-                        activity_actor(Some(&q.reviewer), AuthorAttribution::Submitted),
-                        None,
-                    ),
-                };
-                match input.evidence {
+                let (action, outcome, actor, repository) = match input.evidence {
                     EvidenceInput::Report(r) => {
                         clear_stage(tx, &input.pin.key, SignOffStage::Qa).await?;
+                        let outcome = r.outcome;
+                        let repository = Some(r.case.repo.clone());
                         tx.upsert(&ReportRow(vec![
                             input.pin.key.name,
                             input.pin.key.version,
@@ -740,6 +718,7 @@ impl ContractStore for Store {
                             serde_json::json!(r).to_string(),
                         ]))
                         .await?;
+                        (ActivityAction::Report, outcome, submitted, repository)
                     }
                     EvidenceInput::Qa(q) => {
                         let stored = load(tx, &row).await?;
@@ -749,21 +728,24 @@ impl ContractStore for Store {
                                 "evidence digest differs",
                             ));
                         }
+                        let outcome = q.outcome;
+                        let actor = activity_actor(Some(&q.reviewer), AuthorAttribution::Submitted);
                         save_sign(
                             tx,
                             &input.pin.key,
                             SignOff {
                                 stage: SignOffStage::Qa,
                                 reviewer: q.reviewer,
-                                outcome: q.outcome,
+                                outcome,
                                 notes: q.notes,
                                 at,
                                 evidence_digest: Some(q.evidence_digest),
                             },
                         )
                         .await?;
+                        (ActivityAction::Qa, outcome, actor, None)
                     }
-                }
+                };
                 activity(tx, at, action, Some(outcome), actor, repository, vec![pin]).await
             })
         })
@@ -805,14 +787,22 @@ impl ContractStore for Store {
                     .iter()
                     .map(|selected| selected.pin.clone())
                     .collect();
+                let (next, history_action, action) = match request.group.action {
+                    Action::Lock => (TypeState::Locked, HistoryAction::Lock, ActivityAction::Lock),
+                    Action::Unlock => (
+                        TypeState::Proposed,
+                        HistoryAction::Unlock,
+                        ActivityAction::Unlock,
+                    ),
+                    Action::Release => (
+                        TypeState::Released,
+                        HistoryAction::Release,
+                        ActivityAction::Release,
+                    ),
+                };
                 let mut result = Vec::new();
                 for selected in reviewed.group.selection {
                     let mut row = row_for(tx, &selected.pin.key).await?;
-                    let (next, action) = match request.group.action {
-                        Action::Lock => (TypeState::Locked, HistoryAction::Lock),
-                        Action::Unlock => (TypeState::Proposed, HistoryAction::Unlock),
-                        Action::Release => (TypeState::Released, HistoryAction::Release),
-                    };
                     if matches!(request.group.action, Action::Lock | Action::Unlock) {
                         if request.group.action == Action::Unlock {
                             tx.delete_where::<ReportRow>(&filter(&selected.pin.key))
@@ -829,7 +819,7 @@ impl ContractStore for Store {
                         tx,
                         &selected.pin.key,
                         HistoryEntry {
-                            action,
+                            action: history_action.clone(),
                             actor: request.actor.name.clone(),
                             at: request.at,
                         },
@@ -844,11 +834,6 @@ impl ContractStore for Store {
                     tx.upsert(&row).await?;
                     result.push(load_complete(tx, &row).await?);
                 }
-                let action = match request.group.action {
-                    Action::Lock => ActivityAction::Lock,
-                    Action::Unlock => ActivityAction::Unlock,
-                    Action::Release => ActivityAction::Release,
-                };
                 activity(
                     tx,
                     request.at,
@@ -875,11 +860,10 @@ impl ContractStore for Store {
 }
 impl ContractActivityRead for Store {
     async fn activity_page(&self, query: ActivityQuery) -> Result<ActivityPage, Fault> {
-        let cursor = query.before.map(|value| value.to_string());
-        ActivityQuery::new(cursor.as_deref(), Some(query.limit))?;
+        let (before, page_limit) = query.parts();
         self.contract_transaction(|tx| Box::pin(async move {
-            let limit = StorageValue::Integer(i64::from(query.limit) + 1);
-            let rows = match query.before {
+            let limit = StorageValue::Integer(i64::from(page_limit) + 1);
+            let rows = match before {
                 Some(before) => tx.query("SELECT sequence, data FROM contract_activity WHERE sequence < ?1 ORDER BY sequence DESC LIMIT ?2", &[StorageValue::Integer(before), limit]).await?,
                 None => tx.query("SELECT sequence, data FROM contract_activity ORDER BY sequence DESC LIMIT ?1", &[limit]).await?,
             };
@@ -890,8 +874,8 @@ impl ContractActivityRead for Store {
                 event.id = id.to_string();
                 events.push(event);
             }
-            let has_more = events.len() > usize::from(query.limit);
-            events.truncate(usize::from(query.limit));
+            let has_more = events.len() > usize::from(page_limit);
+            events.truncate(usize::from(page_limit));
             let targets: Vec<_> = events.iter().flat_map(|event| event.targets.iter()).collect();
             let encoded = serde_json::to_string(&targets).map_err(|e| codes::invalid(e.to_string()))?;
             let rows = tx.query("SELECT DISTINCT t.name, t.version, t.pin FROM json_each(?1) j JOIN contract_types t ON t.name = json_extract(j.value, '$.key.name') AND t.version = json_extract(j.value, '$.key.version') AND t.pin = json_extract(j.value, '$.digest')", &[val(&encoded)]).await?;

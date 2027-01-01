@@ -21,7 +21,7 @@ async fn shipped_daemon_drains_one_private_store_diagnostic() {
     let draft: AddRequest =
         serde_json::from_str(include_str!("../../../fixtures/phase-a/pairs/pin.json"))
             .expect("fixture draft");
-    store.put_draft(draft, 1, None).await.expect("seed draft");
+    store.put_draft(draft, 1).await.expect("seed draft");
     store
         .database()
         .transaction(|tx| {
