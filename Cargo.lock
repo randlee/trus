@@ -3744,7 +3744,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "trus-api-types"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "clap",
  "sc-command",
@@ -3758,7 +3758,7 @@ dependencies = [
 
 [[package]]
 name = "trus-cli"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "clap",
  "reqwest",
@@ -3778,7 +3778,7 @@ dependencies = [
 
 [[package]]
 name = "trus-daemon"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "argon2",
  "async-trait",
@@ -3818,7 +3818,7 @@ dependencies = [
 
 [[package]]
 name = "trus-schema"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "sc-error",
  "sc-storage",
@@ -3833,7 +3833,7 @@ dependencies = [
 
 [[package]]
 name = "trus-service"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "sc-command",
  "sc-error",
@@ -3849,7 +3849,7 @@ dependencies = [
 
 [[package]]
 name = "trus-store-sqlite"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "rusqlite",
  "sc-error",
