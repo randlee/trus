@@ -30,3 +30,7 @@ Phase A implements ANC-012.
 **Acceptance Criteria:**
 
 - [ ] Compare pages with the baseline and navigate from a type diff to the underlying case evidence and history.
+
+### Phase F
+
+Show a rejected current pin in the catalogue and retain exact-pin comments and rejection reasons on the Type page. Show current and previous samples in confirmation, including sample-only changes, while preserving the approval controls.

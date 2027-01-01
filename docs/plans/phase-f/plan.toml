@@ -1,0 +1,40 @@
+phase = "f"
+phase-lead = "trus-lead"
+architect = "arch-trus"
+integration_branch = "integrate/phase-f"
+base = "develop"
+base_commit = "5ac4371ae64eb81e1cbe9c58cd80836625445710"
+ceiling = "aggressive"
+reduce = ["crates/schema", "crates/service", "crates/store-sqlite", "crates/daemon", "crates/cli", "ui"]
+plan_root = "trs-phase-f"
+records_source = "docs/plans/phase-f/anchors.md"
+
+[beads]
+root = "trs-phase-f"
+waves = ["trs-phase-f.waves-wave_1", "trs-phase-f.waves-wave_2"]
+
+[review_modes]
+wave1 = "aggressive"
+wave2 = "conservative"
+
+[[waves]]
+n = 1
+number = 1
+id = "trs-phase-f.waves-wave_1"
+kind = "development"
+deliverables = ["ANC-022", "ANC-023", "ANC-024", "ANC-025", "ANC-026"]
+sprint_count = 8
+critical_path = 5
+width = 3
+must_follow = 9
+
+[[waves]]
+n = 2
+number = 2
+id = "trs-phase-f.waves-wave_2"
+kind = "fix-only"
+deliverables = []
+sprint_count = 0
+critical_path = 0
+width = 0
+must_follow = 0

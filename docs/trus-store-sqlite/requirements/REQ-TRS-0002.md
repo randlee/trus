@@ -31,3 +31,7 @@ Phase A implements ANC-001, ANC-011.
 **Acceptance Criteria:**
 
 - [ ] Use plain SQL to attempt edits to released data, including child rows. Inject a group transition failure and verify rollback. Verify failed and skipped first reviews stay Draft, a gated pass leaves Draft unchanged, and promotion and its history commit together. Verify two reviewers coexist, a replacement affects just its reviewer, and later Proposed sign-offs do not promote or append history. Verify definition replacement clears all first sign-offs and unlock retains them. Refuse lock, release, export and evidence on a draft. Verify it cannot satisfy a release reference, and changing a draft does not affect an earlier version.
+
+### Phase F
+
+Persist exact-pin discussion and human rejection across corrections. Atomically refuse stale rejection, preserve released records, and prevent a rejected digest from promoting after re-add. Open earlier databases without losing existing records.
