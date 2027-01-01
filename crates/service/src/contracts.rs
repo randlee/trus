@@ -526,7 +526,7 @@ mod tests {
         app.evidence(no_lock.clone()).await.unwrap();
         assert_eq!(
             app.store.calls().last(),
-            Some(&StoreCall::RecordEvidence(no_lock.clone(), 123))
+            Some(&StoreCall::RecordEvidence(no_lock.clone(), 123, None))
         );
         for invalid_lock in ["", "   "] {
             let mut invalid = no_lock.clone();
