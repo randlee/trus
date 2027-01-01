@@ -107,7 +107,7 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
               <p v-if="!entry.signs.length">No current sign-off recorded.</p>
               <div v-for="sign in entry.signs" :key="sign.reviewer">
                 <p>{{ sign.reviewer }} · {{ sign.outcome }} · {{ readable(sign.at) }}</p>
-                <p>{{ sign.notes }}</p>
+                <p class="review-note">{{ sign.notes }}</p>
                 <p v-if="sign.evidence_digest && sign.evidence_digest !== entry.row.current.evidence_digest">Signed evidence digest <code>{{ sign.evidence_digest }}</code></p>
               </div>
               <h3>Case evidence</h3>
@@ -150,7 +150,7 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
 .approval-card th, .approval-card td { padding: .5rem; border-bottom: 1px solid var(--bd); text-align: left; vertical-align: top; }
 .approval-card details { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--bd); }
 .approval-source pre { max-width: 100%; overflow-x: auto; white-space: pre; }
-.approval-card summary { cursor: pointer; font-weight: 600; }
+.approval-card summary { cursor: pointer; font-weight: 600; } .review-note { white-space: pre-wrap; font-family: var(--mono); overflow-wrap: anywhere; }
 .approval-ack { flex-grow: 1; }
 .approval-cancel { margin-inline-start: auto; }
 @media (max-width: 600px) { .approval-ack { flex-basis: 100%; } }
