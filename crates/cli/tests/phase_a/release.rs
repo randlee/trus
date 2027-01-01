@@ -576,3 +576,37 @@ async fn array_fixtures_release_with_both_consumers_and_export_exact_bytes() {
     }
     f.daemon.shutdown().await.expect("shutdown");
 }
+
+#[tokio::test]
+async fn proposed_report_submitted_by_cli_survives_lock() {
+    let f = Running::start().await;
+    let cookie = f.login().await;
+    let input = request(&f, "EarlyEvidence", vec![]);
+    let pin = f.add(&input);
+    f.review(&pin, "first", "team");
+    let proposed = f.show(&pin.key).await;
+    let case = input.definition.required_cases[0].clone();
+    let manifest = json!({"pin":pin,"evidence":{"kind":"report","data":{
+        "case":case,"outcome":"fail","repo_url":"https://example.invalid/org/consumer.git",
+        "commit":"1".repeat(40),"command":"cargo test","artifacts":[]
+    }}});
+    success(&submit(&f, &manifest, None));
+    let recorded = f.show(&pin.key).await;
+    assert_eq!(recorded.reports[0].outcome, Outcome::Fail);
+    assert_eq!(recorded.sign_offs, proposed.sign_offs);
+    let (status, body) = f
+        .group(&cookie, Action::Lock, std::slice::from_ref(&pin))
+        .await;
+    assert!(status.is_success(), "{body}");
+    let locked = f.show(&pin.key).await;
+    assert_eq!(locked.reports, recorded.reports);
+    success(&qa(
+        &f,
+        &locked,
+        "qa",
+        Outcome::Pass,
+        &locked.evidence_digest,
+    ));
+    release(&f, &cookie, &[f.show(&pin.key).await], false).await;
+    f.daemon.shutdown().await.expect("shutdown");
+}

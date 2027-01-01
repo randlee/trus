@@ -20,8 +20,16 @@ def expected_files():
     result = files(SOURCE)
     if "index.html" not in result or not any(path.startswith("assets/") for path in result):
         raise SystemExit("UI.PAYLOAD.INCOMPLETE: build must contain index.html and assets")
-    license_path = ROOT / "ui/node_modules/vue/LICENSE"
-    result["THIRD_PARTY_NOTICES.txt"] = b"Vue.js license (MIT)\n\n" + license_path.read_bytes()
+    licenses = (
+        ("Vue.js license (MIT)", ROOT / "ui/node_modules/vue/LICENSE"),
+        ("Highlight.js license (BSD-3-Clause)", ROOT / "ui/node_modules/highlight.js/LICENSE"),
+    )
+    sections = []
+    for package, license_path in licenses:
+        if not license_path.is_file():
+            raise SystemExit(f"UI.PAYLOAD.LICENSE: missing {license_path.relative_to(ROOT)}")
+        sections.append(package.encode() + b"\n\n" + license_path.read_bytes())
+    result["THIRD_PARTY_NOTICES.txt"] = b"\n\n".join(sections)
     return result
 
 

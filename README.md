@@ -2,9 +2,11 @@
 
 Trus records versioned JSON and C interop type definitions, review history, and release evidence. Definitions are addressed by exact name, version, and digest; released versions are immutable.
 
+[CLI, error and schema reference](site/cli/index.html)
+
 ## Installed consumer quickstart
 
-1. **Get both programs.** Choose an install method for version 0.1.3.
+1. **Get both programs.** Choose an install method for version 0.1.4.
    Place both `trus` and `trus-daemon` on `PATH` before continuing.
 
    - **Homebrew** on Apple Silicon or Intel macOS, or x86-64 Linux:
@@ -14,23 +16,23 @@ Trus records versioned JSON and C interop type definitions, review history, and 
      `scoop install randlee/trus`.
    - **Cargo** on macOS, Linux, or Windows: build both programs from crates.io
      with Rust 1.98.1 or newer using
-     `cargo install --locked trus-cli@0.1.3 trus-daemon@0.1.3`.
+     `cargo install --locked trus-cli@0.1.4 trus-daemon@0.1.4`.
 
    For a direct download, get the archive for your OS and CPU and
-   `checksums.txt` from the same [stable v0.1.3 release](https://github.com/randlee/trus/releases/tag/v0.1.3).
+   `checksums.txt` from the same [stable v0.1.4 release](https://github.com/randlee/trus/releases/tag/v0.1.4).
    Run the commands from the download directory using your archive's exact
    filename. Each example verifies only the selected archive before extracting.
    On Windows x64, both the direct ZIP and Scoop require the
    [Microsoft Visual C++ v14 Redistributable for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist#latest-supported-redistributable-version).
 
-   On macOS, this example uses the Apple Silicon archive for version 0.1.3.
+   On macOS, this example uses the Apple Silicon archive for version 0.1.4.
    On Linux, set `archive` to your Linux filename and replace
    `shasum -a 256 -c -` with `sha256sum -c -`. macOS may block downloaded
    binaries when it cannot verify them. If that happens, see
    [Apple's guidance on opening downloaded software](https://support.apple.com/en-us/102445).
 
    ```sh
-   archive=trus_0.1.3_aarch64-apple-darwin.tar.gz
+   archive=trus_0.1.4_aarch64-apple-darwin.tar.gz
    if entry=$(awk -v name="$archive" '
      substr($0, 65) == "  " name && length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ {
        entry = $0
@@ -53,7 +55,7 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    After extraction, both programs are in the archive's `bin` directory.
 
    ```powershell
-   $archive = 'trus_0.1.3_x86_64-pc-windows-msvc.zip'
+   $archive = 'trus_0.1.4_x86_64-pc-windows-msvc.zip'
    $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($archive) + '$'
    $entries = @(Get-Content -LiteralPath checksums.txt -ErrorAction Stop |
      Select-String -Pattern $pattern -CaseSensitive)
@@ -74,14 +76,14 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    cd "$instance"
    instance=$(pwd -P)
    mkdir "$instance/state" "$instance/home"
-   git clone --depth 1 --branch v0.1.3 https://github.com/randlee/trus.git source
+   git clone --depth 1 --branch v0.1.4 https://github.com/randlee/trus.git source
    printf 'Quickstart directory: %s\n' "$instance"
    ```
 
    In the daemon shell, paste the first block and enter an operator name at
    the prompt. Wait for your shell prompt to return before pasting the next
    block. See the
-   [web approval setup](https://github.com/randlee/trus/blob/v0.1.3/docs/user/type-release.md#configure-web-approval) in
+   [web approval setup](https://github.com/randlee/trus/blob/v0.1.4/docs/user/type-release.md#configure-web-approval) in
    the matching tag for details.
 
    ```sh
@@ -117,7 +119,7 @@ Trus records versioned JSON and C interop type definitions, review history, and 
 
 3. **Submit a Draft and sign it off.** For the synthetic `Pin` example, verify
    the model/schema pair, source hashes, and sample from the checkout. Save
-   the live pin returned by `add`. The [type release guide](https://github.com/randlee/trus/blob/v0.1.3/docs/user/type-release.md)
+   the live pin returned by `add`. The [type release guide](https://github.com/randlee/trus/blob/v0.1.4/docs/user/type-release.md)
    describes how to prepare your own Draft payload.
 
    ```sh
@@ -153,7 +155,7 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    ```
 
    Verify the exported bytes as described in the
-   [type release guide](https://github.com/randlee/trus/blob/v0.1.3/docs/user/type-release.md#reproduce-consumer-evidence).
+   [type release guide](https://github.com/randlee/trus/blob/v0.1.4/docs/user/type-release.md#reproduce-consumer-evidence).
    Run your consumer checks against that export, then list the exact case
    objects the definition requires.
 
@@ -162,7 +164,7 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    ```
 
    Create and submit one `report.json` per listed case. Use
-   [`report-40.json`](https://github.com/randlee/trus/blob/v0.1.3/fixtures/phase-a/evidence/report-40.json)
+   [`report-40.json`](https://github.com/randlee/trus/blob/v0.1.4/fixtures/phase-a/evidence/report-40.json)
    as a shape example and replace its values. Copy the complete case object
    from the export, including `repo`, `language`, `suite`, and `case_id`.
    Record the actual outcome, reproduction command, repository URL, exact
@@ -183,9 +185,9 @@ Trus records versioned JSON and C interop type definitions, review history, and 
    **Technical IDs** shows the pin digest, and **Commit and artifacts** on each report shows its provenance.
    Once all required cases pass, an independent QA reviewer reproduces the
    results and
-   [submits a passing sign-off](https://github.com/randlee/trus/blob/v0.1.3/docs/user/type-release.md#reproduce-consumer-evidence)
+   [submits a passing sign-off](https://github.com/randlee/trus/blob/v0.1.4/docs/user/type-release.md#reproduce-consumer-evidence)
    on the current evidence digest. The tagged
-   [fixture format](https://github.com/randlee/trus/blob/v0.1.3/fixtures/phase-a/FORMAT.md)
+   [fixture format](https://github.com/randlee/trus/blob/v0.1.4/fixtures/phase-a/FORMAT.md)
    shows the QA payload.
    Subsequent reports clear QA sign-offs for the lock. Once the locked version
    is eligible, the operator can review it for release in the approval UI.

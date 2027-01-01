@@ -33,6 +33,13 @@ fn reviewer(s: &str) -> bool {
     s.split_once('@')
         .is_some_and(|(a, b)| valid_signer_part(a) && valid_signer_part(b))
 }
+fn submitted_actor(actor: &Option<String>) -> Result<Option<&str>, Fault> {
+    if actor.as_deref().is_some_and(|name| !reviewer(name)) {
+        return Err(invalid("invalid submitted actor"));
+    }
+    Ok(actor.as_deref())
+}
+
 fn case(c: &CaseKey) -> bool {
     [&c.repo, &c.language, &c.suite, &c.case_id]
         .into_iter()
@@ -110,7 +117,8 @@ impl<S: ContractStore> Contracts<S> {
                 digest: digest.clone(),
             })?;
         }
-        self.store.put_draft(input).await
+        submitted_actor(&input.submitted_actor)?;
+        self.store.put_draft(input, self.clock.now_seconds()).await
     }
     pub async fn first_review(&self, input: FirstReview) -> Result<(), Fault> {
         validate_pin(&input.pin)?;
@@ -123,11 +131,17 @@ impl<S: ContractStore> Contracts<S> {
     }
     pub async fn evidence(&self, input: EvidenceRequest) -> Result<(), Fault> {
         validate_pin(&input.pin)?;
-        if !nonempty(&input.lock_id) {
+        if input.lock_id.as_deref().is_some_and(|id| !nonempty(id))
+            || (matches!(input.evidence, EvidenceInput::Qa(_)) && input.lock_id.is_none())
+        {
             return Err(invalid("missing lock"));
         }
         match &input.evidence {
-            EvidenceInput::Qa(q) if !reviewer(&q.reviewer) || !hash(&q.evidence_digest) => {
+            EvidenceInput::Qa(q)
+                if input.submitted_actor.is_some()
+                    || !reviewer(&q.reviewer)
+                    || !hash(&q.evidence_digest) =>
+            {
                 return Err(invalid("invalid QA"));
             }
             EvidenceInput::Report(r) => {
@@ -158,13 +172,20 @@ impl<S: ContractStore> Contracts<S> {
             }
             _ => {}
         }
+        submitted_actor(&input.submitted_actor)?;
         self.store
             .record_evidence(input, self.clock.now_seconds())
             .await
     }
-    pub async fn drop(&self, key: TypeKey) -> Result<(), Fault> {
-        validate_key(&key)?;
-        self.store.drop_unlocked(&key).await
+    pub async fn drop(&self, request: DropRequest) -> Result<(), Fault> {
+        validate_key(&request.key)?;
+        self.store
+            .drop_unlocked(
+                &request.key,
+                self.clock.now_seconds(),
+                submitted_actor(&request.submitted_actor)?,
+            )
+            .await
     }
     pub async fn export(&self, p: Pin) -> Result<ExportDocument, Fault> {
         validate_pin(&p)?;
@@ -197,7 +218,7 @@ macro_rules! json {
     };
 }
 
-impl<S: ContractStore> ContractApplication for Contracts<S> {
+impl<S: ContractStore + ContractActivityRead> ContractApplication for Contracts<S> {
     async fn handle(&self, request: TrusRequest, actor: Option<Actor>) -> Result<Json, Fault> {
         match request {
             TrusRequest::Add(v) => json!(self.submit(v).await?),
@@ -212,8 +233,9 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
                 json!(key)
             }
             TrusRequest::Drop(v) => {
-                self.drop(v.clone()).await?;
-                json!(v)
+                let key = v.key.clone();
+                self.drop(v).await?;
+                json!(key)
             }
             TrusRequest::Comment(v) => {
                 validate_pin(&v.pin)?;
@@ -254,6 +276,7 @@ impl<S: ContractStore> ContractApplication for Contracts<S> {
                         .await?
                 )
             }
+            TrusRequest::History(query) => json!(self.store.activity_page(query).await?),
             TrusRequest::Export(v) => json!(self.export(v).await?),
             TrusRequest::List(v) => {
                 if let Some(version) = &v {
@@ -304,6 +327,7 @@ mod tests {
     }
     fn input() -> AddRequest {
         AddRequest {
+            submitted_actor: None,
             if_draft_digest: None,
             key: key(),
             definition: Definition {
@@ -338,9 +362,18 @@ mod tests {
             let mut v = input();
             v.schema_match.outcome = outcome;
             assert_eq!(app.submit(v.clone()).await.unwrap(), pin_value());
-            assert_eq!(app.store.calls().last(), Some(&StoreCall::PutDraft(v)));
+            assert_eq!(app.store.calls().last(), Some(&StoreCall::PutDraft(v, 123)));
         }
+        let mut claimed = input();
+        claimed.submitted_actor = Some("author@team".into());
+        app.submit(claimed.clone()).await.unwrap();
+        assert_eq!(
+            app.store.calls().last(),
+            Some(&StoreCall::PutDraft(claimed.clone(), 123))
+        );
         let count = app.store.calls().len();
+        claimed.submitted_actor = Some("invalid claim".into());
+        assert_invalid(app.submit(claimed).await);
         for which in 0..4 {
             let mut v = input();
             match which {
@@ -371,7 +404,7 @@ mod tests {
         let mut request = input();
         request.if_draft_digest = Some("a".repeat(64));
         app.submit(request.clone()).await.unwrap();
-        assert_eq!(app.store.calls(), vec![StoreCall::PutDraft(request)]);
+        assert_eq!(app.store.calls(), vec![StoreCall::PutDraft(request, 123)]);
     }
     #[tokio::test]
     async fn submission_preserves_reference_and_schema_match_faults() {
@@ -445,8 +478,9 @@ mod tests {
         review.reviewer = format!("{}@{}", "a".repeat(64), "b".repeat(64));
         app.first_review(review.clone()).await.unwrap();
         let qa = EvidenceRequest {
+            submitted_actor: None,
             pin: pin_value(),
-            lock_id: "lock".into(),
+            lock_id: Some("lock".into()),
             evidence: EvidenceInput::Qa(QaReview {
                 reviewer: "x@y".into(),
                 evidence_digest: "b".repeat(64),
@@ -459,6 +493,9 @@ mod tests {
             app.store.calls().last(),
             Some(&StoreCall::RecordEvidence(qa.clone(), 123))
         );
+        let mut no_lock = qa.clone();
+        no_lock.lock_id = None;
+        assert_invalid(app.evidence(no_lock).await);
         let mut bad_reviewer = qa.clone();
         if let EvidenceInput::Qa(ref mut review) = bad_reviewer.evidence {
             review.reviewer = "invalid@@reviewer".into();
@@ -493,8 +530,9 @@ mod tests {
             let mut r = report.clone();
             r.commit = commit;
             let e = EvidenceRequest {
+                submitted_actor: None,
                 pin: pin_value(),
-                lock_id: "lock".into(),
+                lock_id: Some("lock".into()),
                 evidence: EvidenceInput::Report(r),
             };
             app.evidence(e.clone()).await.unwrap();
@@ -502,6 +540,33 @@ mod tests {
                 app.store.calls().last(),
                 Some(&StoreCall::RecordEvidence(e, 123))
             );
+        }
+        let no_lock = EvidenceRequest {
+            submitted_actor: None,
+            pin: pin_value(),
+            lock_id: None,
+            evidence: EvidenceInput::Report(report.clone()),
+        };
+        app.evidence(no_lock.clone()).await.unwrap();
+        assert_eq!(
+            app.store.calls().last(),
+            Some(&StoreCall::RecordEvidence(no_lock.clone(), 123))
+        );
+        let mut claimed = no_lock.clone();
+        claimed.submitted_actor = Some("runner@team".into());
+        app.evidence(claimed.clone()).await.unwrap();
+        assert_eq!(
+            app.store.calls().last(),
+            Some(&StoreCall::RecordEvidence(claimed.clone(), 123))
+        );
+        let count_before_invalid = app.store.calls().len();
+        claimed.submitted_actor = Some("invalid claim".into());
+        assert_invalid(app.evidence(claimed).await);
+        assert_eq!(app.store.calls().len(), count_before_invalid);
+        for invalid_lock in ["", "   "] {
+            let mut invalid = no_lock.clone();
+            invalid.lock_id = Some(invalid_lock.into());
+            assert_invalid(app.evidence(invalid).await);
         }
         let count = app.store.calls().len();
         for (url, commit) in [
@@ -518,8 +583,9 @@ mod tests {
             r.commit = commit;
             assert_invalid(
                 app.evidence(EvidenceRequest {
+                    submitted_actor: None,
                     pin: pin_value(),
-                    lock_id: "lock".into(),
+                    lock_id: Some("lock".into()),
                     evidence: EvidenceInput::Report(r),
                 })
                 .await,
@@ -533,8 +599,9 @@ mod tests {
             });
             assert_invalid(
                 app.evidence(EvidenceRequest {
+                    submitted_actor: None,
                     pin: pin_value(),
-                    lock_id: "lock".into(),
+                    lock_id: Some("lock".into()),
                     evidence: EvidenceInput::Report(r),
                 })
                 .await,
@@ -552,8 +619,9 @@ mod tests {
             }
             assert_invalid(
                 app.evidence(EvidenceRequest {
+                    submitted_actor: None,
                     pin: pin_value(),
-                    lock_id: "lock".into(),
+                    lock_id: Some("lock".into()),
                     evidence: EvidenceInput::Report(r),
                 })
                 .await,
@@ -853,5 +921,61 @@ mod tests {
             expected.push(StoreCall::DecideRejection(input, actor.clone(), 123));
         }
         assert_eq!(app.store.calls(), expected);
+    }
+
+    #[tokio::test]
+    async fn add_replace_and_drop_forward_the_server_clock() {
+        let app = app(StoreResults {
+            put_draft: Some(Ok(pin_value())),
+            drop_unlocked: Some(Ok(())),
+            ..Default::default()
+        });
+        let original = input();
+        let mut replacement = original.clone();
+        replacement.definition.model.push_str(" revised");
+        replacement.schema_match.model_hash = sha256_hex(replacement.definition.model.as_bytes());
+        app.submit(original.clone()).await.unwrap();
+        app.submit(replacement.clone()).await.unwrap();
+        app.drop(DropRequest {
+            key: key(),
+            submitted_actor: None,
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            app.store.calls(),
+            [
+                StoreCall::PutDraft(original, 123),
+                StoreCall::PutDraft(replacement, 123),
+                StoreCall::DropUnlocked(key(), 123, None),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn history_dispatch_forwards_the_checked_query_and_result() {
+        let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
+        let page = ActivityPage {
+            events: vec![],
+            next_before: None,
+        };
+        let fault = Fault {
+            code: ErrorCode::Unavailable,
+            message: "activity unavailable".into(),
+        };
+        for result in [Ok(page), Err(fault)] {
+            let expected = result
+                .clone()
+                .map(|page| serde_json::to_value(page).unwrap());
+            let app = app(StoreResults {
+                activity_page: Some(result),
+                ..Default::default()
+            });
+            assert_eq!(
+                app.handle(TrusRequest::History(query), None).await,
+                expected
+            );
+            assert_eq!(app.store.calls(), [StoreCall::ActivityPage(query)]);
+        }
     }
 }

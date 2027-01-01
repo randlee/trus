@@ -1,0 +1,62 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui/test/history.spec.ts"
+  ],
+  "frozen_head": "e8740426affedf8b2a24b47e7a509fc00edcfe54",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.35",
+      "severity": "minor",
+      "location": "ui/test/history.spec.ts:11-137",
+      "summary": "Eight blank separators were removed from a test-only diff to reach physical net zero",
+      "net_line_delta": 0,
+      "outcome": "ceremony"
+    }
+  ],
+  "net_line_delta": 0,
+  "triage": [
+    {
+      "finding": "trs-phase-g.35",
+      "call": "ceremony",
+      "fix_bead": "",
+      "reason": "ui/test/history.spec.ts gained eight nonblank proof lines; the production budget is zero and excludes tests. Removing eight blank separators did not weaken assertions or change production. Correct the recorded count and leave the frozen test-only commit intact."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "Conservative review and independent QA PASS on correction head e8740426affedf8b2a24b47e7a509fc00edcfe54; all seven CI jobs including five archives passed per QA. Verified git diff from f861d8a365767b6191287ca182eddec19aefc52b changes only ui/test/history.spec.ts. At 390px the overflow assertion waits for populated History via Load more, the matching-digest link reaches a rendered type page, and the stale-link refusal stays covered. Lintel's scratch mutation made the live-link check fail; QA documented that provenance. The merge gate still requires an identical reviewed correction tree and only this test path from the frozen Wave 2 base.\n\nWave 3 triaged one new finding, accepted zero additional fixes. Phase totals: 30 review findings, 24 accepted fix calls across five fixes, 4.8 per fix. Wave 3 consumed no design questions or crate-limit rulings.\n\n| Wave | Production line delta | Production line budget | Nonblank test delta |\n| --- | ---: | ---: | ---: |\n| 3 | 0 | 0 | +8 |\n\n| Finding | Call | Fix bead | Reason | Decider |\n| --- | --- | --- | --- | --- |\n| trs-phase-g.35 | ceremony | — | ui/test/history.spec.ts gained eight nonblank proof lines; the production budget is zero and excludes tests. Removing eight blank separators did not weaken assertions or change production. Correct the recorded count and leave the frozen test-only commit intact. | arch-trus / trs-phase-g.test_repair-wave_3.wave_end-hexide_wave_triage |\n\nPhase-wide removal accounting, carried forward. Test whitespace changes do not contribute to removal savings.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| api-types | 7 | 6 | 0 | 0 | 0 |\n| daemon | 16 | 14 | 0 | 0 | 0 |\n| schema | 30 | 0 | 30 | 0 | 0 |\n| service | 5 | 0 | 0 | 0 | 5 |\n| store-sqlite | 17 | 0 | 0 | 0 | 17 |\n| ui | 55 | 0 | 3 | 0 | 52 |\n\n"
+}

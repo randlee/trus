@@ -81,45 +81,33 @@ fn key_and_signer_parts_have_separate_ascii_grammars() {
 fn evidence_digest_binds_source_and_sorts_reports() {
     let request: EvidenceRequest =
         serde_json::from_value(fixture()["report_request"].clone()).unwrap();
+    let lock_id = request.lock_id.as_deref().expect("locked fixture lock ID");
     let EvidenceInput::Report(report) = request.evidence else {
         panic!("expected report")
     };
-    let original = evidence_digest(
-        &request.pin,
-        &request.lock_id,
-        std::slice::from_ref(&report),
-    );
+    let original = evidence_digest(&request.pin, lock_id, std::slice::from_ref(&report));
     assert_eq!(
         original,
         fixture()["qa_request"]["evidence"]["data"]["evidence_digest"]
     );
     let mut changed = report.clone();
     changed.repo_url.push_str(".mirror");
-    assert_ne!(
-        evidence_digest(&request.pin, &request.lock_id, &[changed]),
-        original
-    );
+    assert_ne!(evidence_digest(&request.pin, lock_id, &[changed]), original);
     let mut changed = report.clone();
     changed.commit = "3".repeat(64);
-    assert_ne!(
-        evidence_digest(&request.pin, &request.lock_id, &[changed]),
-        original
-    );
+    assert_ne!(evidence_digest(&request.pin, lock_id, &[changed]), original);
     let mut other = report.clone();
     other.case.case_id.push_str("-other");
     assert_eq!(
-        evidence_digest(
-            &request.pin,
-            &request.lock_id,
-            &[report.clone(), other.clone()]
-        ),
-        evidence_digest(&request.pin, &request.lock_id, &[other, report])
+        evidence_digest(&request.pin, lock_id, &[report.clone(), other.clone()]),
+        evidence_digest(&request.pin, lock_id, &[other, report])
     );
 }
 
 #[test]
 fn review_token_binds_all_current_qa_outcomes_independent_of_input_order() {
     let request: EvidenceRequest = serde_json::from_value(fixture()["qa_request"].clone()).unwrap();
+    let lock_id = request.lock_id.as_deref().expect("locked fixture lock ID");
     let EvidenceInput::Qa(qa) = request.evidence else {
         panic!("expected QA review")
     };
@@ -127,7 +115,7 @@ fn review_token_binds_all_current_qa_outcomes_independent_of_input_order() {
         review_token(
             &request.pin,
             TypeState::Locked,
-            Some(&request.lock_id),
+            Some(lock_id),
             &qa.evidence_digest,
             sign_offs,
         )
@@ -349,4 +337,64 @@ fn discussion_fields_are_optional_and_preserve_the_wire_shapes() {
         serde_json::from_value::<TypeSummary>(serde_json::to_value(&list[0]).unwrap()).unwrap(),
         list[0]
     );
+}
+
+#[test]
+fn activity_query_validates_bounded_pages_and_positive_sqlite_cursors() {
+    assert_eq!(ActivityQuery::new(None, None).unwrap().parts().1, 50);
+    for limit in [1, 100] {
+        assert_eq!(
+            ActivityQuery::new(Some("9223372036854775807"), Some(limit))
+                .unwrap()
+                .parts()
+                .1,
+            limit
+        );
+    }
+    for value in ["", "0", "-1", "+1", " 1", "1e3", "9223372036854775808"] {
+        assert_eq!(
+            ActivityQuery::new(Some(value), None).unwrap_err().code,
+            ErrorCode::InputInvalid,
+            "{value}"
+        );
+    }
+    for limit in [0, 101, u16::MAX] {
+        assert_eq!(
+            ActivityQuery::new(None, Some(limit)).unwrap_err().code,
+            ErrorCode::InputInvalid
+        );
+    }
+    for before in [9, 10, 9_007_199_254_741_005] {
+        assert_eq!(
+            ActivityQuery::new(Some(&before.to_string()), None)
+                .unwrap()
+                .parts()
+                .0,
+            Some(before)
+        );
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[tokio::test]
+async fn activity_read_port_records_the_exact_query() {
+    use trus_schema::contract_test_support::{RecordingStore, StoreCall, StoreResults};
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../ui/test/history-wire.json")).unwrap();
+    let page: ActivityPage = serde_json::from_value(fixture["response"]["data"].clone()).unwrap();
+    let store = RecordingStore::new(StoreResults {
+        activity_page: Some(Ok(page.clone())),
+        ..StoreResults::default()
+    });
+    let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
+    assert_eq!(store.activity_page(query).await.unwrap(), page);
+    assert_eq!(store.calls(), [StoreCall::ActivityPage(query)]);
+}
+
+#[cfg(feature = "openapi")]
+#[test]
+fn history_openapi_cursor_is_a_string() {
+    use utoipa::PartialSchema;
+    let schema = serde_json::to_value(ActivityEvent::schema()).unwrap();
+    assert_eq!(schema["properties"]["id"]["type"], "string");
 }

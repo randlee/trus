@@ -1,0 +1,106 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/api-types",
+    "crates/cli",
+    "crates/daemon",
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "ui",
+    "docs/user",
+    "plans/phase-g"
+  ],
+  "frozen_head": "2a274de281e4237cae815a3dc6e026dac3e392c6",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.36",
+      "severity": "blocking",
+      "location": "plans/phase-g/phase-g.jsonl:1",
+      "summary": "The committed console index omitted the test-correction wave and the live phase verifier rejected it.",
+      "net_line_delta": 0,
+      "outcome": "fixed 2a274de281e4237cae815a3dc6e026dac3e392c6"
+    }
+  ],
+  "net_line_delta": 0,
+  "triage": [
+    {
+      "finding": "trs-phase-g.36",
+      "call": "fix",
+      "reason": "The Wave 3 metadata now matches its container ID. The lead regenerated the console index and DAG. The live verifier passes on the new head and the product and test tree matches the approved Wave 3 head."
+    }
+  ],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "api-types",
+      "from": 185,
+      "to": 175,
+      "reason": "History API wire types with unused shapes removed in Wave 2. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "cli",
+      "from": 1113,
+      "to": 1146,
+      "reason": "Proposed report commands and response handling. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "daemon",
+      "from": 1663,
+      "to": 1692,
+      "reason": "Authenticated History and Proposed report HTTP routes, with redundant handlers removed. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "schema",
+      "from": 814,
+      "to": 914,
+      "reason": "Typed History records and cursor validation, including the serialization and input cases retained after recut. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "service",
+      "from": 363,
+      "to": 388,
+      "reason": "Application checks for History and Proposed report pins, with redundant forwarding removed. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "store-sqlite",
+      "from": 1119,
+      "to": 1288,
+      "reason": "Append-only activity, grouped paging, and report pin transactions, with duplicate paths removed. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    }
+  ],
+  "summary": "PASS for architect final review at 2a274de281e4237cae815a3dc6e026dac3e392c6 ([PR 76](https://github.com/randlee/trus/pull/76)). The two regenerated plan artifacts are the entire delta from the prior integration head. The live verifier selected 129 non-root beads and reported Phase G valid. The committed product and test files match the reviewed Wave 3 head e8740426. Phase QA recorded no findings at the new head. The exact-head GitHub plan check passed and project CI and archive rehearsal were still running at sign-off.\n\nThe phase delivers the web version, shared discussion composer, language-aware source rendering, attributable database activity from rollout onward, grouped and paginated History, and Proposed reports scoped to the pin that carries into lock. The daemon authenticates and routes History reads. SQLite owns append-only storage and write transactions. Existing review requirements continue to gate lock. C ABI comparison and persisted Sitr queries and verification are scheduled separately.\n\nWave 1 received aggressive review, Wave 2 conservative review, and Wave 3 a focused conservative review. Wave 3 changed only the History test. It exercises navigation to a live exact pin and measures phone overflow on a populated feed. The phase findings audit records 35 findings with zero unresolved. The out-of-scope alias cleanup remains tracked in trs-1ytj.\n\nThe measured Rust production delta from c955d2a is +357 lines (+399 Wave 1, −42 Wave 2, 0 Wave 3). All six crates meet their committed limits. The removal ledger credits 41 independently measured Rust lines. UI estimates still awaiting individual attribution are not counted as measured savings.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| api-types | 7 | 6 | 0 | 0 | 0 |\n| daemon | 16 | 14 | 0 | 0 | 0 |\n| schema | 30 | 0 | 30 | 0 | 0 |\n| service | 5 | 5 | 0 | 0 | 0 |\n| store-sqlite | 17 | 16 | 0 | 0 | 0 |\n| ui | 55 | 0 | 3 | 0 | 52 |"
+}

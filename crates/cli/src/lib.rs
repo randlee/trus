@@ -13,8 +13,8 @@ use std::process::ExitCode;
 #[cfg(test)]
 use api_types::contract::sha256_hex;
 use api_types::contract::{
-    AddRequest, CommentRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview,
-    Pin, TrusResponse, TypeKey, valid_signer_part, validate_key,
+    AddRequest, CommentRequest, DropRequest, ErrorCode, EvidenceRequest, ExportDocument, Fault,
+    FirstReview, Pin, TrusResponse, TypeKey, valid_signer_part, validate_key,
     validate_pin as shared_validate_pin, validate_schema_match, validate_version,
 };
 use clap::{CommandFactory, Parser, Subcommand};
@@ -410,7 +410,14 @@ pub fn parse_with_identity(
         CliCommand::Drop { name, version } => {
             let key = TypeKey { name, version };
             validate_key(&key).map_err(|fault| ParseError::contract_input(fault.message))?;
-            local_op(Method::Post, "/trus/types/drop".into(), json!(key))
+            local_op(
+                Method::Post,
+                "/trus/types/drop".into(),
+                json!(DropRequest {
+                    key,
+                    submitted_actor: optional_actor(identity, team)?,
+                }),
+            )
         }
         CliCommand::Export {
             name,
@@ -528,6 +535,7 @@ fn read_submission<T: serde::de::DeserializeOwned>(
     if definition {
         let input: Value = serde_json::from_slice(&bytes).map_err(invalid_json)?;
         // AddRequest also accepts a positional array, with the guard in its fourth slot.
+        reject_authored_actor(&input)?;
         if input.get("if_draft_digest").is_some() || input.get(3).is_some() {
             return Err(ParseError::contract_input(
                 "definition file must omit if_draft_digest; use --if-draft-digest",
@@ -564,6 +572,25 @@ fn reviewer_identity(identity: Option<&str>, team: Option<&str>) -> Result<Strin
     Ok(format!("{identity}@{team}"))
 }
 
+fn optional_actor(
+    identity: Option<&str>,
+    team: Option<&str>,
+) -> Result<Option<String>, ParseError> {
+    identity
+        .zip(team)
+        .map(|(identity, team)| reviewer_identity(Some(identity), Some(team)))
+        .transpose()
+}
+
+fn reject_authored_actor(input: &Value) -> Result<(), ParseError> {
+    if input.get("submitted_actor").is_some() {
+        return Err(ParseError::contract_input(
+            "submission file must omit submitted_actor",
+        ));
+    }
+    Ok(())
+}
+
 fn contract_add(
     name: Option<String>,
     definition: Option<PathBuf>,
@@ -593,6 +620,7 @@ fn contract_add(
             })?;
         }
         add.if_draft_digest = if_draft_digest;
+        add.submitted_actor = optional_actor(identity, team)?;
         return Ok(("/trus/types", json!(add)));
     }
     if let Some(path) = review {
@@ -604,13 +632,20 @@ fn contract_add(
     }
     if let Some(path) = evidence {
         let mut input: Value = read_submission(&path, false)?;
+        reject_authored_actor(&input)?;
         if input["evidence"]["kind"] == "qa" {
             let data = &mut input["evidence"]["data"];
             *data = with_reviewer(data.take(), identity, team)?;
         }
-        let evidence: EvidenceRequest = serde_json::from_value(input)
+        let mut evidence: EvidenceRequest = serde_json::from_value(input)
             .map_err(|error| ParseError::contract_input(error.to_string()))?;
         validate_pin(&evidence.pin)?;
+        if matches!(
+            evidence.evidence,
+            api_types::contract::EvidenceInput::Report(_)
+        ) {
+            evidence.submitted_actor = optional_actor(identity, team)?;
+        }
         return Ok(("/trus/evidence", json!(evidence)));
     }
     Err(ParseError::contract_input(

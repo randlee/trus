@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Phase G wave 2 review</title>
+  <style type="text/css">
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1f2937; background: #ffffff; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e5e7eb; } .section { background: #111827; border-color: #1f2937; } th, td { border-color: #1f2937 !important; } thead th, code { background: #1f2937; } a { color: #93c5fd; } }
+    header { border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
+    .subtitle, .fragment-source { color: #6b7280; }
+    .status { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 0.8em; border: 1px solid transparent; }
+    .status-info { color: #1e40af; background: #dbeafe; border-color: #3b82f6; }
+    .status-fail { color: #991b1b; background: #fee2e2; border-color: #ef4444; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; }
+    .section-summary { font-style: italic; }
+    .icon-button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; font-size: 0.9rem; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    .finding { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-top: 10px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; min-width: 180px; color: #6b7280; font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; color: inherit; }
+    td.over { color: #991b1b; font-weight: 700; }
+    .bar-dev { fill: #3b82f6; background: #3b82f6; } .bar-fix { fill: #f59e0b; background: #f59e0b; } .bar-review { fill: #8b5cf6; background: #8b5cf6; }
+    .bar-qa { fill: #10b981; background: #10b981; } .bar-triage { fill: #ef4444; background: #ef4444; } .bar-land { fill: #6b7280; background: #6b7280; } .bar-decision { fill: #ec4899; background: #ec4899; }
+    .legend span { color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Phase G wave 2 review</h1>
+  </header>
+  <table>
+    <thead><tr><th scope="col">Panel</th><th scope="col">Findings / rulings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decision</th><th scope="col">Open</th><th scope="col">Fix beads</th><th scope="col">Net line delta</th><th scope="col">Crates over limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#panel-001">wave-2 hexide-bd-reviewer (wave 2)</a></th><td>3</td><td>0</td><td>0</td><td>2</td><td>1</td><td>0</td><td></td><td>-1</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-002">wave-2 quality-mgr trus-qa</a></th><td>2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td><td></td><td>15</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-003">wave-2 hexide-bd-architect arch-trus</a></th><td>5</td><td>0</td><td>0</td><td>2</td><td>1</td><td>2</td><td>1</td><td>0</td><td></td></tr>
+    </tbody>
+  </table>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-001">
+  <div class="section-head">
+    <h2>hexide-bd-reviewer (wave 2) <span class="status status-info">conservative</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-reviewer (wave 2)&quot;,&quot;mode&quot;:&quot;conservative&quot;,&quot;scope&quot;:[&quot;crates/schema&quot;,&quot;crates/store-sqlite&quot;,&quot;crates/service&quot;,&quot;crates/daemon&quot;,&quot;crates/api-types&quot;,&quot;crates/cli&quot;,&quot;ui&quot;,&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;f861d8a365767b6191287ca182eddec19aefc52b&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:175,&quot;limit&quot;:175},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:1146,&quot;limit&quot;:1146},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1692,&quot;limit&quot;:1692},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:914,&quot;limit&quot;:914},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:388,&quot;limit&quot;:388},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:1288,&quot;limit&quot;:1288}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-g.32&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/history.spec.ts:39-42&quot;,&quot;summary&quot;:&quot;The 390px overflow check reads the page once, possibly before history rows load, so it can pass on an empty page.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;duplicate&quot;},{&quot;id&quot;:&quot;trs-phase-g.33&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/history.spec.ts&quot;,&quot;summary&quot;:&quot;No test opens an exact-version link whose recorded version is still current; only the stale case is followed.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;duplicate&quot;},{&quot;id&quot;:&quot;trs-phase-g.34&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/CodeBlock.vue:14&quot;,&quot;summary&quot;:&quot;The alias table repeats C# aliases highlight.js already provides.&quot;,&quot;net_line_delta&quot;:-1,&quot;outcome&quot;:&quot;decision&quot;}],&quot;net_line_delta&quot;:-1}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>f861d8a365767b6191287ca182eddec19aefc52b</code> · scope crates/schema, crates/store-sqlite, crates/service, crates/daemon, crates/api-types, crates/cli, ui, docs/user · net line delta -1</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>175</td><td>175</td></tr>
+      <tr><th scope="row">cli</th><td>1146</td><td>1146</td></tr>
+      <tr><th scope="row">daemon</th><td>1692</td><td>1692</td></tr>
+      <tr><th scope="row">schema</th><td>914</td><td>914</td></tr>
+      <tr><th scope="row">service</th><td>388</td><td>388</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>1288</td><td>1288</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-g.32</th><td>important</td><td><code>ui/test/history.spec.ts:39-42</code></td><td>The 390px overflow check reads the page once, possibly before history rows load, so it can pass on an empty page.</td><td>0</td><td>duplicate</td></tr>
+      <tr><th scope="row">trs-phase-g.33</th><td>important</td><td><code>ui/test/history.spec.ts</code></td><td>No test opens an exact-version link whose recorded version is still current; only the stale case is followed.</td><td>0</td><td>duplicate</td></tr>
+      <tr><th scope="row">trs-phase-g.34</th><td>minor</td><td><code>ui/src/contracts/CodeBlock.vue:14</code></td><td>The alias table repeats C# aliases highlight.js already provides.</td><td>-1</td><td>decision</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-002">
+  <div class="section-head">
+    <h2>quality-mgr trus-qa <span class="status status-info">quality</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;quality-mgr trus-qa&quot;,&quot;mode&quot;:&quot;quality&quot;,&quot;scope&quot;:[&quot;phase-g wave 2 c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654...f861d8a365767b6191287ca182eddec19aefc52b: quality gates, the six fix assignments, closure of trs-phase-g.6 to .29, rewritten tests&quot;],&quot;frozen_head&quot;:&quot;f861d8a365767b6191287ca182eddec19aefc52b&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:175,&quot;limit&quot;:175},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:1146,&quot;limit&quot;:1146},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1692,&quot;limit&quot;:1692},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:914,&quot;limit&quot;:914},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:388,&quot;limit&quot;:388},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:1288,&quot;limit&quot;:1288}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-g.30&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/History.test.ts:106&quot;,&quot;summary&quot;:&quot;No test opens a live History link to its type page any more; breaking every such link leaves all 175 unit tests passing.&quot;,&quot;net_line_delta&quot;:15,&quot;outcome&quot;:&quot;open&quot;},{&quot;id&quot;:&quot;trs-phase-g.31&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/test/history.spec.ts:42&quot;,&quot;summary&quot;:&quot;The 390px overflow assertion runs before the feed has loaded.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;open&quot;}],&quot;net_line_delta&quot;:15}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>f861d8a365767b6191287ca182eddec19aefc52b</code> · scope phase-g wave 2 c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654...f861d8a365767b6191287ca182eddec19aefc52b: quality gates, the six fix assignments, closure of trs-phase-g.6 to .29, rewritten tests · net line delta 15</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>175</td><td>175</td></tr>
+      <tr><th scope="row">cli</th><td>1146</td><td>1146</td></tr>
+      <tr><th scope="row">daemon</th><td>1692</td><td>1692</td></tr>
+      <tr><th scope="row">schema</th><td>914</td><td>914</td></tr>
+      <tr><th scope="row">service</th><td>388</td><td>388</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>1288</td><td>1288</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-g.30</th><td>minor</td><td><code>ui/src/contracts/History.test.ts:106</code></td><td>No test opens a live History link to its type page any more; breaking every such link leaves all 175 unit tests passing.</td><td>15</td><td>open</td></tr>
+      <tr><th scope="row">trs-phase-g.31</th><td>minor</td><td><code>ui/test/history.spec.ts:42</code></td><td>The 390px overflow assertion runs before the feed has loaded.</td><td>0</td><td>open</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-003">
+  <div class="section-head">
+    <h2>hexide-bd-architect arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-architect arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;ui/test/history.spec.ts&quot;,&quot;ui/src/contracts/History.test.ts&quot;,&quot;ui/src/contracts/CodeBlock.vue&quot;],&quot;frozen_head&quot;:&quot;f861d8a365767b6191287ca182eddec19aefc52b&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:175,&quot;limit&quot;:175},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:1146,&quot;limit&quot;:1146},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1692,&quot;limit&quot;:1692},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:914,&quot;limit&quot;:914},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:388,&quot;limit&quot;:388},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:1288,&quot;limit&quot;:1288}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-g.30&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/History.test.ts:106&quot;,&quot;summary&quot;:&quot;No test opens a live History link to its type page any more; breaking every such link leaves all 175 unit tests passing.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;open&quot;},{&quot;id&quot;:&quot;trs-phase-g.31&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/test/history.spec.ts:42&quot;,&quot;summary&quot;:&quot;The 390px overflow assertion runs before the feed has loaded.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;open&quot;},{&quot;id&quot;:&quot;trs-phase-g.32&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/history.spec.ts:39-42&quot;,&quot;summary&quot;:&quot;The 390px overflow check reads the page once, possibly before history rows load, so it can pass on an empty page.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;duplicate&quot;},{&quot;id&quot;:&quot;trs-phase-g.33&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;ui/test/history.spec.ts&quot;,&quot;summary&quot;:&quot;No test opens an exact-version link whose recorded version is still current; only the stale case is followed.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;duplicate&quot;},{&quot;id&quot;:&quot;trs-phase-g.34&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;ui/src/contracts/CodeBlock.vue:14&quot;,&quot;summary&quot;:&quot;The alias table repeats C# aliases highlight.js already provides.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;decision&quot;}],&quot;net_line_delta&quot;:0,&quot;triage&quot;:[{&quot;finding&quot;:&quot;trs-phase-g.30&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs&quot;,&quot;reason&quot;:&quot;The frozen browser suite clicks only a stale exact-pin link, and the confirmed mutation that rejects all digest routes escapes unit tests; restore a live link proof.&quot;},{&quot;finding&quot;:&quot;trs-phase-g.31&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs&quot;,&quot;reason&quot;:&quot;history.spec.ts:39-42 measures overflow before data readiness; use a populated-row or loaded page control before measuring.&quot;},{&quot;finding&quot;:&quot;trs-phase-g.32&quot;,&quot;call&quot;:&quot;duplicate&quot;,&quot;fix_bead&quot;:&quot;trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs&quot;,&quot;reason&quot;:&quot;Same unpopulated 390px measurement as trs-phase-g.31; one locator-driven test repair covers both.&quot;},{&quot;finding&quot;:&quot;trs-phase-g.33&quot;,&quot;call&quot;:&quot;duplicate&quot;,&quot;fix_bead&quot;:&quot;trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs&quot;,&quot;reason&quot;:&quot;Same missing current exact-pin navigation as trs-phase-g.30; same browser proof covers both.&quot;},{&quot;finding&quot;:&quot;trs-phase-g.34&quot;,&quot;call&quot;:&quot;decision&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;The current alias map is safe and preserves all expected names. Moving the one-line cleanup to trs-1ytj preserves the frozen production bundle.&quot;}],&quot;overages&quot;:[{&quot;crate&quot;:&quot;schema&quot;,&quot;plan_followed&quot;:&quot;yes&quot;,&quot;over_designed&quot;:&quot;no&quot;,&quot;wrong_layer&quot;:&quot;no&quot;,&quot;missed_in_plan&quot;:&quot;The validated ActivityQuery accessor required one net production line after removing redundant actor parameters.&quot;,&quot;action&quot;:&quot;Set measured ceiling 914 in trs-phase-g.waves-wave_2.1; the final frozen tree is within it.&quot;}],&quot;limit_changes&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;from&quot;:185,&quot;to&quot;:175,&quot;reason&quot;:&quot;Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.&quot;},{&quot;crate&quot;:&quot;daemon&quot;,&quot;from&quot;:1706,&quot;to&quot;:1692,&quot;reason&quot;:&quot;Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.&quot;},{&quot;crate&quot;:&quot;schema&quot;,&quot;from&quot;:913,&quot;to&quot;:914,&quot;reason&quot;:&quot;Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.&quot;},{&quot;crate&quot;:&quot;service&quot;,&quot;from&quot;:395,&quot;to&quot;:388,&quot;reason&quot;:&quot;Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.&quot;},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;from&quot;:1304,&quot;to&quot;:1288,&quot;reason&quot;:&quot;Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.&quot;}],&quot;summary&quot;:&quot;Frozen f861d8a365767b6191287ca182eddec19aefc52b. Conservative review and QA passed the implementation; CI green. The four grouped Wave 2 fixes resolved all 22 Wave 1 acceptances. Wave 2 has five finding beads, two distinct test defects, two duplicate reports and one deferred alias cleanup. Both accepted issues use the same test-only correction on a new branch with a fresh conservative and QA gate. Phase to date: 29 review finding beads, 24 accepted into five fix beads (4.8 findings per fix); the four Wave 1 fixes landed on the frozen Wave 2 candidate. The live test and readiness gaps matter more than the one-line alias simplification. Review explicitly identified the viewport/theme closure evidence gap. No new product change is required for this correction.\n\n| Wave | Rust production delta | Other authored production delta (physical lines, excluding generated and tests) | Sum of fix budgets |\n| --- | ---: | ---: | ---: |\n| 2 | -42 | -41 | 0 |\n\n| Wave | Dev design questions and budget decisions |\n| --- | --- |\n| 2 | No separately labelled dev design questions. One recorded cap decision: schema 914 (+1 for the checked query accessor after removal of redundant parameters), and other non-CLI ceilings tightened to observed counts. |\n\n| Finding | Call | Fix bead | Reason | Decider |\n| --- | --- | --- | --- | --- |\n| trs-phase-g.30 | fix | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | The frozen browser suite clicks only a stale exact-pin link, and the confirmed mutation that rejects all digest routes escapes unit tests; restore a live link proof. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |\n| trs-phase-g.31 | fix | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | history.spec.ts:39-42 measures overflow before data readiness; use a populated-row or loaded page control before measuring. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |\n| trs-phase-g.32 | duplicate | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | Same unpopulated 390px measurement as trs-phase-g.31; one locator-driven test repair covers both. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |\n| trs-phase-g.33 | duplicate | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | Same missing current exact-pin navigation as trs-phase-g.30; same browser proof covers both. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |\n| trs-phase-g.34 | decision | — | The current alias map is safe and preserves all expected names. Moving the one-line cleanup to trs-1ytj preserves the frozen production bundle. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |\n\nPhase-wide removal ledger. API Types and Daemon have isolated measured reductions. Other grouped savings with no per-finding measurement remain pending in the savings ledger even where QA verified functional closure.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| api-types | 7 | 6 | 0 | 0 | 0 |\n| daemon | 16 | 14 | 0 | 0 | 0 |\n| schema | 30 | 0 | 30 | 0 | 0 |\n| service | 5 | 0 | 0 | 0 | 5 |\n| store-sqlite | 17 | 0 | 0 | 0 | 17 |\n| ui | 55 | 0 | 3 | 0 | 52 |\n&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>f861d8a365767b6191287ca182eddec19aefc52b</code> · scope ui/test/history.spec.ts, ui/src/contracts/History.test.ts, ui/src/contracts/CodeBlock.vue · net line delta 0</p>
+  <p class="section-summary">Frozen f861d8a365767b6191287ca182eddec19aefc52b. Conservative review and QA passed the implementation; CI green. The four grouped Wave 2 fixes resolved all 22 Wave 1 acceptances. Wave 2 has five finding beads, two distinct test defects, two duplicate reports and one deferred alias cleanup. Both accepted issues use the same test-only correction on a new branch with a fresh conservative and QA gate. Phase to date: 29 review finding beads, 24 accepted into five fix beads (4.8 findings per fix); the four Wave 1 fixes landed on the frozen Wave 2 candidate. The live test and readiness gaps matter more than the one-line alias simplification. Review explicitly identified the viewport/theme closure evidence gap. No new product change is required for this correction.
+
+| Wave | Rust production delta | Other authored production delta (physical lines, excluding generated and tests) | Sum of fix budgets |
+| --- | ---: | ---: | ---: |
+| 2 | -42 | -41 | 0 |
+
+| Wave | Dev design questions and budget decisions |
+| --- | --- |
+| 2 | No separately labelled dev design questions. One recorded cap decision: schema 914 (+1 for the checked query accessor after removal of redundant parameters), and other non-CLI ceilings tightened to observed counts. |
+
+| Finding | Call | Fix bead | Reason | Decider |
+| --- | --- | --- | --- | --- |
+| trs-phase-g.30 | fix | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | The frozen browser suite clicks only a stale exact-pin link, and the confirmed mutation that rejects all digest routes escapes unit tests; restore a live link proof. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |
+| trs-phase-g.31 | fix | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | history.spec.ts:39-42 measures overflow before data readiness; use a populated-row or loaded page control before measuring. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |
+| trs-phase-g.32 | duplicate | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | Same unpopulated 390px measurement as trs-phase-g.31; one locator-driven test repair covers both. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |
+| trs-phase-g.33 | duplicate | trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs | Same missing current exact-pin navigation as trs-phase-g.30; same browser proof covers both. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |
+| trs-phase-g.34 | decision | — | The current alias map is safe and preserves all expected names. Moving the one-line cleanup to trs-1ytj preserves the frozen production bundle. | arch-trus / trs-phase-g.final_wave_end-hexide_wave_triage |
+
+Phase-wide removal ledger. API Types and Daemon have isolated measured reductions. Other grouped savings with no per-finding measurement remain pending in the savings ledger even where QA verified functional closure.
+
+| Crate | Estimated | Landed | Kept | Obsolete | Pending |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| api-types | 7 | 6 | 0 | 0 | 0 |
+| daemon | 16 | 14 | 0 | 0 | 0 |
+| schema | 30 | 0 | 30 | 0 | 0 |
+| service | 5 | 0 | 0 | 0 | 5 |
+| store-sqlite | 17 | 0 | 0 | 0 | 17 |
+| ui | 55 | 0 | 3 | 0 | 52 |
+</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>175</td><td>175</td></tr>
+      <tr><th scope="row">cli</th><td>1146</td><td>1146</td></tr>
+      <tr><th scope="row">daemon</th><td>1692</td><td>1692</td></tr>
+      <tr><th scope="row">schema</th><td>914</td><td>914</td></tr>
+      <tr><th scope="row">service</th><td>388</td><td>388</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>1288</td><td>1288</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-g.30</th><td>minor</td><td><code>ui/src/contracts/History.test.ts:106</code></td><td>No test opens a live History link to its type page any more; breaking every such link leaves all 175 unit tests passing.</td><td>0</td><td>open</td></tr>
+      <tr><th scope="row">trs-phase-g.31</th><td>minor</td><td><code>ui/test/history.spec.ts:42</code></td><td>The 390px overflow assertion runs before the feed has loaded.</td><td>0</td><td>open</td></tr>
+      <tr><th scope="row">trs-phase-g.32</th><td>important</td><td><code>ui/test/history.spec.ts:39-42</code></td><td>The 390px overflow check reads the page once, possibly before history rows load, so it can pass on an empty page.</td><td>0</td><td>duplicate</td></tr>
+      <tr><th scope="row">trs-phase-g.33</th><td>important</td><td><code>ui/test/history.spec.ts</code></td><td>No test opens an exact-version link whose recorded version is still current; only the stale case is followed.</td><td>0</td><td>duplicate</td></tr>
+      <tr><th scope="row">trs-phase-g.34</th><td>minor</td><td><code>ui/src/contracts/CodeBlock.vue:14</code></td><td>The alias table repeats C# aliases highlight.js already provides.</td><td>0</td><td>decision</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-g.30</th><td>fix</td><td>trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs</td><td>The frozen browser suite clicks only a stale exact-pin link, and the confirmed mutation that rejects all digest routes escapes unit tests; restore a live link proof.</td></tr>
+      <tr><th scope="row">trs-phase-g.31</th><td>fix</td><td>trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs</td><td>history.spec.ts:39-42 measures overflow before data readiness; use a populated-row or loaded page control before measuring.</td></tr>
+      <tr><th scope="row">trs-phase-g.32</th><td>duplicate</td><td>trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs</td><td>Same unpopulated 390px measurement as trs-phase-g.31; one locator-driven test repair covers both.</td></tr>
+      <tr><th scope="row">trs-phase-g.33</th><td>duplicate</td><td>trs-phase-g.test_repair-wave_3.wave-fix_history_browser_proofs</td><td>Same missing current exact-pin navigation as trs-phase-g.30; same browser proof covers both.</td></tr>
+      <tr><th scope="row">trs-phase-g.34</th><td>decision</td><td></td><td>The current alias map is safe and preserves all expected names. Moving the one-line cleanup to trs-1ytj preserves the frozen production bundle.</td></tr>
+    </tbody>
+  </table>
+  <article class="finding">
+    <h4>Limit overage: schema</h4>
+    <dl>
+      <dt>Plan followed</dt><dd>yes</dd>
+      <dt>Over-designed</dt><dd>no</dd>
+      <dt>Wrong layer</dt><dd>no</dd>
+      <dt>Missed in plan</dt><dd>The validated ActivityQuery accessor required one net production line after removing redundant actor parameters.</dd>
+      <dt>Action</dt><dd>Set measured ceiling 914 in trs-phase-g.waves-wave_2.1; the final frozen tree is within it.</dd>
+    </dl>
+  </article>
+  <p>Limit api-types: 185 → 175 (Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.)</p>
+  <p>Limit daemon: 1706 → 1692 (Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.)</p>
+  <p>Limit schema: 913 → 914 (Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.)</p>
+  <p>Limit service: 395 → 388 (Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.)</p>
+  <p>Limit store-sqlite: 1304 → 1288 (Exact measured final-wave crate ceiling, ruling trs-phase-g.waves-wave_2.1.)</p>
+</section>
+
+  <script>
+    document.addEventListener("click", async function (event) {
+      var button = event.target.closest("[data-copy-text]");
+      if (!button) return;
+      try { await navigator.clipboard.writeText(button.getAttribute("data-copy-text") || ""); button.setAttribute("title", "Copied"); }
+      catch (err) { button.setAttribute("title", "Copy failed"); }
+    });
+  </script>
+</body>
+</html>

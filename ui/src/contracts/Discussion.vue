@@ -4,16 +4,15 @@ import { readable } from './state';
 import { samePin, type SessionInfo, type StoredType, type TypeSummary } from './wire';
 
 const props = defineProps<{ item: StoredType; summary: TypeSummary; session?: SessionInfo; busy: boolean; write: { comment: (text: string) => Promise<boolean>; decision: (action: 'reject' | 'withdraw', reason: string) => Promise<boolean> } }>();
-const comment = ref(''), reason = ref('');
+const draft = ref('');
 const activeRejection = computed(() => props.summary.current_rejection && samePin(props.summary.current_rejection.pin, props.item.pin) ? props.summary.current_rejection : null);
+const eligibleDecision = computed(() => props.item.state === 'proposed' && !activeRejection.value ? 'reject' : props.item.state === 'draft' && activeRejection.value ? 'withdraw' : null);
 const current = (entry: NonNullable<StoredType['discussion']>[number]) => samePin(entry.pin, props.item.pin);
-async function sendComment() {
-  const text = comment.value;
-  if (text.trim() && props.session && !props.busy && await props.write.comment(text) && comment.value === text) comment.value = '';
-}
-async function decide(action: 'reject' | 'withdraw') {
-  const text = reason.value;
-  if (text.trim() && props.session && !props.busy && await props.write.decision(action, text) && reason.value === text) reason.value = '';
+async function send(action: 'comment' | 'reject' | 'withdraw') {
+  const text = draft.value;
+  if (!text.trim() || !props.session || props.busy) return;
+  const eligible = action === 'comment' || action === eligibleDecision.value;
+  if (eligible && await (action === 'comment' ? props.write.comment(text) : props.write.decision(action, text)) && draft.value === text) draft.value = '';
 }
 </script>
 <template>
@@ -24,10 +23,16 @@ async function decide(action: 'reject' | 'withdraw') {
       <p>{{ entry.author.attribution === 'session' ? 'Signed in' : 'Submitted identity' }}: {{ entry.author.name }} · {{ readable(entry.at) }}</p>
       <p v-if="!current(entry)">Earlier pin: {{ entry.pin.key.name }} · {{ entry.pin.key.version }} ({{ entry.pin.digest }})</p>
     </li></ol>
-    <form v-if="session" @submit.prevent="sendComment"><label>Comment <textarea v-model="comment" required></textarea></label><button :disabled="busy || !comment.trim()">Add comment</button></form>
-    <form v-if="session && (item.state === 'proposed' || (item.state === 'draft' && activeRejection))" @submit.prevent="decide(activeRejection ? 'withdraw' : 'reject')">
-      <label>{{ activeRejection ? 'Withdrawal reason' : 'Rejection reason' }} <textarea v-model="reason" required></textarea></label>
-      <button :disabled="busy || !reason.trim()">{{ activeRejection ? 'Withdraw rejection' : 'Reject proposal' }}</button>
-    </form>
+    <div v-if="session" class="discussion-composer"><label for="discussion-draft">Comment, rejection reason, or withdrawal reason</label><textarea id="discussion-draft" v-model="draft" rows="10"></textarea>
+      <div class="discussion-composer__actions"><button type="button" :disabled="busy || !draft.trim()" @click="send('comment')">Comment</button>
+        <button v-if="eligibleDecision === 'reject'" type="button" :disabled="busy || !draft.trim()" @click="send('reject')">Reject proposal</button>
+        <button v-else-if="eligibleDecision === 'withdraw'" type="button" :disabled="busy || !draft.trim()" @click="send('withdraw')">Withdraw rejection</button></div>
+    </div>
   </section>
 </template>
+<style scoped>
+.discussion-composer { display: grid; gap: .5rem; }
+.discussion-composer textarea { box-sizing: border-box; width: 100%; height: 10lh; font: inherit; resize: vertical; }
+.discussion-composer__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 600px) { .discussion-composer textarea { height: 6lh; } }
+</style>

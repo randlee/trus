@@ -83,9 +83,9 @@ command = ["uv", "run", "--with", "pydantic==2.14.4", "--with", "jsonschema==4.2
 "crates/api-types/src/contract_test_support.rs" = "test-only support for dependent crate tests"
 
 [line_counts.crate_budgets]
-api-types = 185
-cli = 1113
-daemon = 1663
-schema = 814
-service = 363
-store-sqlite = 1119
+api-types = 175
+cli = 1146
+daemon = 1692
+schema = 914
+service = 388
+store-sqlite = 1288

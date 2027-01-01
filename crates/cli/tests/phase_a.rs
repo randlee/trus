@@ -59,8 +59,11 @@ pub(crate) struct Running {
 
 impl Running {
     pub(crate) async fn start() -> Self {
+        Self::start_in(tempfile::tempdir().expect("fixture directory")).await
+    }
+
+    pub(crate) async fn start_in(temp: TempDir) -> Self {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let temp = tempfile::tempdir().expect("fixture directory");
         let stores = service::Stores::open(temp.path().join("phase-a.sqlite"))
             .await
             .map_err(daemon::map_store_open)

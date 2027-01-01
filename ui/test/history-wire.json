@@ -1,0 +1,47 @@
+{
+  "request": { "before": "9007199254741005", "limit": 2 },
+  "response": {
+    "ok": true,
+    "data": {
+      "events": [
+        {
+          "id": "9007199254741004",
+          "at": 1700000002,
+          "action": "release",
+          "outcome": null,
+          "actor": { "name": "approver", "attribution": "session" },
+          "repository": null,
+          "targets": [
+            {
+              "key": { "name": "Paper", "version": "1" },
+              "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+              "available": false
+            },
+            {
+              "key": { "name": "Glass", "version": "1" },
+              "digest": "2222222222222222222222222222222222222222222222222222222222222222",
+              "available": true
+            }
+          ]
+        },
+        {
+          "id": "9007199254741003",
+          "at": 1700000001,
+          "action": "report",
+          "outcome": "pass",
+          "actor": null,
+          "repository": "consumer",
+          "targets": [
+            {
+              "key": { "name": "Glass", "version": "1" },
+              "digest": "2222222222222222222222222222222222222222222222222222222222222222",
+              "available": true
+            }
+          ]
+        }
+      ],
+      "next_before": "9007199254741003"
+    }
+  },
+  "fault": { "ok": false, "error": { "code": "INPUT_INVALID", "message": "activity limit must be between 1 and 100" } }
+}

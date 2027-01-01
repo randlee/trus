@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { expect, test, type APIResponse, type Locator } from '@playwright/test';
 import type {
   Action, AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse, TypeKey, TypeSummary,
@@ -34,7 +34,29 @@ async function expectDiscussionNote(locator: Locator) {
   expect(style.fontFamily).toBe(style.parentFontFamily);
 }
 
+function luminance(color: string) {
+  const channels = color.match(/\d+/g)!.slice(0, 3).map(value => Number(value) / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
+}
+
+async function contrastRatio(locator: Locator) {
+  const { foreground, background } = await locator.evaluate(element => ({
+    foreground: getComputedStyle(element).color,
+    background: getComputedStyle(element.closest('.app-nav')!).backgroundColor,
+  }));
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0]! + 0.05) / (values[1]! + 0.05);
+}
+
 test('real daemon renders release comparisons, references, evidence, and group confirmation', async ({ page, request }) => {
+  const version = (JSON.parse(await readFile(new URL('../../api/openapi.json', import.meta.url), 'utf8')) as { info: { version: string } }).info.version;
+  const assets = await readdir(new URL('../dist/assets/', import.meta.url));
+  const bundles = assets.filter(asset => asset.endsWith('.js'));
+  expect(bundles).toHaveLength(1);
+  const bundle = await readFile(new URL(`../dist/assets/${bundles[0]}`, import.meta.url), 'utf8');
+  expect(bundle).not.toContain('modulepreload');
+  expect(bundle).not.toMatch(/\bimport\s*\(/);
   const wire: { add_request: AddRequest; report_request: EvidenceRequest; qa_request: EvidenceRequest } =
     JSON.parse(await readFile(new URL('./contract-wire.json', import.meta.url), 'utf8'));
   const reviewNote = `Checked the exact submission.\nFollow-up: ${'longreviewtoken123'.repeat(30)}`;
@@ -115,6 +137,20 @@ test('real daemon renders release comparisons, references, evidence, and group c
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(daemon.url);
+  const brand = page.getByRole('link', { name: `trus v${version}`, exact: true });
+  const brandVersion = brand.locator('.brand__version');
+  await expect(brand).toBeVisible();
+  await expect(brand).toHaveAttribute('href', '#/types');
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(brandVersion).toBeVisible();
+      expect(await contrastRatio(brandVersion)).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1280, height: 900 });
   const typeUrl = (key: TypeKey, tab: string) =>
     `${daemon.url}/#/type/${encodeURIComponent(key.name)}/${encodeURIComponent(key.version)}/${tab}`;
   const catalogue = page.getByRole('navigation', { name: 'Page sections' });
@@ -228,6 +264,18 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await page.getByLabel('Withdrawal reason').fill(withdrawalReason);
   await page.getByRole('button', { name: 'Withdraw rejection', exact: true }).click();
   await expect(page.getByText(`Active rejection: ${rejectionReason}`, { exact: true })).toHaveCount(0);
+  const composer = page.locator('.discussion-composer textarea');
+  const composerSize = () => composer.evaluate(element => {
+    const field = element.getBoundingClientRect(), parent = element.parentElement!.getBoundingClientRect();
+    return { width: field.width, parentWidth: parent.width, height: field.height, lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight) };
+  });
+  const phoneSize = await composerSize();
+  expect(Math.abs(phoneSize.width - phoneSize.parentWidth)).toBeLessThan(1);
+  expect(Math.abs(phoneSize.height / phoneSize.lineHeight - 6)).toBeLessThan(0.1);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const desktopSize = await composerSize();
+  expect(Math.abs(desktopSize.width - desktopSize.parentWidth)).toBeLessThan(1);
+  expect(Math.abs(desktopSize.height / desktopSize.lineHeight - 10)).toBeLessThan(0.1);
   await navigation.getByRole('button', { name: 'Types', exact: true }).click();
   await expect(rejectedRow.getByRole('cell', { name: 'Draft', exact: true })).toBeVisible();
   await expect(rejectedRow.getByText('Rejected', { exact: true })).toHaveCount(0);

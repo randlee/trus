@@ -1,0 +1,110 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "crates/api-types",
+    "crates/cli",
+    "crates/daemon",
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "ui",
+    "docs/user",
+    "plans/phase-g"
+  ],
+  "frozen_head": "2a274de281e4237cae815a3dc6e026dac3e392c6",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "limit_changes": [
+    {
+      "crate": "api-types",
+      "from": 185,
+      "to": 175,
+      "reason": "History API wire types with unused shapes removed in Wave 2. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "cli",
+      "from": 1113,
+      "to": 1146,
+      "reason": "Proposed report commands and response handling. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "daemon",
+      "from": 1663,
+      "to": 1692,
+      "reason": "Authenticated History and Proposed report HTTP routes, with redundant handlers removed. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "schema",
+      "from": 814,
+      "to": 914,
+      "reason": "Typed History records and cursor validation, including the serialization and input cases retained after recut. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "service",
+      "from": 363,
+      "to": 388,
+      "reason": "Application checks for History and Proposed report pins, with redundant forwarding removed. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    },
+    {
+      "crate": "store-sqlite",
+      "from": 1119,
+      "to": 1288,
+      "reason": "Append-only activity, grouped paging, and report pin transactions, with duplicate paths removed. Exact phase-end measurement follows the Phase G Wave 1 .1–.5 and Wave 2 .1 budget rulings."
+    }
+  ],
+  "summary": "The three waves resolved the findings without extending product scope. The audit accounts for 35 findings, 29 fixed and landed and six declined, deferred or duplicates. The final six Rust crate counts meet their ceilings, with 357 more production lines than the phase base. The review and recuts recovered real code, but the History contract estimate missed a substantial part of the implementation. The phase-end verifier also caught a release artifact that earlier wave gates did not cover.",
+  "retrospective": {
+    "went_sideways": "The History contract came back at +144 Rust against +70 estimated. The approved recut removed 33 Rust lines and finished at +111 Rust and +25 TypeScript. The estimate missed required DTOs, activity variants and atomic Store adapter work. Wave 1 also exceeded inherited crate ceilings and the assembly ruling remeasured them. Wave 2 removed 42 Rust lines net and set the final six exact ceilings. See trs-phase-g.waves-wave_1.1, .5 and trs-phase-g.waves-wave_2.1. Wave 3's mismatched container metadata then omitted it from the console index. The index-only repair in trs-phase-g.36 moved the phase review head.",
+    "helped": "Aggressive review surfaced duplicate boundary code and test gaps while there was still a fix wave. Grouping 22 accepted Wave 1 findings into four owned fixes kept related corrections together. Wave 3 isolated both test concerns in eight nonblank test lines and zero production lines. Controlled data and assertions gave clear evidence: an upgrade preserves prior per-type records while global activity starts empty, and the next write records the exact pin and submitted identity.",
+    "real_issues": "The stale-pin browser check could pass when every digest link was rejected. The correction follows a valid digest to a rendered type page, retains the stale-pin refusal and measures phone overflow after the feed populates. The other release risk was artifact integrity: CI on the test correction could pass while the committed phase index still omitted the correction.",
+    "recommendations": "Before setting a cross-layer task budget, estimate typed contracts, atomic persistence and adapter glue by crate and check those estimates against Phase G. Require both success and refusal assertions for pin links and drive UI layout tests from a confirmed populated state. When appending a fix wave, check its container metadata, refresh the console JSONL and DAG, and run the live verifier before pinning the phase PR for review.",
+    "cancelled": [],
+    "beads": [
+      {
+        "repo": "~/github/hexide-bd",
+        "ids": [
+          "hxd-u4xz"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "trs-ho1u"
+        ]
+      }
+    ]
+  }
+}
