@@ -157,7 +157,8 @@ describe('exact type pages', () => {
     await flushPromises();
     expect(fields[0]!.element).toHaveProperty('value', 'Retain this comment after refusal.');
     expect(fields[1]!.element).toHaveProperty('value', 'Retain this reason after refusal.');
-    expect(app.text()).toContain('Comment added. Example · 2 refused: The exact pin changed.');
+    expect(app.text()).toContain('Comment for Example · 2 refused: The exact pin changed.');
+    expect(app.text()).not.toContain('Comment added.');
 
     const pendingSubmit = discussion.findAll('form')[0]!.trigger('submit');
     await flushPromises();
@@ -169,7 +170,70 @@ describe('exact type pages', () => {
     await pendingSubmit;
     await flushPromises();
     expect(typeReads).toBe(readsBeforeNavigation);
-    expect(app.text()).toContain('Comment added. Example · 2 outcome unknown: Trus returned HTTP 503.');
+    expect(app.text()).toContain('Comment for Example · 2 outcome unknown: Trus returned HTTP 503.');
+    expect(app.text()).not.toContain('Comment added.');
+    app.unmount();
+  });
+  it.each([
+    ['refused', failure('STATE_CONFLICT', 'The exact pin changed.', 409), 'Rejection for Example · 2 refused: The exact pin changed.'],
+    ['unknown', failure('UNAVAILABLE', 'Trus returned HTTP 503.', 503), 'Rejection for Example · 2 outcome unknown: Trus returned HTTP 503.'],
+  ] as const)('reports a truthful %s human decision outcome', async (_kind, result, expected) => {
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path === '/trus/types/reject') return result;
+      if (path === '/trus/types') return response([proposedSummary]);
+      if (path.startsWith('/trus/type?')) return response(path.includes('version=1') ? previous : proposed);
+      throw new Error(`Unexpected request ${path}`);
+    }) as typeof fetch);
+    saveSession(session);
+    window.history.replaceState(null, '', '#/type/Example/2/history');
+    const app = mount(App);
+    await flushPromises();
+    const discussion = app.get('[aria-label="Discussion"]');
+    const reason = 'Reject this exact proposal.';
+    await discussion.findAll('textarea')[1]!.setValue(reason);
+    await discussion.findAll('form')[1]!.trigger('submit');
+    await flushPromises();
+    expect(app.get('[role="status"]').text()).toBe(expected);
+    expect(app.text()).not.toContain('Type rejected.');
+    expect(app.text()).not.toContain('Rejection withdrawn.');
+    expect(discussion.findAll('textarea')[1]!.element).toHaveProperty('value', reason);
+    app.unmount();
+  });
+  it('discards unsent discussion drafts when a post-write refresh changes the exact pin', async () => {
+    const changedPin = { ...pin, digest: 'new-exact-pin' };
+    const changedItem = { ...proposed, pin: changedPin };
+    const changedSummary = { ...proposedSummary, pin: changedPin };
+    let catalogueReads = 0;
+    const requests: { url: string; init?: RequestInit }[] = [];
+    vi.stubGlobal('fetch', (async (url: RequestInfo | URL, init?: RequestInit) => {
+      const path = String(url);
+      requests.push({ url: path, init });
+      if (path === '/trus/types/comment') return response(pin.key);
+      if (path === '/trus/types') return response(++catalogueReads === 1 ? [proposedSummary] : [changedSummary]);
+      if (path.startsWith('/trus/type?')) {
+        if (path.includes('version=1')) return response(previous);
+        return response(catalogueReads === 1 ? proposed : changedItem);
+      }
+      throw new Error(`Unexpected request ${path}`);
+    }) as typeof fetch);
+    saveSession(session);
+    window.history.replaceState(null, '', '#/type/Example/2/history');
+    const app = mount(App);
+    await flushPromises();
+    let discussion = app.get('[aria-label="Discussion"]');
+    await discussion.findAll('textarea')[0]!.setValue('Submitted against old pin.');
+    await discussion.findAll('textarea')[1]!.setValue('Unsent old-pin rejection reason.');
+    await discussion.findAll('form')[0]!.trigger('submit');
+    await flushPromises();
+    discussion = app.get('[aria-label="Discussion"]');
+    expect(discussion.findAll('textarea')[0]!.element).toHaveProperty('value', '');
+    expect(discussion.findAll('textarea')[1]!.element).toHaveProperty('value', '');
+    await discussion.findAll('textarea')[0]!.setValue('New pin comment.');
+    await discussion.findAll('form')[0]!.trigger('submit');
+    await flushPromises();
+    const commentWrites = requests.filter(entry => entry.url === '/trus/types/comment');
+    expect(JSON.parse(String(commentWrites[1]?.init?.body))).toEqual({ pin: changedPin, text: 'New pin comment.' });
     app.unmount();
   });
   it('does not let a late expired write clear a replacement session', async () => {
@@ -288,8 +352,8 @@ describe('exact type pages', () => {
     await view.findAll('form')[0]!.get('textarea').setValue(multiline);
     await view.findAll('form')[0]!.trigger('submit');
     expect(comment).toHaveBeenCalledWith(multiline);
-    expect(entries[2]!.get('p.review-note').element.textContent).toBe('Comment · Current note.\nSecond current line.');
-    expect(entries[2]!.get('p.review-note').classes()).toContain('review-note');
+    expect(entries[2]!.get('p.discussion-note').element.textContent).toBe('Comment · Current note.\nSecond current line.');
+    expect(entries[2]!.get('p.discussion-note').classes()).toContain('discussion-note');
     expect(view.findAll('button').some(button => button.text() === 'Reject proposal')).toBe(true);
     const rejectionText = 'Wrong output;\nreject this pin.';
     await view.findAll('form')[1]!.get('textarea').setValue(rejectionText);
@@ -298,7 +362,7 @@ describe('exact type pages', () => {
     const rejection: DiscussionEntry = { sequence: 4, pin, kind: 'rejected', author: { name: 'Approver', attribution: 'session' }, text: rejectionText, at: 40 };
     await view.setProps({ item: { ...item, state: 'draft', discussion: [...discussion, rejection] }, summary: { ...summary, state: 'draft', current_rejection: rejection } });
     expect(view.get('[aria-label="Discussion"] .type-notice').element.textContent).toContain(rejectionText);
-    expect(view.get('[aria-label="Discussion"] .type-notice').classes()).toContain('review-note');
+    expect(view.get('[aria-label="Discussion"] .type-notice').classes()).toContain('discussion-note');
     await view.findAll('form')[1]!.get('textarea').setValue('Resolved; ready for review.');
     await view.findAll('form')[1]!.trigger('submit');
     expect(decision).toHaveBeenLastCalledWith('withdraw', 'Resolved; ready for review.');

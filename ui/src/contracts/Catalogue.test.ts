@@ -67,9 +67,9 @@ describe('catalogue', () => {
     const current = row('Rejected', '1', 'draft', { current_rejection: rejection });
     const older = row('Rejected', '2', 'draft', { current_rejection: rejection });
     const wrapper = mountPage([current, older]);
-    const compactReason = wrapper.findAll('tbody .status-col')[0]!.get('.review-note');
+    const compactReason = wrapper.findAll('tbody .status-col')[0]!.get('.discussion-note');
     expect(compactReason.element.textContent).toBe(reason);
-    expect(compactReason.classes()).toContain('review-note');
+    expect(compactReason.classes()).toContain('discussion-note');
     expect(wrapper.findAll('tbody .status-col')[1]!.text()).not.toContain('Rejected');
     await wrapper.setProps({ rows: [{ ...current, current_rejection: null }, older] });
     expect(wrapper.findAll('tbody .status-col')[0]!.text()).toBe('Draft');

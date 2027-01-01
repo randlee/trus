@@ -1,44 +1,53 @@
 //! Snapshot exports using the catalogue and exact-pin reads.
-use super::{ExportDocument, Method, Reply, TrusResponse, Value, bundle, request};
-use api_types::contract::{TypeState, TypeSummary};
-use std::{future::Future, path::Path};
+use super::{
+    ExportDocument, Fault, Method, Reply, TrusResponse, Value, bundle, fault_text, local_fault,
+    request,
+};
+use api_types::contract::TypeSummary;
+use std::path::Path;
 
-async fn publish<F, Fut>(state: &str, out: &Path, mut get: F) -> Result<(), String>
-where
-    F: FnMut(String) -> Fut,
-    Fut: Future<Output = Result<Value, String>>,
-{
-    fn data<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, String> {
-        match serde_json::from_value::<TrusResponse<T>>(value).map_err(|e| e.to_string())? {
+async fn publish(
+    state: &str,
+    out: &Path,
+    mut get: impl AsyncFnMut(String) -> Result<Value, Fault>,
+) -> Result<(), Fault> {
+    fn data<T: serde::de::DeserializeOwned>(value: Value) -> Result<T, Fault> {
+        match serde_json::from_value::<TrusResponse<T>>(value).map_err(local_fault)? {
             TrusResponse::Ok(data) => Ok(data),
-            TrusResponse::Error(fault) => Err(super::fault_text(fault, false)),
+            TrusResponse::Error(fault) => Err(Fault {
+                code: fault.code,
+                message: fault_text(fault, false),
+            }),
         }
     }
-    let selected: TypeState =
-        serde_json::from_value(Value::String(state.into())).map_err(|e| e.to_string())?;
+    let selected = serde_json::from_value(Value::String(state.into())).map_err(local_fault)?;
     let catalogue: Vec<TypeSummary> = data(get("/trus/types".into()).await?)?;
     let mut entries = Vec::new();
     for row in catalogue.into_iter().filter(|row| row.state == selected) {
         let pin = row.pin;
-        super::validate_pin(&pin).map_err(|e| e.to_string())?;
-        let document: ExportDocument = get(super::export_path(&pin))
-            .await
-            .and_then(data)
-            .map_err(|e| format!("{}: {e}", pin.key.name))?;
+        super::validate_pin(&pin).map_err(local_fault)?;
+        let document: ExportDocument =
+            get(super::export_path(&pin))
+                .await
+                .and_then(data)
+                .map_err(|fault| Fault {
+                    message: format!("{}: {}", pin.key.name, fault.message),
+                    ..fault
+                })?;
         entries.push((pin, document.definition_json));
     }
     if entries.is_empty() {
-        return Err(format!("no {state} types to export"));
+        return Err(local_fault(format!("no {state} types to export")));
     }
-    bundle::write_bundle(out, entries).map_err(|e| e.to_string())
+    bundle::write_bundle(out, entries).map_err(local_fault)
 }
 
-pub async fn run(state: &str, out: &Path, endpoint: Option<&str>) -> Result<(), String> {
-    publish(state, out, |path| async move {
+pub async fn run(state: &str, out: &Path, endpoint: Option<&str>) -> Result<(), Fault> {
+    publish(state, out, async |path| {
         match request(Method::Get, endpoint, &path, &Value::Null, false).await {
             Ok(Reply::Value(value)) => Ok(value),
-            Ok(Reply::Report(_, text)) => Err(text),
-            Err(error) => Err(error.to_string()),
+            Ok(Reply::Report(_, text)) => Err(local_fault(text)),
+            Err(error) => Err(local_fault(error)),
         }
     })
     .await
@@ -47,7 +56,7 @@ pub async fn run(state: &str, out: &Path, endpoint: Option<&str>) -> Result<(), 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use api_types::contract::{Pin, TypeKey, digest_bytes};
+    use api_types::contract::{Pin, TypeKey, TypeState, digest_bytes};
     use serde_json::json;
     use std::{cell::RefCell, collections::VecDeque};
 
@@ -88,7 +97,10 @@ mod tests {
             (Ok(good.clone()), None),
             (Ok(missing), Some("NOT_FOUND")),
             (Ok(unlocked), Some("STATE_CONFLICT")),
-            (Err("transport failed".to_owned()), Some("transport failed")),
+            (
+                Err(local_fault("transport failed")),
+                Some("transport failed"),
+            ),
         ] {
             let responses = RefCell::new(VecDeque::from([
                 Ok(catalogue.clone()),
@@ -102,9 +114,9 @@ mod tests {
                 std::fs::write(out.join("sentinel"), b"original").unwrap();
             }
             let paths = RefCell::new(Vec::new());
-            let result = publish("locked", &out, |path| {
+            let result = publish("locked", &out, async |path| {
                 paths.borrow_mut().push(path);
-                std::future::ready(responses.borrow_mut().pop_front().unwrap())
+                responses.borrow_mut().pop_front().unwrap()
             })
             .await;
             assert_eq!(
@@ -122,7 +134,7 @@ mod tests {
                 ]
             );
             if let Some(diagnostic) = diagnostic {
-                assert!(result.unwrap_err().contains(diagnostic));
+                assert!(result.unwrap_err().message.contains(diagnostic));
                 assert!(!out.join("index.json").exists());
                 assert_eq!(std::fs::read(out.join("sentinel")).unwrap(), b"original");
             } else {
@@ -134,11 +146,9 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let out = temp.path().join("empty");
         assert!(
-            publish("released", &out, |_| std::future::ready(Ok(
-                catalogue.clone()
-            )))
-            .await
-            .is_err()
+            publish("released", &out, async |_| Ok(catalogue.clone()))
+                .await
+                .is_err()
         );
         assert!(!out.join("index.json").exists());
     }
