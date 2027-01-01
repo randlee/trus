@@ -1,9 +1,19 @@
 # Submit and verify a type release
 
-Phase A uses the default Rust features, with cron off. Build the CLI and
-daemon with `just build-cli` and `just build-daemon`. The daemon's configured
-database identifies the project. Use the daemon's actual bound authority and
-port wherever this guide uses `127.0.0.1:4177`.
+Use the default features with cron off. See the
+[installed quickstart](../../README.md#installed-consumer-quickstart) for
+installation and an isolated local instance. The configured database identifies
+the project. Set `origin` to the daemon's reported loopback HTTP URL, without a
+trailing slash, and derive the CLI endpoint from it.
+
+```sh
+endpoint="tcp:${origin#http://}"
+```
+
+Run the authoring workflow on trusted loopback. Keep submission and approval
+on the same local HTTP origin. The approval UI currently does not support
+sign-in through a TLS-terminating proxy because the daemon checks the browser
+origin against the scheme it sees.
 
 ## Verify the format before submitting it
 
@@ -25,10 +35,27 @@ type/version references. Use synthetic samples and omit private values,
 credentials, internal source details or artifacts that consumers cannot
 access.
 
+The recorded `schema_match` is the submitter's claim about the model and schema.
+Trus checks the hashes against the submitted bytes. Consumers should regenerate
+and compare the schema, check each example against the schema and consumer
+implementation, and record their results as evidence.
+
+When a consumer accepts an input alias, use the accepted spelling in the
+sample's `input` and the canonical serialized spelling in `expected`. For
+example, a model that reads both `"yes"` and `"pass"` and always writes
+`"pass"` can record JSON text `"yes"` as input and `"pass"` as expected.
+Describe input acceptance and output serialization in the consumer contract and
+test both. A sample with `expected: null` does not specify an output.
+
+For exact source captures and optional layout evidence, see the
+[sitr review recipe](sitr-review.md).
+
 Submit a Draft using its exact key name.
 
 ```sh
-trus --endpoint tcp:127.0.0.1:4177 add Pin --definition pin-draft.json
+trus --endpoint "$endpoint" add Pin --definition fixtures/phase-a/pairs/pin.json > draft-pin.json
+jq -n --slurpfile pin draft-pin.json \
+  '{pin:$pin[0],outcome:"pass",notes:"Verified model, schema and examples"}' > first-review.json
 ```
 
 Use the returned pin for the first sign-off. In a CLI first-review file,
@@ -38,7 +65,7 @@ required consumer cases.
 
 ```sh
 ATM_IDENTITY=author ATM_TEAM=interop \
-  trus --endpoint tcp:127.0.0.1:4177 add --review first-review.json
+  trus --endpoint "$endpoint" add --review first-review.json
 ```
 
 Each environment value must be 1–64 ASCII letters, digits, dots, underscores
@@ -49,32 +76,95 @@ POST `/trus/types/review` or in `evidence.data` for QA posted to
 `/trus/evidence`. These are submitted identities. The approver who signs in
 to the web interface is the trusted actor for lock, unlock and release.
 
-## Reproduce consumer evidence
+## Submit several Drafts and inspect the catalogue
 
-After the approver locks a Proposed version, record its exact pin and
-`lock_id`. Export the canonical bytes before running consumer checks.
+Put individually verified Draft files in `drafts/`. This loop runs one
+submission per file, prints the type and version with its status, and returns
+a failure if any submission fails. Successful submissions persist even if a
+later file fails.
 
 ```sh
-trus --endpoint tcp:127.0.0.1:4177 export Pin --version 0.1 --digest "$digest" > definition.json
-curl --get http://127.0.0.1:4177/trus/export \
+failed=0
+for file in drafts/*.json; do
+  if ! name=$(jq -er '.key.name' "$file") || ! version=$(jq -er '.key.version' "$file"); then
+    printf 'invalid draft file (%s)\n' "$file" >&2
+    failed=1
+    continue
+  fi
+  if trus --endpoint "$endpoint" add "$name" --definition "$file"; then
+    printf '%s %s submitted (%s)\n' "$name" "$version" "$file"
+  else
+    printf '%s %s submission failed (%s)\n' "$name" "$version" "$file" >&2
+    failed=1
+  fi
+done
+test "$failed" -eq 0
+```
+
+Use HTTP to list versions or show one exact type and version. The list has an
+optional `version` filter.
+
+```sh
+curl -fsS --get "$origin/trus/types" --data-urlencode version=0.1
+curl -fsS --get "$origin/trus/type" --data-urlencode name=Pin --data-urlencode version=0.1
+```
+
+Each JSON POST body can be at most **2,097,152 bytes (2 MiB)**. Count the
+entire serialized request, including escaping and whitespace. A body above
+the limit receives HTTP 400 with `INPUT_INVALID` and a length-limit message.
+
+## Reproduce consumer evidence
+
+After the approver locks a Proposed version, save the exact pin and record its
+`lock_id` from the type response. Export canonical definition bytes using the
+digest from that same pin.
+
+```sh
+curl -fsS --get "$origin/trus/type" --data-urlencode name=Pin \
+  --data-urlencode version=0.1 > locked-type.json
+jq -e '.data | select(.state == "locked") | .pin' locked-type.json > pin.json
+digest=$(jq -er '.digest' pin.json)
+trus --endpoint "$endpoint" export Pin --version 0.1 --digest "$digest" > definition.json
+curl -fsS --get "$origin/trus/export" \
   --data-urlencode name=Pin --data-urlencode version=0.1 --data-urlencode "digest=$digest"
 ```
 
-The HTTP response carries the bytes in `data.definition_json`. Decode this
-string once. To verify the pin, hash the UTF-8 byte framing
-`["trus-definition-v1",` + compact key JSON with sorted keys + `,` + the
-returned definition bytes + `]`. Preserve array order and source whitespace.
-Both consumer languages should test the same verified pin and retain the
-exact reproduction command and relevant artifact hashes.
+The HTTP response carries the canonical bytes as the JSON string
+`data.definition_json`. Decode the response once to recover that string.
 
-Submit each report with `trus add --evidence report-request.json` using the
+For hosted CI, pass `pin.json` and `definition.json` through a trusted private
+artifact channel. CI verifies the digest against the detached pin before
+running the consumers, without access to the local authoring daemon. Keep the
+definition bytes intact, including original source whitespace and array order.
+
+```sh
+python3 - <<'PYCODE'
+import hashlib
+import json
+from pathlib import Path
+
+pin = json.loads(Path("pin.json").read_bytes())
+key = json.dumps(pin["key"], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+definition = Path("definition.json").read_bytes()
+frame = b'["trus-definition-v1",' + key + b"," + definition + b"]"
+if hashlib.sha256(frame).hexdigest() != pin["digest"]:
+    raise SystemExit("definition does not match the pinned digest")
+PYCODE
+```
+
+Run both consumer languages against the verified pin and retain the exact
+reproduction command and relevant artifact hashes.
+
+Reports for cases outside `required_cases` are optional and do not satisfy a
+required case or block release on their own. Submit each report with `trus add --evidence report-request.json` using the
 same endpoint. Use the exact tested repository commit (40 or 64 lowercase
 hex characters) and an absolute Git remote URL with no credentials, query
 or fragment. For a remote originally written `git@github.com:org/repo.git`,
 submit `https://github.com/org/repo.git`. Do not place private test values
 in submissions.
 
-For independent QA, check out the reported commit, verify the export, rerun
+Have a reviewer other than the submitter do QA. Trus records the submitted
+identity and does not enforce reviewer independence. The reviewer should check out the reported commit, verify the export, rerun
 the command and inspect the retained artifacts. Read the current
 `evidence_digest` from GET `/trus/type` or the type page. Put it in the CLI
 QA file under `evidence.data` with `outcome` and `notes`. Set
@@ -83,7 +173,7 @@ Use the reviewer’s own identity when submitting.
 
 ```sh
 ATM_IDENTITY=qa-reviewer ATM_TEAM=interop \
-  trus --endpoint tcp:127.0.0.1:4177 add --evidence qa.json
+  trus --endpoint "$endpoint" add --evidence qa.json
 ```
 
 Every report submission clears all QA sign-offs for that lock, including a
@@ -95,10 +185,47 @@ omissions before asking the daemon to release the eligible group.
 A Draft or Proposed version can be removed with:
 
 ```sh
-trus --endpoint tcp:127.0.0.1:4177 drop Pin --version 0.1
+trus --endpoint "$endpoint" drop Pin --version 0.1
 ```
 
 Locked and Released versions cannot be dropped.
+
+## Back up and verify a restore
+
+While the source daemon is running, create a SQLite snapshot in a private backup
+directory. Set `db` to the absolute path of the live database, `backup_dir` to an
+existing private directory, and `pin_file` to the absolute path of the pin saved
+before backup. Use a fresh snapshot filename.
+
+```sh
+cd "$backup_dir"
+test ! -e snapshot.db &&
+  sqlite3 -readonly "$db" "VACUUM INTO 'snapshot.db';" &&
+  test "$(sqlite3 -readonly snapshot.db 'PRAGMA integrity_check;')" = ok
+```
+
+After the integrity check succeeds, restore a **copy** in a separate, inactive
+instance. Leave the live instance running against its original database.
+
+```sh
+restore_root=$(mktemp -d "${TMPDIR:-/tmp}/trus-restore.XXXXXX")
+restore_root=$(cd "$restore_root" && pwd -P)
+mkdir "$restore_root/home"
+cp snapshot.db "$restore_root/trus.db"
+cd "$restore_root"
+HOME="$restore_root/home" TRUS__INSTANCE_ROOT="$restore_root" \
+  trus-daemon --endpoint tcp:127.0.0.1:0
+```
+
+In another shell, set `restored_origin` to the restored daemon's reported URL.
+Set `pin_file` there as well. Confirm the restored type has the exact saved pin
+before considering any operational replacement.
+
+```sh
+curl -fsS --get "$restored_origin/trus/type" \
+  --data-urlencode name=Pin --data-urlencode version=0.1 |
+  jq -e --slurpfile expected "$pin_file" '.ok and .data.pin == $expected[0]'
+```
 
 ## Configure web approval
 
