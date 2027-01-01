@@ -1,0 +1,1763 @@
+{
+  "components": {
+    "schemas": {
+      "Action": {
+        "description": "Requested group transition.",
+        "enum": [
+          "lock",
+          "unlock",
+          "release"
+        ],
+        "type": "string"
+      },
+      "AddRequest": {
+        "additionalProperties": false,
+        "description": "Definition and schema check submitted for a type version.",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/Definition",
+            "description": "Exact type definition."
+          },
+          "if_draft_digest": {
+            "description": "Optional expected digest for a guarded draft write.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type and version."
+          },
+          "schema_match": {
+            "$ref": "#/components/schemas/SchemaMatch",
+            "description": "Schema correspondence check."
+          }
+        },
+        "required": [
+          "key",
+          "definition",
+          "schema_match"
+        ],
+        "type": "object"
+      },
+      "Artifact": {
+        "description": "A reported artifact and its digest.",
+        "properties": {
+          "digest": {
+            "description": "Lowercase hexadecimal SHA-256 digest.",
+            "type": "string"
+          },
+          "path": {
+            "description": "Artifact path.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "digest"
+        ],
+        "type": "object"
+      },
+      "AuthorAttribution": {
+        "description": "Whether the identity came from a session or was submitted.",
+        "enum": [
+          "session",
+          "submitted"
+        ],
+        "type": "string"
+      },
+      "CaseKey": {
+        "description": "Stable identity of a required or reported consumer case.",
+        "properties": {
+          "case_id": {
+            "description": "Identifier of the case in its suite.",
+            "type": "string"
+          },
+          "language": {
+            "description": "Consumer language.",
+            "type": "string"
+          },
+          "repo": {
+            "description": "Consumer repository short name.",
+            "type": "string"
+          },
+          "suite": {
+            "description": "Consumer test suite.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repo",
+          "language",
+          "suite",
+          "case_id"
+        ],
+        "type": "object"
+      },
+      "CaseReport": {
+        "description": "Evidence from one execution of a consumer case.",
+        "properties": {
+          "artifacts": {
+            "description": "Reported artifacts and their digests.",
+            "items": {
+              "$ref": "#/components/schemas/Artifact"
+            },
+            "type": "array"
+          },
+          "case": {
+            "$ref": "#/components/schemas/CaseKey",
+            "description": "Identity of the consumer case."
+          },
+          "command": {
+            "description": "Command used to reproduce the result.",
+            "type": "string"
+          },
+          "commit": {
+            "description": "Exact consumer commit identifier.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "repo_url": {
+            "description": "Exact credential-free Git remote URL.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case",
+          "outcome",
+          "repo_url",
+          "commit",
+          "command",
+          "artifacts"
+        ],
+        "type": "object"
+      },
+      "ChangeKind": {
+        "description": "Comparison with the previous released version.",
+        "enum": [
+          "added",
+          "changed",
+          "unchanged"
+        ],
+        "type": "string"
+      },
+      "CommentRequest": {
+        "description": "An exact-pin comment submission.",
+        "properties": {
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Exact type version and digest."
+          },
+          "submitted_by": {
+            "description": "Optional submitted identity for an agent comment.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "text": {
+            "description": "Comment text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ContractFailure": {
+        "description": "A failed type-release response.",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/Fault",
+            "description": "Machine-readable fault and message."
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "error"
+        ],
+        "type": "object"
+      },
+      "ContractList_StoredType": {
+        "description": "A successful type-release response with an ordered result list.",
+        "properties": {
+          "data": {
+            "description": "Results in the operation's defined order.",
+            "items": {
+              "description": "Full stored definition, state, and evidence.",
+              "properties": {
+                "definition": {
+                  "$ref": "#/components/schemas/Definition",
+                  "description": "Exact type definition."
+                },
+                "discussion": {
+                  "description": "Discussion in sequence order across revisions.",
+                  "items": {
+                    "$ref": "#/components/schemas/DiscussionEntry"
+                  },
+                  "type": "array"
+                },
+                "evidence_digest": {
+                  "description": "Digest of the evidence for this lock.",
+                  "type": "string"
+                },
+                "history": {
+                  "description": "State changes in recorded order.",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  },
+                  "type": "array"
+                },
+                "lock_id": {
+                  "description": "Identifier of the current lock.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "pin": {
+                  "$ref": "#/components/schemas/Pin",
+                  "description": "Type version and content digest."
+                },
+                "reports": {
+                  "description": "Consumer reports for the current lock.",
+                  "items": {
+                    "$ref": "#/components/schemas/CaseReport"
+                  },
+                  "type": "array"
+                },
+                "review_token": {
+                  "description": "Token binding the observed review state.",
+                  "type": "string"
+                },
+                "schema_match": {
+                  "$ref": "#/components/schemas/SchemaMatch",
+                  "description": "Schema correspondence check."
+                },
+                "sign_offs": {
+                  "description": "Current first and QA sign-offs.",
+                  "items": {
+                    "$ref": "#/components/schemas/SignOff"
+                  },
+                  "type": "array"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/TypeState",
+                  "description": "Current release state."
+                },
+                "used_by": {
+                  "description": "Type versions that reference this version.",
+                  "items": {
+                    "$ref": "#/components/schemas/Pin"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "pin",
+                "definition",
+                "schema_match",
+                "state",
+                "sign_offs",
+                "reports",
+                "evidence_digest",
+                "review_token",
+                "history",
+                "used_by"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractList_TypeSummary": {
+        "description": "A successful type-release response with an ordered result list.",
+        "properties": {
+          "data": {
+            "description": "Results in the operation's defined order.",
+            "items": {
+              "description": "Catalogue entry and release readiness summary.",
+              "properties": {
+                "after": {
+                  "description": "Current rendering for comparison.",
+                  "type": "string"
+                },
+                "before": {
+                  "description": "Previous rendering for comparison.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "change": {
+                  "$ref": "#/components/schemas/ChangeKind",
+                  "description": "Change relative to the previous release."
+                },
+                "current_rejection": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DiscussionEntry",
+                      "description": "Active rejection of the current Draft pin."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "field_names": {
+                  "description": "Reachable property names in the submitted schema.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "kind": {
+                  "description": "Definition kind.",
+                  "type": "string"
+                },
+                "last_change": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HistoryEntry",
+                      "description": "Most recent state change, if present."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "passing_languages": {
+                  "description": "Languages with passing consumer reports.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "pin": {
+                  "$ref": "#/components/schemas/Pin",
+                  "description": "Type version and content digest."
+                },
+                "previous": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Pin",
+                      "description": "Previous released version, if one exists."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "release_blocker": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Omission",
+                      "description": "Reason this type is currently blocked from release."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "released_at": {
+                  "description": "Release timestamp in Unix seconds, if released.",
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "released_order": {
+                  "description": "Project-local release order, if released.",
+                  "format": "int64",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "review_token": {
+                  "description": "Token binding the observed review state.",
+                  "type": "string"
+                },
+                "state": {
+                  "$ref": "#/components/schemas/TypeState",
+                  "description": "Current release state."
+                }
+              },
+              "required": [
+                "pin",
+                "kind",
+                "state",
+                "after",
+                "change",
+                "review_token",
+                "passing_languages"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_ExportDocument": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Persisted canonical definition bytes encoded as a string.",
+            "properties": {
+              "definition_json": {
+                "description": "Persisted canonical definition JSON text.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "definition_json"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_GroupReview": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Reviewed selection and omissions.",
+            "properties": {
+              "group": {
+                "$ref": "#/components/schemas/GroupRequest",
+                "description": "Group transition input."
+              },
+              "omitted": {
+                "description": "Selections excluded from the reviewed group.",
+                "items": {
+                  "$ref": "#/components/schemas/Omission"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "group",
+              "omitted"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_Pin": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Type version bound to a canonical content digest.",
+            "properties": {
+              "digest": {
+                "description": "Lowercase hexadecimal SHA-256 digest.",
+                "type": "string"
+              },
+              "key": {
+                "$ref": "#/components/schemas/TypeKey",
+                "description": "Exact type and version."
+              }
+            },
+            "required": [
+              "key",
+              "digest"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_SessionInfo": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Authenticated identity and session expiration.",
+            "properties": {
+              "expires_at": {
+                "description": "Session expiration in Unix seconds.",
+                "format": "int64",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "name": {
+                "description": "Name within the configured project.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "expires_at"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_SignedOut": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Result of revoking an approval session.",
+            "properties": {
+              "signed_out": {
+                "description": "Whether the approval session was revoked.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "signed_out"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_StoredType": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Full stored definition, state, and evidence.",
+            "properties": {
+              "definition": {
+                "$ref": "#/components/schemas/Definition",
+                "description": "Exact type definition."
+              },
+              "discussion": {
+                "description": "Discussion in sequence order across revisions.",
+                "items": {
+                  "$ref": "#/components/schemas/DiscussionEntry"
+                },
+                "type": "array"
+              },
+              "evidence_digest": {
+                "description": "Digest of the evidence for this lock.",
+                "type": "string"
+              },
+              "history": {
+                "description": "State changes in recorded order.",
+                "items": {
+                  "$ref": "#/components/schemas/HistoryEntry"
+                },
+                "type": "array"
+              },
+              "lock_id": {
+                "description": "Identifier of the current lock.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "pin": {
+                "$ref": "#/components/schemas/Pin",
+                "description": "Type version and content digest."
+              },
+              "reports": {
+                "description": "Consumer reports for the current lock.",
+                "items": {
+                  "$ref": "#/components/schemas/CaseReport"
+                },
+                "type": "array"
+              },
+              "review_token": {
+                "description": "Token binding the observed review state.",
+                "type": "string"
+              },
+              "schema_match": {
+                "$ref": "#/components/schemas/SchemaMatch",
+                "description": "Schema correspondence check."
+              },
+              "sign_offs": {
+                "description": "Current first and QA sign-offs.",
+                "items": {
+                  "$ref": "#/components/schemas/SignOff"
+                },
+                "type": "array"
+              },
+              "state": {
+                "$ref": "#/components/schemas/TypeState",
+                "description": "Current release state."
+              },
+              "used_by": {
+                "description": "Type versions that reference this version.",
+                "items": {
+                  "$ref": "#/components/schemas/Pin"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "pin",
+              "definition",
+              "schema_match",
+              "state",
+              "sign_offs",
+              "reports",
+              "evidence_digest",
+              "review_token",
+              "history",
+              "used_by"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_TypeKey": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "Exact type and version within the configured project.",
+            "properties": {
+              "name": {
+                "description": "Name within the configured project.",
+                "type": "string"
+              },
+              "version": {
+                "description": "Exact version label.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "version"
+            ],
+            "type": "object"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "Definition": {
+        "description": "Exact source and supporting data for one type version.",
+        "properties": {
+          "enum_text": {
+            "description": "Optional enum spelling data."
+          },
+          "kind": {
+            "description": "Definition kind.",
+            "type": "string"
+          },
+          "layout": {
+            "description": "Optional layout data."
+          },
+          "model": {
+            "description": "Exact Pydantic model source.",
+            "type": "string"
+          },
+          "references": {
+            "description": "Exact type and version references.",
+            "items": {
+              "$ref": "#/components/schemas/TypeKey"
+            },
+            "type": "array"
+          },
+          "renderings": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Supplied renderings keyed by language.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "required_cases": {
+            "description": "Consumer cases required for release.",
+            "items": {
+              "$ref": "#/components/schemas/CaseKey"
+            },
+            "type": "array"
+          },
+          "samples": {
+            "description": "Source-attributed input and output examples.",
+            "items": {
+              "$ref": "#/components/schemas/Sample"
+            },
+            "type": "array"
+          },
+          "schema": {
+            "description": "Exact JSON Schema source.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "model",
+          "schema",
+          "renderings",
+          "samples",
+          "references",
+          "required_cases"
+        ],
+        "type": "object"
+      },
+      "DiscussionAuthor": {
+        "description": "Identity displayed with a discussion entry.",
+        "properties": {
+          "attribution": {
+            "$ref": "#/components/schemas/AuthorAttribution",
+            "description": "Source of the displayed identity."
+          },
+          "name": {
+            "description": "Display name recorded with the entry.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "attribution"
+        ],
+        "type": "object"
+      },
+      "DiscussionEntry": {
+        "description": "An immutable discussion event tied to an exact pin.",
+        "properties": {
+          "at": {
+            "description": "Timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "author": {
+            "$ref": "#/components/schemas/DiscussionAuthor",
+            "description": "Author and source of their identity."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DiscussionKind",
+            "description": "Comment or decision recorded by this entry."
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Exact pin discussed at the time of the entry."
+          },
+          "sequence": {
+            "description": "Position in the discussion for this type version.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "text": {
+            "description": "Comment text or reason for the decision.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sequence",
+          "pin",
+          "kind",
+          "author",
+          "text",
+          "at"
+        ],
+        "type": "object"
+      },
+      "DiscussionKind": {
+        "description": "The kind of event recorded in discussion.",
+        "enum": [
+          "comment",
+          "rejected",
+          "withdrawal"
+        ],
+        "type": "string"
+      },
+      "EnvelopeFailure": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "type": "null"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ScError"
+          },
+          "ok": {
+            "enum": [
+              false
+            ],
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "ok",
+          "data",
+          "error"
+        ],
+        "type": "object"
+      },
+      "EnvelopeSuccess_ReadyBody": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "properties": {
+              "status": {
+                "description": "Whether the configured stores can answer queries.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "status"
+            ],
+            "type": "object"
+          },
+          "error": {
+            "type": "null"
+          },
+          "ok": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "ok",
+          "data",
+          "error"
+        ],
+        "type": "object"
+      },
+      "Envelope_ReadyBody_ReadyBody": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/EnvelopeSuccess_ReadyBody"
+          },
+          {
+            "$ref": "#/components/schemas/EnvelopeFailure"
+          }
+        ]
+      },
+      "ErrorCode": {
+        "description": "Stable machine-readable contract failure code.",
+        "enum": [
+          "INPUT_INVALID",
+          "NOT_FOUND",
+          "PIN_MISMATCH",
+          "STATE_CONFLICT",
+          "EVIDENCE_REQUIRED",
+          "DEPENDENCY_UNRELEASED",
+          "SESSION_REQUIRED",
+          "UNAVAILABLE"
+        ],
+        "type": "string"
+      },
+      "EvidenceInput": {
+        "description": "Case report or QA sign-off submitted for a lock.",
+        "oneOf": [
+          {
+            "description": "Result of a consumer case.",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/CaseReport",
+                "description": "Result of a consumer case."
+              },
+              "kind": {
+                "enum": [
+                  "report"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "data",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "description": "Sign-off for the current evidence digest.",
+            "properties": {
+              "data": {
+                "$ref": "#/components/schemas/QaReview",
+                "description": "Sign-off for the current evidence digest."
+              },
+              "kind": {
+                "enum": [
+                  "qa"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "data",
+              "kind"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "EvidenceRequest": {
+        "description": "Evidence bound to an exact type version and lock.",
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/EvidenceInput",
+            "description": "Case report or QA sign-off."
+          },
+          "lock_id": {
+            "description": "Identifier of the current lock.",
+            "type": "string"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          }
+        },
+        "required": [
+          "pin",
+          "lock_id",
+          "evidence"
+        ],
+        "type": "object"
+      },
+      "ExportDocument": {
+        "description": "Persisted canonical definition bytes encoded as a string.",
+        "properties": {
+          "definition_json": {
+            "description": "Persisted canonical definition JSON text.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition_json"
+        ],
+        "type": "object"
+      },
+      "Fault": {
+        "description": "Typed error returned by the contract.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Stable contract error code."
+          },
+          "message": {
+            "description": "Human-readable explanation of the failure.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
+      "FirstReview": {
+        "description": "Submitted first-stage review of an exact pin.",
+        "properties": {
+          "notes": {
+            "description": "Notes supplied by the reviewer.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "reviewer": {
+            "description": "Submitted reviewer identity.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "reviewer",
+          "outcome",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "GroupRequest": {
+        "description": "Requested transition and its reviewed selection.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action",
+            "description": "Requested or recorded state transition."
+          },
+          "selection": {
+            "description": "Selected pins and review tokens.",
+            "items": {
+              "$ref": "#/components/schemas/ReviewedType"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "action",
+          "selection"
+        ],
+        "type": "object"
+      },
+      "GroupReview": {
+        "description": "Reviewed selection and omissions.",
+        "properties": {
+          "group": {
+            "$ref": "#/components/schemas/GroupRequest",
+            "description": "Group transition input."
+          },
+          "omitted": {
+            "description": "Selections excluded from the reviewed group.",
+            "items": {
+              "$ref": "#/components/schemas/Omission"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "group",
+          "omitted"
+        ],
+        "type": "object"
+      },
+      "HistoryAction": {
+        "description": "State change recorded in type history.",
+        "enum": [
+          "propose",
+          "lock",
+          "unlock",
+          "release"
+        ],
+        "type": "string"
+      },
+      "HistoryEntry": {
+        "description": "Attribution and timestamp of a state change.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/HistoryAction",
+            "description": "Requested or recorded state transition."
+          },
+          "actor": {
+            "description": "Identity attributed to this transition.",
+            "type": "string"
+          },
+          "at": {
+            "description": "Server timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "actor",
+          "at"
+        ],
+        "type": "object"
+      },
+      "Omission": {
+        "description": "Reason a selected type was omitted from review.",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode",
+            "description": "Stable contract error code."
+          },
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type and version."
+          },
+          "reason": {
+            "description": "Human-readable reason for omission.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "code",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "Outcome": {
+        "description": "Result of a recorded check or sign-off.",
+        "enum": [
+          "pass",
+          "fail",
+          "skip"
+        ],
+        "type": "string"
+      },
+      "Pin": {
+        "description": "Type version bound to a canonical content digest.",
+        "properties": {
+          "digest": {
+            "description": "Lowercase hexadecimal SHA-256 digest.",
+            "type": "string"
+          },
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type and version."
+          }
+        },
+        "required": [
+          "key",
+          "digest"
+        ],
+        "type": "object"
+      },
+      "QaReview": {
+        "description": "Review of the evidence digest for the current lock.",
+        "properties": {
+          "evidence_digest": {
+            "description": "Digest of the evidence for this lock.",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Notes supplied by the reviewer.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "reviewer": {
+            "description": "Submitted reviewer identity.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewer",
+          "evidence_digest",
+          "outcome",
+          "notes"
+        ],
+        "type": "object"
+      },
+      "ReadyBody": {
+        "properties": {
+          "status": {
+            "description": "Whether the configured stores can answer queries.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "RejectRequest": {
+        "description": "A rejection or withdrawal with the state token seen by the approver.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/RejectionAction",
+            "description": "Decision to record."
+          },
+          "reason": {
+            "description": "Reason for the decision.",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ReviewedType",
+            "description": "Exact reviewed pin and its current token."
+          }
+        },
+        "required": [
+          "target",
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "RejectionAction": {
+        "description": "Decision to record against an exact pin.",
+        "enum": [
+          "reject",
+          "withdraw"
+        ],
+        "type": "string"
+      },
+      "ReviewedType": {
+        "description": "Selected pin and the state token seen during review.",
+        "properties": {
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "review_token": {
+            "description": "Token binding the observed review state.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pin",
+          "review_token"
+        ],
+        "type": "object"
+      },
+      "Sample": {
+        "description": "One source-attributed example of the type.",
+        "properties": {
+          "expected": {
+            "description": "Expected output text, if supplied.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "Sample identifier.",
+            "type": "string"
+          },
+          "input": {
+            "description": "Exact sample input text.",
+            "type": "string"
+          },
+          "source": {
+            "description": "Source attribution for the sample.",
+            "type": "string"
+          },
+          "valid": {
+            "description": "Whether the sample is expected to validate.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "valid",
+          "input",
+          "source"
+        ],
+        "type": "object"
+      },
+      "ScError": {
+        "properties": {
+          "cause": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ScError"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "os_error": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "class": {
+            "type": "string"
+          },
+          "code": {
+            "pattern": "^[A-Z][A-Z0-9_]*([.][A-Z][A-Z0-9_]*)*$",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "description": "Structured values including null, booleans, JSON numbers, strings, arrays and objects with arbitrary keys.",
+            "type": "object"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "schema": {
+            "enum": [
+              "sc-error/1"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "error",
+              "warning",
+              "info"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema",
+          "code",
+          "class",
+          "severity",
+          "message",
+          "details",
+          "hints",
+          "cause"
+        ],
+        "title": "sc-error/1 error document",
+        "type": "object"
+      },
+      "SchemaMatch": {
+        "description": "Evidence that the schema corresponds to the model source.",
+        "properties": {
+          "command": {
+            "description": "Command used to reproduce the result.",
+            "type": "string"
+          },
+          "model_hash": {
+            "description": "SHA-256 of the exact model source bytes.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "schema_hash": {
+            "description": "SHA-256 of the exact schema source bytes.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_hash",
+          "schema_hash",
+          "outcome",
+          "command"
+        ],
+        "type": "object"
+      },
+      "SessionInfo": {
+        "description": "Authenticated identity and session expiration.",
+        "properties": {
+          "expires_at": {
+            "description": "Session expiration in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "description": "Name within the configured project.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "expires_at"
+        ],
+        "type": "object"
+      },
+      "SignInRequest": {
+        "description": "Credentials submitted to open a session.",
+        "properties": {
+          "name": {
+            "description": "Name within the configured project.",
+            "type": "string"
+          },
+          "password": {
+            "description": "Password submitted for verification.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "password"
+        ],
+        "type": "object"
+      },
+      "SignOff": {
+        "description": "Current outcome and attribution of a review.",
+        "properties": {
+          "at": {
+            "description": "Server timestamp in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "evidence_digest": {
+            "description": "Digest of the evidence for this lock.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "description": "Notes supplied by the reviewer.",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome",
+            "description": "Recorded check or review outcome."
+          },
+          "reviewer": {
+            "description": "Submitted reviewer identity.",
+            "type": "string"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/SignOffStage",
+            "description": "Stage of the sign-off."
+          }
+        },
+        "required": [
+          "stage",
+          "reviewer",
+          "outcome",
+          "notes",
+          "at"
+        ],
+        "type": "object"
+      },
+      "SignOffStage": {
+        "description": "Stage at which a reviewer recorded an outcome.",
+        "enum": [
+          "first",
+          "qa"
+        ],
+        "type": "string"
+      },
+      "SignedOut": {
+        "description": "Result of revoking an approval session.",
+        "properties": {
+          "signed_out": {
+            "description": "Whether the approval session was revoked.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signed_out"
+        ],
+        "type": "object"
+      },
+      "StoredType": {
+        "description": "Full stored definition, state, and evidence.",
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/Definition",
+            "description": "Exact type definition."
+          },
+          "discussion": {
+            "description": "Discussion in sequence order across revisions.",
+            "items": {
+              "$ref": "#/components/schemas/DiscussionEntry"
+            },
+            "type": "array"
+          },
+          "evidence_digest": {
+            "description": "Digest of the evidence for this lock.",
+            "type": "string"
+          },
+          "history": {
+            "description": "State changes in recorded order.",
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "type": "array"
+          },
+          "lock_id": {
+            "description": "Identifier of the current lock.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "reports": {
+            "description": "Consumer reports for the current lock.",
+            "items": {
+              "$ref": "#/components/schemas/CaseReport"
+            },
+            "type": "array"
+          },
+          "review_token": {
+            "description": "Token binding the observed review state.",
+            "type": "string"
+          },
+          "schema_match": {
+            "$ref": "#/components/schemas/SchemaMatch",
+            "description": "Schema correspondence check."
+          },
+          "sign_offs": {
+            "description": "Current first and QA sign-offs.",
+            "items": {
+              "$ref": "#/components/schemas/SignOff"
+            },
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TypeState",
+            "description": "Current release state."
+          },
+          "used_by": {
+            "description": "Type versions that reference this version.",
+            "items": {
+              "$ref": "#/components/schemas/Pin"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "pin",
+          "definition",
+          "schema_match",
+          "state",
+          "sign_offs",
+          "reports",
+          "evidence_digest",
+          "review_token",
+          "history",
+          "used_by"
+        ],
+        "type": "object"
+      },
+      "TypeKey": {
+        "description": "Exact type and version within the configured project.",
+        "properties": {
+          "name": {
+            "description": "Name within the configured project.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Exact version label.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "type": "object"
+      },
+      "TypeState": {
+        "description": "State of a type version in the release workflow.",
+        "enum": [
+          "draft",
+          "proposed",
+          "locked",
+          "released"
+        ],
+        "type": "string"
+      },
+      "TypeSummary": {
+        "description": "Catalogue entry and release readiness summary.",
+        "properties": {
+          "after": {
+            "description": "Current rendering for comparison.",
+            "type": "string"
+          },
+          "before": {
+            "description": "Previous rendering for comparison.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change": {
+            "$ref": "#/components/schemas/ChangeKind",
+            "description": "Change relative to the previous release."
+          },
+          "current_rejection": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscussionEntry",
+                "description": "Active rejection of the current Draft pin."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field_names": {
+            "description": "Reachable property names in the submitted schema.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "kind": {
+            "description": "Definition kind.",
+            "type": "string"
+          },
+          "last_change": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HistoryEntry",
+                "description": "Most recent state change, if present."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "passing_languages": {
+            "description": "Languages with passing consumer reports.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "pin": {
+            "$ref": "#/components/schemas/Pin",
+            "description": "Type version and content digest."
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Pin",
+                "description": "Previous released version, if one exists."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "release_blocker": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Omission",
+                "description": "Reason this type is currently blocked from release."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "released_at": {
+            "description": "Release timestamp in Unix seconds, if released.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "released_order": {
+            "description": "Project-local release order, if released.",
+            "format": "int64",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "review_token": {
+            "description": "Token binding the observed review state.",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TypeState",
+            "description": "Current release state."
+          }
+        },
+        "required": [
+          "pin",
+          "kind",
+          "state",
+          "after",
+          "change",
+          "review_token",
+          "passing_languages"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

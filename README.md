@@ -2,6 +2,8 @@
 
 Trus records versioned JSON and C interop type definitions, review history, and release evidence. Definitions are addressed by exact name, version, and digest; released versions are immutable.
 
+[CLI, error and schema reference](site/cli/index.html)
+
 ## Installed consumer quickstart
 
 1. **Get both programs.** Choose an install method for version 0.1.3.
