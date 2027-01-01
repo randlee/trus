@@ -1,0 +1,77 @@
+{
+  "reviewer": "arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "Phase D hotfix",
+    "Store summary and state faults",
+    "Consumer documentation"
+  ],
+  "frozen_head": "50309689b40b5a6abc15f09825ab737f02371e43",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 754,
+      "limit": 754
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 733,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 301,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 951,
+      "limit": 951
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [],
+  "limit_changes": [
+    {
+      "crate": "store-sqlite",
+      "from": 949,
+      "to": 951,
+      "reason": "Measured change from baseline 946 to 951 after the bounded recut in trs-phase-d.1."
+    }
+  ],
+  "summary": "Phase D delivered the scoped Store changes and consumer guide through three waves. The verified integration is the Wave 3 tree. Phase QA and PR 53 CI passed, including 7/7 phase scenarios and 1/1 browser case. The phase audit reconciled six findings: four resolved, including the plan finding, and two guide issues deferred with an open follow-up. Store grew five production lines; the two fix waves added zero.",
+  "retrospective": {
+    "went_sideways": "Initial guide checks proved the expected backup worked, then isolated SQLite behavior before the first write. They missed the larger outcome: a failed path or setup must not create a plausible snapshot in the wrong place. The docs needed two narrow repair waves. The initial Store patch exceeded its budget by six lines until the redundant enum branch was recut.",
+    "helped": "The guide and Store lanes were file-disjoint. The approved UI stayed outside the hotfix while the live trial ran independently. The conservative review and pinned fixtures distinguished a real wrong-directory copy from recoverable local artifact failures. Retesting the backup across database states and in both shells exposed failure modes without changing runtime code.",
+    "real_issues": "A missing source could produce an empty valid-looking database. An unset destination or failed restore setup could write a full copy in the working folder. All three were corrected. Fetch failures can still clobber disposable exports, and failed sitr setup can reuse stale captures when the next block is run. The guide follow-up groups those two remaining cases.",
+    "recommendations": "For a guide block that writes files, verify one successful run and one failed prerequisite in each documented shell. Assert exit status, exact destination, and preservation of previous outputs. For direct-branch hotfix reporting, derive wave rows from attached metadata and freeze points so a missing plan file cannot hide fix waves.",
+    "cancelled": [],
+    "beads": [
+      {
+        "repo": ".",
+        "ids": [
+          "trs-m90"
+        ]
+      },
+      {
+        "repo": "randlee/hexide-bd",
+        "ids": [
+          "hxd-nlgs",
+          "hxd-yh6k"
+        ]
+      }
+    ]
+  }
+}

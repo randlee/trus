@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>phase-d hexide report</title>
+  <style type="text/css">
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1f2937; background: #ffffff; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e5e7eb; } .section { background: #111827; border-color: #1f2937; } th, td { border-color: #1f2937 !important; } thead th, code { background: #1f2937; } a { color: #93c5fd; } }
+    header { border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
+    .subtitle, .fragment-source { color: #6b7280; }
+    .status { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 0.8em; border: 1px solid transparent; }
+    .status-info { color: #1e40af; background: #dbeafe; border-color: #3b82f6; }
+    .status-fail { color: #991b1b; background: #fee2e2; border-color: #ef4444; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; }
+    .section-summary { font-style: italic; }
+    .icon-button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; font-size: 0.9rem; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    .finding { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-top: 10px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; min-width: 180px; color: #6b7280; font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; color: inherit; }
+    td.over { color: #991b1b; font-weight: 700; }
+    .bar-dev { fill: #3b82f6; background: #3b82f6; } .bar-fix { fill: #f59e0b; background: #f59e0b; } .bar-review { fill: #8b5cf6; background: #8b5cf6; }
+    .bar-qa { fill: #10b981; background: #10b981; } .bar-triage { fill: #ef4444; background: #ef4444; } .bar-land { fill: #6b7280; background: #6b7280; } .bar-decision { fill: #ec4899; background: #ec4899; }
+    .legend span { color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>phase-d hexide report</h1>
+  </header>
+  <section class="section summary">
+    <h2>Phase d: what got done</h2>
+    <p><strong>Phase PR:</strong> <a href="https://github.com/randlee/trus/pull/53">#53</a> (integrate/phase-d &rarr; develop)</p>
+    <div class="cards">
+      <div class="card"><div class="big">5</div>production lines (4513 &rarr; 4518, sc-lint)</div>
+      <div class="card"><div class="big">0.2 h</div>agent dev/fix time</div>
+      <div class="card"><div class="big">1.0 h</div>wall time (2027-01-01 04:22 UTC &rarr; 2027-01-01 05:20 UTC)</div>
+      <div class="card"><div class="big">3 / 5</div>findings fixed, in 2 fix beads</div>
+    </div>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Wave</th><th scope="col">What</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">H1</th><td>1</td><td>Catalogue enum values and accurate released-state refusals</td><td>Delivered. Numeric/mixed enum summaries and accurate state refusals are in the Store.</td></tr>
+        <tr><th scope="row">H2</th><td>1</td><td>Release guide corrections and sitr capture recipe</td><td>Delivered. The guide includes the sitr recipe and corrected backup/restore instructions; two recoverable output issues carry forward.</td></tr>
+        <tr><th scope="row">H3</th><td></td><td>Individual Approval page proposal</td><td>Not delivered: held by owner pending use of the approved site in the live trial.</td></tr>
+      </tbody>
+    </table>
+    <p class="subtitle">Base <code>ece4d27fc1e8ecd14e7d3ff0f7afa2e48ee9a0da</code> &rarr; final <code>50309689b40b5a6abc15f09825ab737f02371e43</code>.</p>
+  </section>
+
+  <section class="section">
+    <h2>Cost and time</h2>
+    <table>
+      <thead><tr><th scope="col">Wave</th><th scope="col">Delivers</th><th scope="col">Start (UTC)</th><th scope="col">End (UTC)</th><th scope="col">Wall h</th><th scope="col">Dev/fix agent h</th><th scope="col">Freeze &rarr; triage h</th><th scope="col">Blocked h</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="hexide-wave-1-report.html">1</a></th><td>H1, H2</td><td>01-01 04:22</td><td>01-01 05:20</td><td>1.0</td><td>0.2</td><td>0.7</td><td>0.0</td></tr>
+        <tr><th scope="row"><a href="hexide-wave-2-report.html">2</a></th><td>fix-only</td><td>01-01 04:40</td><td>01-01 04:52</td><td>0.2</td><td>0.0</td><td>0.1</td><td>0.0</td></tr>
+        <tr><th scope="row"><a href="hexide-wave-3-report.html">3</a></th><td>fix-only</td><td>01-01 04:47</td><td>01-01 04:54</td><td>0.1</td><td>0.0</td><td>0.1</td><td>0.0</td></tr>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th scope="col">strut</th><th scope="col">trestle</th><th scope="col">trus-qa</th><th scope="col">arch-trus</th></tr></thead>
+      <tbody><tr><td>0.1 h</td><td>0.1 h</td><td>0.0 h</td><td>0.0 h</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <h2>Crate size (sc-lint production lines)</h2>
+    <table>
+      <thead><tr><th scope="col">Crate</th><th scope="col">Limit</th><th scope="col">base</th><th scope="col">w1</th><th scope="col">w2</th><th scope="col">w3</th><th scope="col">final</th><th scope="col">&Delta;</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">api-types</th><td>185</td><td>172</td><td>172</td><td>172</td><td>172</td><td>172</td><td>0</td></tr>
+        <tr><th scope="row">cli</th><td>754</td><td>754</td><td>754</td><td>754</td><td>754</td><td>754</td><td>0</td></tr>
+        <tr><th scope="row">daemon</th><td>1607</td><td>1607</td><td>1607</td><td>1607</td><td>1607</td><td>1607</td><td>0</td></tr>
+        <tr><th scope="row">schema</th><td>748</td><td>733</td><td>733</td><td>733</td><td>733</td><td>733</td><td>0</td></tr>
+        <tr><th scope="row">service</th><td>320</td><td>301</td><td>301</td><td>301</td><td>301</td><td>301</td><td>0</td></tr>
+        <tr><th scope="row">store-sqlite</th><td>951</td><td>946</td><td>951</td><td>951</td><td>951</td><td>951</td><td>5</td></tr>
+        <tr><th scope="row">total</th><td></td><td>4513</td><td>4518</td><td>4518</td><td>4518</td><td>4518</td><td>5</td></tr>
+      </tbody>
+    </table>
+    <h3>Where growth came from (src lines added by bead, base &rarr; final)</h3>
+    <table>
+      <thead><tr><th scope="col">Crate</th><th scope="col">Net &Delta;</th><th scope="col">Largest additions</th><th scope="col">Top bead</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">api-types</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">cli</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">daemon</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">schema</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">service</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">store-sqlite</th><td>5</td><td>trs-phase-d.hotfix-store_summary (+5)</td><td>Keep number enum values and name the released state</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <h2>Review signal</h2>
+    <table>
+      <thead><tr><th scope="col">Reviewer / check family</th><th scope="col">Findings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decline rate</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">hexide-bd-reviewer</th><td>4</td><td>2</td><td>0</td><td>0</td><td>0%</td></tr>
+        <tr><th scope="row">quality-mgr</th><td>1</td><td>1</td><td>0</td><td>0</td><td>0%</td></tr>
+      </tbody>
+    </table>
+    <h3>Which beads produced findings (git blame of each finding's first line at its frozen head)</h3>
+    <table>
+      <thead><tr><th scope="col">Bead</th><th scope="col">Findings</th><th scope="col">Bead title</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">trs-phase-d.hotfix-guide</th><td>4</td><td>Correct the release guide and add the sitr recipe</td></tr>
+        <tr><th scope="row">trs-phase-d.wave_2-fix_guide_accuracy</th><td>1</td><td>Guard snapshot source and describe canonical layout</td></tr>
+      </tbody>
+    </table>
+    <p>Fix check: 3 fix touches file (a fix commit that does not touch the finding's file is usually a records or docs change, or a fix that landed elsewhere).</p>
+    <details><summary>Repeat findings (0): the same file and lines flagged again in a later wave</summary>
+    <table>
+      <thead><tr><th scope="col">File</th><th scope="col">First</th><th scope="col">Again</th></tr></thead>
+      <tbody>
+      </tbody>
+    </table>
+    </details>
+  </section>
+  <h2>Wave panels</h2>
+  <table>
+    <thead><tr><th scope="col">Panel</th><th scope="col">Findings / rulings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decision</th><th scope="col">Open</th><th scope="col">Fix beads</th><th scope="col">Net line delta</th><th scope="col">Crates over limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="hexide-wave-1-report.html">wave-1 arch-trus</a></th><td>2</td><td>2</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td></td></tr>
+      <tr><th scope="row"><a href="hexide-wave-2-report.html">wave-2 arch-trus</a></th><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td></td></tr>
+      <tr><th scope="row"><a href="hexide-wave-3-report.html">wave-3 arch-trus</a></th><td>2</td><td>0</td><td>0</td><td>0</td><td>2</td><td>0</td><td></td><td>1</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-004">phase arch-trus</a></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>0</td><td></td></tr>
+    </tbody>
+  </table>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-001">
+  <div class="section-head">
+    <h2>arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;scope&quot;:[&quot;crates/store-sqlite&quot;,&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;e57c72354a14c73918eb0a30b4fe5386431fe7c4&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:951,&quot;limit&quot;:951}],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-d.3&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;docs/user/type-release.md:209-211&quot;,&quot;summary&quot;:&quot;With a mistyped or unset `db`, the backup block exits 0 and leaves an empty snapshot that passes the integrity check.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3&quot;},{&quot;id&quot;:&quot;trs-phase-d.4&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;docs/user/sitr-review.md:101-102&quot;,&quot;summary&quot;:&quot;Trus does not keep `definition.layout` as authored: it stores canonical JSON with object keys sorted.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3&quot;}],&quot;net_line_delta&quot;:0,&quot;reviewer&quot;:&quot;arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;triage&quot;:[{&quot;finding&quot;:&quot;trs-phase-d.3&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;reason&quot;:&quot;docs/user/type-release.md:209-211 can report success and create an empty snapshot when the source is missing; guard against unset, missing and empty inputs before opening SQLite.&quot;,&quot;fix_bead&quot;:&quot;trs-phase-d.wave_2-fix_guide_accuracy&quot;},{&quot;finding&quot;:&quot;trs-phase-d.4&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;reason&quot;:&quot;docs/user/sitr-review.md:102 promises authored representation, but crates/schema/src/contract.rs:570-577 sorts object keys in the persisted and exported definition.&quot;,&quot;fix_bead&quot;:&quot;trs-phase-d.wave_2-fix_guide_accuracy&quot;}],&quot;overages&quot;:[{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;plan_followed&quot;:&quot;Yes on scope and fixtures; initial production delta was +11 against +5.&quot;,&quot;over_designed&quot;:&quot;Yes. The extra scan and multi-line rendering branch added six avoidable counted lines.&quot;,&quot;wrong_layer&quot;:&quot;No. The summary stays with the existing Store formatter.&quot;,&quot;missed_in_plan&quot;:&quot;No. Measured +5 design covered both faults.&quot;,&quot;action&quot;:&quot;trs-phase-d.1 directed a bounded recut; 51559c6 returned Store to 951.&quot;}],&quot;limit_changes&quot;:[{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;to&quot;:951,&quot;reason&quot;:&quot;Base measured 946 and the necessary bounded enum and state fixes measured +5 production lines.&quot;,&quot;from&quot;:949}],&quot;summary&quot;:&quot;QA passed at the frozen head. Conservative review found two defects introduced in the guide. I reproduced the misleading backup success locally and checked that the false snapshot passed integrity_check. Testing only the intended source missed the missing-input path. The guard is a landing requirement. The layout sentence contradicts the current canonical encoder. Both changes belong to one documentation fix.\n\nPhase D wave 1 production delta: +5 against +5 budget (Store +5, Guide 0). Dev design questions: 1 (Store overage ruling trs-phase-d.1). The interim +11 came from the expanded enum rendering path. The bounded replacement retained all cases and the finished Store is 951 against 951. Store ceiling 949 to 951 was the measured +5 plan, not a blanket increase.\n\nWave findings: 2 triaged, 2 fix calls, 1 distinct fix bead, 2.0 findings per fix. Phase wave totals to date are the same; a separate pre-wave plan QA finding about SQLite opening was fixed in plan and at the frozen commit. No 1:1 split and no unresolved disposition in this wave. No removal findings.\n\nFix-only Wave 2 uses the standing final-fix authorization. Review and QA for the fix wave gate landing. Approval UI remains outside the active phase.\n\nFinding | Call | Fix bead | Reason | Decider\n--- | --- | --- | --- | ---\ntrs-phase-d.3 | fix | trs-phase-d.wave_2-fix_guide_accuracy | docs/user/type-release.md:209-211 can report success and create an empty snapshot when the source is missing; guard against unset, missing and empty inputs before opening SQLite. | trs-phase-d.wave_end-hexide_wave_triage\ntrs-phase-d.4 | fix | trs-phase-d.wave_2-fix_guide_accuracy | docs/user/sitr-review.md:102 promises authored representation, but crates/schema/src/contract.rs:570-577 sorts object keys in the persisted and exported definition. | trs-phase-d.wave_end-hexide_wave_triage\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>e57c72354a14c73918eb0a30b4fe5386431fe7c4</code> · scope crates/store-sqlite, docs/user · net line delta 0</p>
+  <p class="section-summary">QA passed at the frozen head. Conservative review found two defects introduced in the guide. I reproduced the misleading backup success locally and checked that the false snapshot passed integrity_check. Testing only the intended source missed the missing-input path. The guard is a landing requirement. The layout sentence contradicts the current canonical encoder. Both changes belong to one documentation fix.
+
+Phase D wave 1 production delta: +5 against +5 budget (Store +5, Guide 0). Dev design questions: 1 (Store overage ruling trs-phase-d.1). The interim +11 came from the expanded enum rendering path. The bounded replacement retained all cases and the finished Store is 951 against 951. Store ceiling 949 to 951 was the measured +5 plan, not a blanket increase.
+
+Wave findings: 2 triaged, 2 fix calls, 1 distinct fix bead, 2.0 findings per fix. Phase wave totals to date are the same; a separate pre-wave plan QA finding about SQLite opening was fixed in plan and at the frozen commit. No 1:1 split and no unresolved disposition in this wave. No removal findings.
+
+Fix-only Wave 2 uses the standing final-fix authorization. Review and QA for the fix wave gate landing. Approval UI remains outside the active phase.
+
+Finding | Call | Fix bead | Reason | Decider
+--- | --- | --- | --- | ---
+trs-phase-d.3 | fix | trs-phase-d.wave_2-fix_guide_accuracy | docs/user/type-release.md:209-211 can report success and create an empty snapshot when the source is missing; guard against unset, missing and empty inputs before opening SQLite. | trs-phase-d.wave_end-hexide_wave_triage
+trs-phase-d.4 | fix | trs-phase-d.wave_2-fix_guide_accuracy | docs/user/sitr-review.md:102 promises authored representation, but crates/schema/src/contract.rs:570-577 sorts object keys in the persisted and exported definition. | trs-phase-d.wave_end-hexide_wave_triage
+| Crate | Estimated | Landed | Kept | Obsolete | Pending |
+| --- | ---: | ---: | ---: | ---: | ---: |</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">store-sqlite</th><td>951</td><td>951</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-d.3</th><td>important</td><td><code>docs/user/type-release.md:209-211</code></td><td>With a mistyped or unset `db`, the backup block exits 0 and leaves an empty snapshot that passes the integrity check.</td><td>0</td><td>fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3</td></tr>
+      <tr><th scope="row">trs-phase-d.4</th><td>minor</td><td><code>docs/user/sitr-review.md:101-102</code></td><td>Trus does not keep `definition.layout` as authored: it stores canonical JSON with object keys sorted.</td><td>0</td><td>fixed 3a13c09f70e6c45d1851f50686392030b4daf3b3</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-d.3</th><td>fix</td><td>trs-phase-d.wave_2-fix_guide_accuracy</td><td>docs/user/type-release.md:209-211 can report success and create an empty snapshot when the source is missing; guard against unset, missing and empty inputs before opening SQLite.</td></tr>
+      <tr><th scope="row">trs-phase-d.4</th><td>fix</td><td>trs-phase-d.wave_2-fix_guide_accuracy</td><td>docs/user/sitr-review.md:102 promises authored representation, but crates/schema/src/contract.rs:570-577 sorts object keys in the persisted and exported definition.</td></tr>
+    </tbody>
+  </table>
+  <article class="finding">
+    <h4>Limit overage: store-sqlite</h4>
+    <dl>
+      <dt>Plan followed</dt><dd>Yes on scope and fixtures; initial production delta was +11 against +5.</dd>
+      <dt>Over-designed</dt><dd>Yes. The extra scan and multi-line rendering branch added six avoidable counted lines.</dd>
+      <dt>Wrong layer</dt><dd>No. The summary stays with the existing Store formatter.</dd>
+      <dt>Missed in plan</dt><dd>No. Measured +5 design covered both faults.</dd>
+      <dt>Action</dt><dd>trs-phase-d.1 directed a bounded recut; 51559c6 returned Store to 951.</dd>
+    </dl>
+  </article>
+  <p>Limit store-sqlite: 949 → 951 (Base measured 946 and the necessary bounded enum and state fixes measured +5 production lines.)</p>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-002">
+  <div class="section-head">
+    <h2>arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;docs/user/type-release.md&quot;,&quot;docs/user/sitr-review.md&quot;],&quot;frozen_head&quot;:&quot;3a13c09f70e6c45d1851f50686392030b4daf3b3&quot;,&quot;crates&quot;:[],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-d.5&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;docs/user/type-release.md:216&quot;,&quot;summary&quot;:&quot;On zsh an unset or empty backup_dir leaves the working directory active and a full SQLite snapshot is written there.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;fixed ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7&quot;}],&quot;net_line_delta&quot;:0,&quot;triage&quot;:[{&quot;finding&quot;:&quot;trs-phase-d.5&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;fix_bead&quot;:&quot;trs-phase-d.wave_3-fix_backup_destination&quot;,&quot;reason&quot;:&quot;docs/user/type-release.md:216 can successfully copy a full database into the current directory on zsh when backup_dir is unset or empty; require an explicit destination before SQLite. The restore example at lines 229-235 needs the same fail-closed setup.&quot;}],&quot;overages&quot;:[],&quot;limit_changes&quot;:[],&quot;summary&quot;:&quot;Both reviews passed at the frozen head. Wave 1 findings .3 and .4 are fixed at 3a13c09. QA found a remaining issue in the guide introduced in this phase: an unset or empty destination lets zsh write a full snapshot into the working directory. Bash on the architect test host refused cd on an empty name. The explicit destination guard passed both shells and retained the valid path. A forced mktemp failure exposed the same current-directory copy in the restore example, covered in the same narrow fix.\n\nWave 2 actual production-line delta 0 against budget 0. Dev design questions: 0. No crate overages, limit changes or removal findings. Wave 2: 1 triaged, 1 fix call, 1 fix bead, 1.0 findings per fix. Phase wave totals: 3 triaged, 3 fix calls, 2 distinct fix beads, 1.5 findings per fix. One pre-wave plan QA finding was fixed in plan outside the wave totals.\n\nThe fix wave uses standing fix-wave authorization and the hot-fix convergence rule. It was not individually approved by Rand. Keep Phase D landing gated on the next layer and its reviews.\n\nFinding | Call | Fix bead | Reason | Decider\n--- | --- | --- | --- | ---\ntrs-phase-d.5 | fix | trs-phase-d.wave_3-fix_backup_destination | docs/user/type-release.md:216 can successfully copy a full database into the current directory on zsh when backup_dir is unset or empty; require an explicit destination before SQLite. The restore example at lines 229-235 needs the same fail-closed setup. | trs-phase-d.wave_2_end-hexide_wave_triage\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>3a13c09f70e6c45d1851f50686392030b4daf3b3</code> · scope docs/user/type-release.md, docs/user/sitr-review.md · net line delta 0</p>
+  <p class="section-summary">Both reviews passed at the frozen head. Wave 1 findings .3 and .4 are fixed at 3a13c09. QA found a remaining issue in the guide introduced in this phase: an unset or empty destination lets zsh write a full snapshot into the working directory. Bash on the architect test host refused cd on an empty name. The explicit destination guard passed both shells and retained the valid path. A forced mktemp failure exposed the same current-directory copy in the restore example, covered in the same narrow fix.
+
+Wave 2 actual production-line delta 0 against budget 0. Dev design questions: 0. No crate overages, limit changes or removal findings. Wave 2: 1 triaged, 1 fix call, 1 fix bead, 1.0 findings per fix. Phase wave totals: 3 triaged, 3 fix calls, 2 distinct fix beads, 1.5 findings per fix. One pre-wave plan QA finding was fixed in plan outside the wave totals.
+
+The fix wave uses standing fix-wave authorization and the hot-fix convergence rule. It was not individually approved by Rand. Keep Phase D landing gated on the next layer and its reviews.
+
+Finding | Call | Fix bead | Reason | Decider
+--- | --- | --- | --- | ---
+trs-phase-d.5 | fix | trs-phase-d.wave_3-fix_backup_destination | docs/user/type-release.md:216 can successfully copy a full database into the current directory on zsh when backup_dir is unset or empty; require an explicit destination before SQLite. The restore example at lines 229-235 needs the same fail-closed setup. | trs-phase-d.wave_2_end-hexide_wave_triage
+
+| Crate | Estimated | Landed | Kept | Obsolete | Pending |
+| --- | ---: | ---: | ---: | ---: | ---: |</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-d.5</th><td>minor</td><td><code>docs/user/type-release.md:216</code></td><td>On zsh an unset or empty backup_dir leaves the working directory active and a full SQLite snapshot is written there.</td><td>0</td><td>fixed ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-d.5</th><td>fix</td><td>trs-phase-d.wave_3-fix_backup_destination</td><td>docs/user/type-release.md:216 can successfully copy a full database into the current directory on zsh when backup_dir is unset or empty; require an explicit destination before SQLite. The restore example at lines 229-235 needs the same fail-closed setup.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-003">
+  <div class="section-head">
+    <h2>arch-trus <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;arch-trus&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;docs/user&quot;],&quot;frozen_head&quot;:&quot;ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7&quot;,&quot;crates&quot;:[],&quot;findings&quot;:[{&quot;id&quot;:&quot;trs-phase-d.6&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;docs/user/type-release.md:135-139&quot;,&quot;summary&quot;:&quot;The steps are not chained, so a failed fetch goes on to overwrite an earlier pin.json and definition.json with empty files.&quot;,&quot;net_line_delta&quot;:0,&quot;outcome&quot;:&quot;decision&quot;},{&quot;id&quot;:&quot;trs-phase-d.7&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;docs/user/sitr-review.md:14-17 and 41-46&quot;,&quot;summary&quot;:&quot;When the checkout check fails, a scratch value left from an earlier run stays set and the next block overwrites that run&#x27;s captures with ones from the unverified checkout.&quot;,&quot;net_line_delta&quot;:1,&quot;outcome&quot;:&quot;decision&quot;}],&quot;net_line_delta&quot;:1,&quot;triage&quot;:[{&quot;finding&quot;:&quot;trs-phase-d.6&quot;,&quot;call&quot;:&quot;decision&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;docs/user/type-release.md:135-139 can truncate disposable local pin/export files after a fetch fails; the checked export workflow can be rerun, and no stored pin or database changes. Carry forward a guarded fetch/extract/export sequence with staging so a later command failure preserves previous files.&quot;},{&quot;finding&quot;:&quot;trs-phase-d.7&quot;,&quot;call&quot;:&quot;decision&quot;,&quot;fix_bead&quot;:&quot;&quot;,&quot;reason&quot;:&quot;docs/user/sitr-review.md:14-17,41-46 can reuse stale scratch only when the operator continues after failed prerequisite checks; captures can be regenerated and the guide requires checkout verification before capture. Carry forward a fresh scratch guard and abort capture on failed setup so stale or unset paths cannot be used.&quot;}],&quot;overages&quot;:[],&quot;limit_changes&quot;:[],&quot;summary&quot;:&quot;Conservative review and QA both passed at the frozen head. QA verified the intended backup location and the isolated restore, including unset and invalid destinations and failed mktemp. The two residual guide findings are real and carry to a later guide pass. The local export files or extraction captures can be regenerated. Neither finding affects the database, pinned definition, backed-up data or release gate. Further edits would require a fourth review cycle for those recoverable paths.\n\nWave 3 actual production-line delta 0 against budget 0. Dev design questions: 0. No crate overages, limit changes or removal findings. The review estimate of one documentation line is outside production counts.\n\nWave 3: 2 findings triaged, 0 fix calls, 0 fix beads. Phase wave totals: 5 triaged, 3 fix calls, 2 distinct fix beads, 1.5 findings per fix. No 1:1 grouping issue. There is one separate, already resolved plan-review finding with a plan disposition. No new wave is necessary; advance the wave report and phase-end gates.\n\nFinding | Call | Fix bead | Reason | Decider\n--- | --- | --- | --- | ---\ntrs-phase-d.6 | decision | — | docs/user/type-release.md:135-139 can truncate disposable local pin/export files after a fetch fails; the checked export workflow can be rerun, and no stored pin or database changes. Carry forward a guarded fetch/extract/export sequence with staging so a later command failure preserves previous files. | trs-phase-d.wave_3_end-hexide_wave_triage\ntrs-phase-d.7 | decision | — | docs/user/sitr-review.md:14-17,41-46 can reuse stale scratch only when the operator continues after failed prerequisite checks; captures can be regenerated and the guide requires checkout verification before capture. Carry forward a fresh scratch guard and abort capture on failed setup so stale or unset paths cannot be used. | trs-phase-d.wave_3_end-hexide_wave_triage\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>ea3cf21389fab7439a81b0a5de01dfcc6d11a4d7</code> · scope docs/user · net line delta 1</p>
+  <p class="section-summary">Conservative review and QA both passed at the frozen head. QA verified the intended backup location and the isolated restore, including unset and invalid destinations and failed mktemp. The two residual guide findings are real and carry to a later guide pass. The local export files or extraction captures can be regenerated. Neither finding affects the database, pinned definition, backed-up data or release gate. Further edits would require a fourth review cycle for those recoverable paths.
+
+Wave 3 actual production-line delta 0 against budget 0. Dev design questions: 0. No crate overages, limit changes or removal findings. The review estimate of one documentation line is outside production counts.
+
+Wave 3: 2 findings triaged, 0 fix calls, 0 fix beads. Phase wave totals: 5 triaged, 3 fix calls, 2 distinct fix beads, 1.5 findings per fix. No 1:1 grouping issue. There is one separate, already resolved plan-review finding with a plan disposition. No new wave is necessary; advance the wave report and phase-end gates.
+
+Finding | Call | Fix bead | Reason | Decider
+--- | --- | --- | --- | ---
+trs-phase-d.6 | decision | — | docs/user/type-release.md:135-139 can truncate disposable local pin/export files after a fetch fails; the checked export workflow can be rerun, and no stored pin or database changes. Carry forward a guarded fetch/extract/export sequence with staging so a later command failure preserves previous files. | trs-phase-d.wave_3_end-hexide_wave_triage
+trs-phase-d.7 | decision | — | docs/user/sitr-review.md:14-17,41-46 can reuse stale scratch only when the operator continues after failed prerequisite checks; captures can be regenerated and the guide requires checkout verification before capture. Carry forward a fresh scratch guard and abort capture on failed setup so stale or unset paths cannot be used. | trs-phase-d.wave_3_end-hexide_wave_triage
+
+| Crate | Estimated | Landed | Kept | Obsolete | Pending |
+| --- | ---: | ---: | ---: | ---: | ---: |</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-d.6</th><td>minor</td><td><code>docs/user/type-release.md:135-139</code></td><td>The steps are not chained, so a failed fetch goes on to overwrite an earlier pin.json and definition.json with empty files.</td><td>0</td><td>decision</td></tr>
+      <tr><th scope="row">trs-phase-d.7</th><td>minor</td><td><code>docs/user/sitr-review.md:14-17 and 41-46</code></td><td>When the checkout check fails, a scratch value left from an earlier run stays set and the next block overwrites that run&#x27;s captures with ones from the unverified checkout.</td><td>1</td><td>decision</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">trs-phase-d.6</th><td>decision</td><td></td><td>docs/user/type-release.md:135-139 can truncate disposable local pin/export files after a fetch fails; the checked export workflow can be rerun, and no stored pin or database changes. Carry forward a guarded fetch/extract/export sequence with staging so a later command failure preserves previous files.</td></tr>
+      <tr><th scope="row">trs-phase-d.7</th><td>decision</td><td></td><td>docs/user/sitr-review.md:14-17,41-46 can reuse stale scratch only when the operator continues after failed prerequisite checks; captures can be regenerated and the guide requires checkout verification before capture. Carry forward a fresh scratch guard and abort capture on failed setup so stale or unset paths cannot be used.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-004">
+  <div class="section-head">
+    <h2>arch-trus <span class="status status-info">retrospective</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;arch-trus&quot;,&quot;mode&quot;:&quot;retrospective&quot;,&quot;scope&quot;:[&quot;Phase D hotfix&quot;,&quot;Store summary and state faults&quot;,&quot;Consumer documentation&quot;],&quot;frozen_head&quot;:&quot;50309689b40b5a6abc15f09825ab737f02371e43&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;api-types&quot;,&quot;lines&quot;:172,&quot;limit&quot;:185},{&quot;crate&quot;:&quot;cli&quot;,&quot;lines&quot;:754,&quot;limit&quot;:754},{&quot;crate&quot;:&quot;daemon&quot;,&quot;lines&quot;:1607,&quot;limit&quot;:1607},{&quot;crate&quot;:&quot;schema&quot;,&quot;lines&quot;:733,&quot;limit&quot;:748},{&quot;crate&quot;:&quot;service&quot;,&quot;lines&quot;:301,&quot;limit&quot;:320},{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;lines&quot;:951,&quot;limit&quot;:951}],&quot;findings&quot;:[],&quot;net_line_delta&quot;:0,&quot;triage&quot;:[],&quot;overages&quot;:[],&quot;limit_changes&quot;:[{&quot;crate&quot;:&quot;store-sqlite&quot;,&quot;from&quot;:949,&quot;to&quot;:951,&quot;reason&quot;:&quot;Measured change from baseline 946 to 951 after the bounded recut in trs-phase-d.1.&quot;}],&quot;summary&quot;:&quot;Phase D delivered the scoped Store changes and consumer guide through three waves. The verified integration is the Wave 3 tree. Phase QA and PR 53 CI passed, including 7/7 phase scenarios and 1/1 browser case. The phase audit reconciled six findings: four resolved, including the plan finding, and two guide issues deferred with an open follow-up. Store grew five production lines; the two fix waves added zero.&quot;,&quot;retrospective&quot;:{&quot;went_sideways&quot;:&quot;Initial guide checks proved the expected backup worked, then isolated SQLite behavior before the first write. They missed the larger outcome: a failed path or setup must not create a plausible snapshot in the wrong place. The docs needed two narrow repair waves. The initial Store patch exceeded its budget by six lines until the redundant enum branch was recut.&quot;,&quot;helped&quot;:&quot;The guide and Store lanes were file-disjoint. The approved UI stayed outside the hotfix while the live trial ran independently. The conservative review and pinned fixtures distinguished a real wrong-directory copy from recoverable local artifact failures. Retesting the backup across database states and in both shells exposed failure modes without changing runtime code.&quot;,&quot;real_issues&quot;:&quot;A missing source could produce an empty valid-looking database. An unset destination or failed restore setup could write a full copy in the working folder. All three were corrected. Fetch failures can still clobber disposable exports, and failed sitr setup can reuse stale captures when the next block is run. The guide follow-up groups those two remaining cases.&quot;,&quot;recommendations&quot;:&quot;For a guide block that writes files, verify one successful run and one failed prerequisite in each documented shell. Assert exit status, exact destination, and preservation of previous outputs. For direct-branch hotfix reporting, derive wave rows from attached metadata and freeze points so a missing plan file cannot hide fix waves.&quot;,&quot;cancelled&quot;:[],&quot;beads&quot;:[{&quot;repo&quot;:&quot;.&quot;,&quot;ids&quot;:[&quot;trs-m90&quot;]},{&quot;repo&quot;:&quot;randlee/hexide-bd&quot;,&quot;ids&quot;:[&quot;hxd-nlgs&quot;,&quot;hxd-yh6k&quot;]}]}}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>50309689b40b5a6abc15f09825ab737f02371e43</code> · scope Phase D hotfix, Store summary and state faults, Consumer documentation · net line delta 0</p>
+  <p class="section-summary">Phase D delivered the scoped Store changes and consumer guide through three waves. The verified integration is the Wave 3 tree. Phase QA and PR 53 CI passed, including 7/7 phase scenarios and 1/1 browser case. The phase audit reconciled six findings: four resolved, including the plan finding, and two guide issues deferred with an open follow-up. Store grew five production lines; the two fix waves added zero.</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">api-types</th><td>172</td><td>185</td></tr>
+      <tr><th scope="row">cli</th><td>754</td><td>754</td></tr>
+      <tr><th scope="row">daemon</th><td>1607</td><td>1607</td></tr>
+      <tr><th scope="row">schema</th><td>733</td><td>748</td></tr>
+      <tr><th scope="row">service</th><td>301</td><td>320</td></tr>
+      <tr><th scope="row">store-sqlite</th><td>951</td><td>951</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6">No findings.</td></tr>
+    </tbody>
+  </table>
+  <p>Limit store-sqlite: 949 → 951 (Measured change from baseline 946 to 951 after the bounded recut in trs-phase-d.1.)</p>
+  <dl>
+    <dt>What went sideways</dt><dd>Initial guide checks proved the expected backup worked, then isolated SQLite behavior before the first write. They missed the larger outcome: a failed path or setup must not create a plausible snapshot in the wrong place. The docs needed two narrow repair waves. The initial Store patch exceeded its budget by six lines until the redundant enum branch was recut.</dd>
+    <dt>Techniques that helped</dt><dd>The guide and Store lanes were file-disjoint. The approved UI stayed outside the hotfix while the live trial ran independently. The conservative review and pinned fixtures distinguished a real wrong-directory copy from recoverable local artifact failures. Retesting the backup across database states and in both shells exposed failure modes without changing runtime code.</dd>
+    <dt>Real issues</dt><dd>A missing source could produce an empty valid-looking database. An unset destination or failed restore setup could write a full copy in the working folder. All three were corrected. Fetch failures can still clobber disposable exports, and failed sitr setup can reuse stale captures when the next block is run. The guide follow-up groups those two remaining cases.</dd>
+    <dt>Recommendations for next time</dt><dd>For a guide block that writes files, verify one successful run and one failed prerequisite in each documented shell. Assert exit status, exact destination, and preservation of previous outputs. For direct-branch hotfix reporting, derive wave rows from attached metadata and freeze points so a missing plan file cannot hide fix waves.</dd>
+    <dt>Cancelled beads</dt><dd><ul></ul></dd>
+    <dt>Process-improvement beads</dt><dd>trs-m90 (.); hxd-nlgs, hxd-yh6k (randlee/hexide-bd)</dd>
+  </dl>
+</section>
+
+  <script>
+    document.addEventListener("click", async function (event) {
+      var button = event.target.closest("[data-copy-text]");
+      if (!button) return;
+      try { await navigator.clipboard.writeText(button.getAttribute("data-copy-text") || ""); button.setAttribute("title", "Copied"); }
+      catch (err) { button.setAttribute("title", "Copy failed"); }
+    });
+  </script>
+</body>
+</html>

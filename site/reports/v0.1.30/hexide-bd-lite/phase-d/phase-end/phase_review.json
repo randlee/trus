@@ -1,0 +1,12 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": ["crates/store-sqlite", "docs/user/type-release.md", "docs/user/sitr-review.md", "sc-lint.toml"],
+  "frozen_head": "50309689b40b5a6abc15f09825ab737f02371e43",
+  "crates": [
+    {"crate": "store-sqlite", "lines": 951, "limit": 951}
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no new findings. Local gates at the frozen head passed: lint, CLI and daemon builds, just test, 226 Rust tests (1 ignored), phase_a 7/7, API and schema checks, UI types, build, 133 UI tests and release UI check (Node 26.12.1); Chromium browser e2e 1/1 (Node 22.24.0, the CI pin). CI at this head passed, including its browser smoke step, as did the native archive rehearsal. The guide files match those run end to end at ea3cf21. Two minor findings, trs-phase-d.6 and .7, are deferred to a later guide pass. Local e2e note: installing the Playwright 1.51.0 browser hung under Node 26.12.1 and completed under Node 22.24.0."
+}
