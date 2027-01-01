@@ -1,0 +1,172 @@
+{
+  "reviewer": "hexide-bd-reviewer A and B (wave 1)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "crates/daemon",
+    "crates/cli",
+    "ui",
+    "docs/user"
+  ],
+  "frozen_head": "27ae8f96de817cd2649439910909002fb80ee10f",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "cli",
+      "lines": 1095,
+      "limit": 1095
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-f.10",
+      "severity": "important",
+      "location": "ui/src/contracts/Discussion.vue:17,19; Catalogue.vue:70",
+      "summary": "Line breaks in comments and rejection reasons are collapsed on screen.",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.11",
+      "severity": "important",
+      "location": "ui/src/contracts/Approval.vue:36-37,89",
+      "summary": "The confirm page says only examples changed even when required cases, references or kind also changed.",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.12",
+      "severity": "important",
+      "location": "ui/src/App.vue:144,183",
+      "summary": "Sending a comment or decision discards text still unsent in the other box.",
+      "net_line_delta": 5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.13",
+      "severity": "important",
+      "location": "ui/src/App.vue:181,185",
+      "summary": "A comment or rejection that fails after the person leaves the type is never reported.",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.14",
+      "severity": "minor",
+      "location": "ui/src/App.vue:182",
+      "summary": "Success messages for one type stay on screen over other types.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.15",
+      "severity": "minor",
+      "location": "ui/src/App.vue:190-192",
+      "summary": "No test covers sending a signed-in comment or a failed write (about 20 test lines).",
+      "net_line_delta": 0,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.16",
+      "severity": "minor",
+      "location": "ui/test/smoke.spec.ts:25-30,208,233",
+      "summary": "assertVisibilityFails removes the element and then checks that it is invisible, so it proves nothing about the app (9 test lines go).",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-f.17",
+      "severity": "minor",
+      "location": "ui/src/App.vue:78; Discussion.vue:9; Type.vue:12",
+      "summary": "Three redundant lines in the touched UI files.",
+      "net_line_delta": -3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.18",
+      "severity": "minor",
+      "location": "docs/user/type-release.md:288-298",
+      "summary": "The new commands omit the endpoint and sit under Configure web approval.",
+      "net_line_delta": 2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.19",
+      "severity": "minor",
+      "location": "crates/cli/src/export.rs:16-33",
+      "summary": "The exporter reads catalogue rows by string member names although TypeSummary is the typed shape.",
+      "net_line_delta": -5,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.20",
+      "severity": "minor",
+      "location": "crates/cli/src/bundle.rs:40,111-113",
+      "summary": "Two symlink tests repeat refusals the file and directory tests already make.",
+      "net_line_delta": -3,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.21",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:392-394",
+      "summary": "Guarded add restates the active-rejection rule that current_rejection defines.",
+      "net_line_delta": -2,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.22",
+      "severity": "minor",
+      "location": "crates/schema/src/contract.rs:715-747",
+      "summary": "review_token is a public forwarder that only tests call.",
+      "net_line_delta": -10,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-f.23",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:353-354,564-565,706-707",
+      "summary": "Three callers each assemble a type from load plus used_by.",
+      "net_line_delta": -4,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-f.24",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:1001-1002",
+      "summary": "The change summary serializes two definitions to compare values that already support equality.",
+      "net_line_delta": -3,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-f.25",
+      "severity": "minor",
+      "location": "crates/cli/src/export.rs:13",
+      "summary": "export --all and verify accept --json but print plain text.",
+      "net_line_delta": 4,
+      "outcome": "duplicate"
+    }
+  ],
+  "net_line_delta": -14
+}
