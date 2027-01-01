@@ -1,0 +1,42 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "Phase G: c955d2aa800005483248a253b651b5d87ac6d517...2a274de281e4237cae815a3dc6e026dac3e392c6"
+  ],
+  "frozen_head": "2a274de281e4237cae815a3dc6e026dac3e392c6",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0
+}
