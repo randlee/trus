@@ -24,9 +24,13 @@ Wave 1 develops the scoped features with aggressive review. Wave 2 addresses acc
 | Discussion Store | Typed discussion and reject requests |
 | Discussion Service and HTTP | Working Store operations |
 | CLI command wiring | Local bundle module and typed comment request |
-| Discussion Web | Generated HTTP types and the Type page's shared Examples extraction |
-| Phase assembly | CLI commands, working discussion views, and sample component |
+| Discussion Web | Generated HTTP types |
+| Phase assembly | CLI commands, working discussion views, and confirmation sample comparison |
 
-Wave 1 has eight sprints, a critical path of five, width three and nine required artifact edges. The first three sprints can start in parallel. Cross-layer ownership is limited to wire contracts and adapter glue where the code already crosses those boundaries.
+Wave 1 has eight sprints, a critical path of five, width three and eight required artifact edges. The first three sprints can start in parallel. Cross-layer ownership is limited to wire contracts and adapter glue where the code already crosses those boundaries.
 
 Baseline counted Rust lines are CLI 826, Schema 736, Service 307, Store 969 and Daemon 1607. Forecast growth is CLI +260, Schema +97 including the port and application traits, Service +60, Store +155 and Daemon +70. Web forecasts +150 hand-authored lines. Estimates exclude tests and generated files. Assembly owns ceiling updates based on measured deltas after triage.
+
+Schema owns the request and response types and port contracts. SQLite owns pin checks and the additive migration. Service validates and stamps writes. Daemon supplies the trusted web session. The CLI owns export and verify, reusing the existing HTTP reads and the schema's digest framing. Web owns presentation and uses generated wire types. Assembly proves the combined behavior. The allowed call path remains CLI and Web to Daemon, Daemon to Service, Service to the Schema Store port implemented by SQLite.
+
+The +792 estimate covers DTOs and port signatures (+97 Schema), history/migration glue (+155 Store), service and HTTP adapters (+130), CLI export/verify/comment (+260), and existing-page changes (+150). SQL, tests, docs and generated assets are excluded. The confirm-page comparison and discussion UI have separate files and do not wait on each other. Existing database proof starts with the v0.1.2 migration chain and representative rows, then opens the new daemon and compares exact stored values before exercising the new writes.

@@ -20,7 +20,7 @@ Keep exact export as-is. Add `trus export --all --state locked|released --out DI
 
 ## ANC-025 and ANC-026 · Existing UI and test obligations
 
-Reuse the existing Examples rendering in confirmation and show old versus current samples by ID, including validity, input and expected output. Show a sample-only change even when field projections match. Keep approval controls unchanged. Test the real browser/session boundary with deterministic readiness and a negative control for rejection or sample-only rendering. Preserve the fixed clock and existing assertions. Reuse one pin projection for Store reads and reverse references without changing results.
+Add a sample comparison to the existing confirmation panel and show old versus current samples by ID, including validity, input and expected output. Show a sample-only change even when field projections match. Keep approval controls unchanged. Test the real browser/session boundary with deterministic readiness and a negative control for rejection or sample-only rendering. Preserve the fixed clock and existing assertions. Reuse one pin projection for Store reads and reverse references without changing results.
 
 Phase F delivers exact-pin comments and human rejection history from trs-1uj. A human may record a decision to accept a limitation as a comment and then use the existing lock flow. Structured concern states, archived pre-existing first sign-offs and an additional lock gate remain follow-up work. The current first-review and required evidence rules still govern approval. A comment on a dropped key is refused; past entries reappear if that key is re-added.
 
