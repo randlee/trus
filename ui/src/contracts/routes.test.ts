@@ -18,6 +18,14 @@ describe('route codec', () => {
     const code = { kind: 'type' as const, key: { name: 'Type.Name', version: '1.0' }, tab: 'code' as const, language: 'rust+wasm' };
     expect(parseRoute(formatRoute(code))).toEqual(code);
   });
+  it('round trips global History and exact historical target pins', () => {
+    const digest = 'a'.repeat(64);
+    const target = { kind: 'type' as const, key: { name: 'trus::Pin', version: '2' }, tab: 'overview' as const, expectedDigest: digest };
+    expect(parseRoute('#/history')).toEqual({ kind: 'history' });
+    expect(parseRoute(formatRoute(target))).toEqual(target);
+    expect(parseRoute('#/type/trus%3A%3APin/2/overview?digest=not-a-digest')).toBeNull();
+    expect(parseRoute('#/type/trus%3A%3APin/2/overview?digest=' + digest + '&digest=' + digest)).toBeNull();
+  });
   it('rejects malformed escapes, keys, tabs, and pages', () => {
     for (const hash of ['#/type/%/1/overview', '#/type/a%2Fb/1/overview', '#/type/a/1/code/', '#/type/a/1/overview/rust', '#/types/nope', '#/types/all?page=0', '#/types/all?page=01', '#/types/all?q=%', '#/types/all?q=x&q=y']) expect(parseRoute(hash)).toBeNull();
   });

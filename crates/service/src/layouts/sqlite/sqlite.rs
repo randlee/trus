@@ -16,7 +16,10 @@ impl Stores {
     }
 
     /// Clones the contract adapter from this opened database.
-    pub fn contract_store(&self) -> impl schema::contract::ContractStore + Clone + use<> {
+    pub fn contract_store(
+        &self,
+    ) -> impl schema::contract::ContractStore + schema::contract::ContractActivityRead + Clone + use<>
+    {
         self.sqlite.clone()
     }
 

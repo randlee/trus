@@ -237,6 +237,6 @@ describe('group approval', () => {
     expect(view.get('[aria-label="Current version fields"]').text()).toContain('count');
     expect(view.findAll('article')[1]!.text()).toContain('No released predecessor.');
     expect(view.text()).toContain(action === 'lock' ? 'author@team' : 'qa@team');
-    expect(view.text()).toContain(action === 'lock' ? 'hold their definitions fixed' : 'clear their reports and QA sign-offs');
+    expect(view.text()).toContain(action === 'lock' ? 'evidence already collected for this exact pin carries through, and the definition stays fixed' : 'clear their reports and QA sign-offs');
   });
 });

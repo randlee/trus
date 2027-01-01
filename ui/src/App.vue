@@ -4,6 +4,7 @@ import Approval, { type ApprovalRow } from './contracts/Approval.vue';
 import Catalogue from './contracts/Catalogue.vue';
 import SignIn from './contracts/SignIn.vue';
 import TypePage from './contracts/Type.vue';
+import HistoryPage from './contracts/History.vue';
 import { createClient, TrusError } from './contracts/client';
 import { clearSession, readSession, saveSession } from './contracts/state';
 import { formatRoute, parseRoute, type Route, type TypeTab } from './contracts/routes';
@@ -12,6 +13,8 @@ import './contracts/pages.css';
 
 type ApprovalDraft = { action: Action; pins: Pin[] };
 type CatalogueRoute = Extract<Route, { kind: 'catalogue' }>;
+const historicalPinUnavailable = 'This historical pin is no longer current. Return to History to inspect the event.';
+const buildVersion = __TRUS_VERSION__;
 const blankCatalogue = (): CatalogueRoute => ({ kind: 'catalogue', tab: 'needs-you', query: '', version: '', page: 1 });
 const parsed = parseRoute(window.location.hash);
 const route = ref<Route>(parsed ?? blankCatalogue());
@@ -56,7 +59,7 @@ function invalidate(clearSelection = false) {
   if (clearSelection) selected.value = [];
 }
 function sameType(a: Route, b: Route) {
-  return a.kind === 'type' && b.kind === 'type' && a.key.name === b.key.name && a.key.version === b.key.version;
+  return a.kind === 'type' && b.kind === 'type' && a.key.name === b.key.name && a.key.version === b.key.version && a.expectedDigest === b.expectedDigest;
 }
 function sameRoute(a: Route, b: Route) { return JSON.stringify(a) === JSON.stringify(b); }
 function isDraft(value: unknown): value is ApprovalDraft {
@@ -150,9 +153,11 @@ async function loadType(next: Extract<Route, { kind: 'type' }>, summaries?: Type
     const latest = summaries ?? await refreshCatalogue();
     if (auth !== sessionGeneration || !currentType(next, stamp)) return;
     const summary = latest.find(row => row.pin.key.name === key.name && row.pin.key.version === key.version);
-    if (!summary) throw new Error(`Type ${key.name} ${key.version} is no longer in the catalogue.`);
+    if (!summary) throw new Error(next.expectedDigest ? historicalPinUnavailable : `Type ${key.name} ${key.version} is no longer in the catalogue.`);
+    if (next.expectedDigest && summary.pin.digest !== next.expectedDigest) throw new Error(historicalPinUnavailable);
     const stored = await api.show(key);
     if (auth !== sessionGeneration || !currentType(next, stamp)) return;
+    if (next.expectedDigest && stored.pin.digest !== next.expectedDigest) throw new Error(historicalPinUnavailable);
     if (stored.pin.key.name !== key.name || stored.pin.key.version !== key.version || stored.pin.digest !== summary.pin.digest || stored.review_token !== summary.review_token) throw new Error('The displayed type no longer matches its current summary.');
     let prior: StoredType | null = null;
     if (summary.previous) {
@@ -386,10 +391,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()">trus</a>
+  <header class="app-nav"><a class="brand" href="#/types" @click.prevent="catalogue()"><span>trus</span><span class="brand__version">v{{ buildVersion }}</span></a>
     <label class="app-nav__search"><span class="sr-only">Find a type or field</span><input aria-label="Find a type or field" type="search" placeholder="Find a type or field" :value="route.kind === 'catalogue' ? route.query : ''" @input="searchCatalogue(($event.target as HTMLInputElement).value)"></label>
     <nav aria-label="Main navigation">
       <div class="app-nav__links"><button @click="catalogue('needs-you')">Needs you</button><button @click="catalogue('all')">Types</button><button v-if="currentView" @click="openType(currentView.key, 'evidence')">Evidence</button></div>
+      <a href="#/history" @click.prevent="historyRoute({ kind: 'history' })">History</a>
       <span v-if="session" class="app-nav__identity">Signed in as</span><button @click="historyRoute({ kind: 'signin' })">{{ session?.name ?? 'Sign in' }}</button><button v-if="session" @click="signOut">Sign out</button>
     </nav>
   </header>
@@ -403,6 +409,7 @@ onUnmounted(() => {
     <h1 v-if="!detail">{{ route.key.name }} · {{ route.key.version }}</h1><p v-if="typeLoading && !detail" role="status">Loading type…</p>
     <TypePage v-if="detail && currentSummary" :item="detail" :summary="currentSummary" :previous="previous" :open="openByParts" :tab="route.tab" :language="route.language" :versions="typeVersions" :session="session" :discussion-busy="discussionBusy" :discussion-write="discussionWrite" @tab="changeTypeTab" @language="changeLanguage" @review="inspect" />
   </main>
+  <main v-else-if="route.kind === 'history'" class="page-content"><HistoryPage :load="api.loadHistory" /></main>
   <Approval v-else-if="route.kind === 'approval'" :review="snapshot?.review ?? null" :rows="snapshot?.rows ?? []" :acknowledged="acknowledged" :ready="approvalReady" :busy="transitioning" @acknowledgement="acknowledged = $event" @confirm="confirmReview" @cancel="cancelReview" />
   <main v-else class="page-content"><SignIn @submit="signIn" /></main>
 </template>
@@ -411,6 +418,8 @@ onUnmounted(() => {
 * { box-sizing: border-box; }
 :root { color-scheme: light dark; --fg: #16202e; --fg2: #5b6675; --bd: #dfe3e9; --card: #fff; --page: #f6f7f9; --tile: #e8eefd; --accent: #1f4fd8; --accent-bg: #e8eefd; --on-accent: #fff; --ok: #14713d; --okbg: #e2f4e9; --warn: #8a5300; --warnbg: #fdf0d9; --bad: #b3261e; --badbg: #fce8e6; --r: 8px; --mono: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 body { margin: 0; background: var(--page); color: var(--fg); font: 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+.brand { display: inline-flex; align-items: baseline; gap: .35rem; }
+.brand__version { color: var(--fg2, #5b6675); font-size: .75rem; font-weight: 500; white-space: nowrap; }
 a { color: inherit; text-underline-offset: 2px; }
 pre { overflow: auto; padding: .75rem; background: var(--tile); color: var(--fg); }
 .error, .blocker, .status.bad { color: var(--bad); }

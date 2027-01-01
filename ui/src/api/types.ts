@@ -92,6 +92,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trus/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description List committed contract activity, newest first. */
+        get: operations["history_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trus/session": {
         parameters: {
             query?: never;
@@ -222,6 +239,45 @@ export interface components {
          * @enum {string}
          */
         Action: "lock" | "unlock" | "release";
+        /**
+         * @description Successful contract transaction kind.
+         * @enum {string}
+         */
+        ActivityAction: "add" | "replace" | "drop" | "first_review" | "propose" | "qa" | "comment" | "reject" | "withdraw" | "report" | "lock" | "unlock" | "release";
+        /** @description One event for a successful transaction or batch. */
+        ActivityEvent: {
+            /** @description Recorded transaction kind. */
+            action: components["schemas"]["ActivityAction"];
+            actor?: components["schemas"]["DiscussionAuthor"] | null;
+            /**
+             * Format: int64
+             * @description Server-accepted time in Unix seconds.
+             */
+            at: number;
+            /** @description Stable event sequence. */
+            id: string;
+            outcome?: components["schemas"]["Outcome"] | null;
+            /** @description Report repository, separate from the actor. */
+            repository?: string | null;
+            /** @description Targets in transaction order. */
+            targets: components["schemas"]["ActivityTarget"][];
+        };
+        /** @description A page of events ordered by descending sequence. */
+        ActivityPage: {
+            /** @description Newest event first. */
+            events: components["schemas"]["ActivityEvent"][];
+            /** @description Exclusive cursor for the next page, when more events exist. */
+            next_before?: string | null;
+        };
+        /** @description Target as recorded, with its current availability. */
+        ActivityTarget: {
+            /** @description Whether the recorded target is currently available. */
+            available: boolean;
+            /** @description Exact digest recorded at write time, when available. */
+            digest?: string | null;
+            /** @description Type key selected for the transaction. */
+            key: components["schemas"]["TypeKey"];
+        };
         /** @description Definition and schema check submitted for a type version. */
         AddRequest: {
             /** @description Exact type definition. */
@@ -232,6 +288,8 @@ export interface components {
             key: components["schemas"]["TypeKey"];
             /** @description Schema correspondence check. */
             schema_match: components["schemas"]["SchemaMatch"];
+            /** @description Optional submitted agent identity. */
+            submitted_actor?: string | null;
         };
         /** @description A reported artifact and its digest. */
         Artifact: {
@@ -361,6 +419,18 @@ export interface components {
                 /** @description Current release state. */
                 state: components["schemas"]["TypeState"];
             }[];
+            /** @description Whether the operation succeeded. */
+            ok: boolean;
+        };
+        /** @description A successful type-release response. */
+        ContractSuccess_ActivityPage: {
+            /** @description A page of events ordered by descending sequence. */
+            data: {
+                /** @description Newest event first. */
+                events: components["schemas"]["ActivityEvent"][];
+                /** @description Exclusive cursor for the next page, when more events exist. */
+                next_before?: string | null;
+            };
             /** @description Whether the operation succeeded. */
             ok: boolean;
         };
@@ -523,6 +593,11 @@ export interface components {
          * @enum {string}
          */
         DiscussionKind: "comment" | "rejected" | "withdrawal";
+        /** @description Drop request with the same top-level name and version as a type key. */
+        DropRequest: components["schemas"]["TypeKey"] & {
+            /** @description Optional submitted agent identity. */
+            submitted_actor?: string | null;
+        };
         EnvelopeFailure: {
             data: null;
             error: components["schemas"]["ScError"];
@@ -558,14 +633,16 @@ export interface components {
             /** @enum {string} */
             kind: "qa";
         };
-        /** @description Evidence bound to an exact type version and lock. */
+        /** @description Evidence bound to an exact type version and, when locked, its lock. */
         EvidenceRequest: {
             /** @description Case report or QA sign-off. */
             evidence: components["schemas"]["EvidenceInput"];
-            /** @description Identifier of the current lock. */
-            lock_id: string;
+            /** @description Identifier of the current lock; omitted for Proposed case reports. */
+            lock_id?: string | null;
             /** @description Type version and content digest. */
             pin: components["schemas"]["Pin"];
+            /** @description Optional submitted agent identity. */
+            submitted_actor?: string | null;
         };
         /** @description Persisted canonical definition bytes encoded as a string. */
         ExportDocument: {
@@ -1113,6 +1190,49 @@ export interface operations {
             };
         };
     };
+    history_page: {
+        parameters: {
+            query?: {
+                /** @description Exclusive positive decimal event ID. */
+                before?: string;
+                /** @description Page size from 1 through 100. Defaults to 50. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activity page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractSuccess_ActivityPage"];
+                };
+            };
+            /** @description Invalid history query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+            /** @description Activity unavailable */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContractFailure"];
+                };
+            };
+        };
+    };
     sign_in: {
         parameters: {
             query?: never;
@@ -1424,7 +1544,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TypeKey"];
+                "application/json": components["schemas"]["DropRequest"];
             };
         };
         responses: {

@@ -10,6 +10,135 @@
         ],
         "type": "string"
       },
+      "ActivityAction": {
+        "description": "Successful contract transaction kind.",
+        "enum": [
+          "add",
+          "replace",
+          "drop",
+          "first_review",
+          "propose",
+          "qa",
+          "comment",
+          "reject",
+          "withdraw",
+          "report",
+          "lock",
+          "unlock",
+          "release"
+        ],
+        "type": "string"
+      },
+      "ActivityEvent": {
+        "description": "One event for a successful transaction or batch.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ActivityAction",
+            "description": "Recorded transaction kind."
+          },
+          "actor": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DiscussionAuthor",
+                "description": "Attributed identity, when known."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "at": {
+            "description": "Server-accepted time in Unix seconds.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "id": {
+            "description": "Stable event sequence.",
+            "type": "string"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Outcome",
+                "description": "Report or review outcome, when present."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "repository": {
+            "description": "Report repository, separate from the actor.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targets": {
+            "description": "Targets in transaction order.",
+            "items": {
+              "$ref": "#/components/schemas/ActivityTarget"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "action",
+          "targets"
+        ],
+        "type": "object"
+      },
+      "ActivityPage": {
+        "description": "A page of events ordered by descending sequence.",
+        "properties": {
+          "events": {
+            "description": "Newest event first.",
+            "items": {
+              "$ref": "#/components/schemas/ActivityEvent"
+            },
+            "type": "array"
+          },
+          "next_before": {
+            "description": "Exclusive cursor for the next page, when more events exist.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "type": "object"
+      },
+      "ActivityTarget": {
+        "description": "Target as recorded, with its current availability.",
+        "properties": {
+          "available": {
+            "description": "Whether the recorded target is currently available.",
+            "type": "boolean"
+          },
+          "digest": {
+            "description": "Exact digest recorded at write time, when available.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Type key selected for the transaction."
+          }
+        },
+        "required": [
+          "key",
+          "available"
+        ],
+        "type": "object"
+      },
       "AddRequest": {
         "additionalProperties": false,
         "description": "Definition and schema check submitted for a type version.",
@@ -32,6 +161,13 @@
           "schema_match": {
             "$ref": "#/components/schemas/SchemaMatch",
             "description": "Schema correspondence check."
+          },
+          "submitted_actor": {
+            "description": "Optional submitted agent identity.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -418,6 +554,43 @@
               "type": "object"
             },
             "type": "array"
+          },
+          "ok": {
+            "description": "Whether the operation succeeded.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok",
+          "data"
+        ],
+        "type": "object"
+      },
+      "ContractSuccess_ActivityPage": {
+        "description": "A successful type-release response.",
+        "properties": {
+          "data": {
+            "description": "A page of events ordered by descending sequence.",
+            "properties": {
+              "events": {
+                "description": "Newest event first.",
+                "items": {
+                  "$ref": "#/components/schemas/ActivityEvent"
+                },
+                "type": "array"
+              },
+              "next_before": {
+                "description": "Exclusive cursor for the next page, when more events exist.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "events"
+            ],
+            "type": "object"
           },
           "ok": {
             "description": "Whether the operation succeeded.",
@@ -848,6 +1021,27 @@
         ],
         "type": "string"
       },
+      "DropRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TypeKey",
+            "description": "Exact type version."
+          },
+          {
+            "properties": {
+              "submitted_actor": {
+                "description": "Optional submitted agent identity.",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "type": "object"
+          }
+        ],
+        "description": "Drop request with the same top-level name and version as a type key."
+      },
       "EnvelopeFailure": {
         "additionalProperties": false,
         "properties": {
@@ -981,24 +1175,33 @@
         ]
       },
       "EvidenceRequest": {
-        "description": "Evidence bound to an exact type version and lock.",
+        "description": "Evidence bound to an exact type version and, when locked, its lock.",
         "properties": {
           "evidence": {
             "$ref": "#/components/schemas/EvidenceInput",
             "description": "Case report or QA sign-off."
           },
           "lock_id": {
-            "description": "Identifier of the current lock.",
-            "type": "string"
+            "description": "Identifier of the current lock; omitted for Proposed case reports.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pin": {
             "$ref": "#/components/schemas/Pin",
             "description": "Type version and content digest."
+          },
+          "submitted_actor": {
+            "description": "Optional submitted agent identity.",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "pin",
-          "lock_id",
           "evidence"
         ],
         "type": "object"
@@ -2081,6 +2284,68 @@
         "tags": []
       }
     },
+    "/trus/history": {
+      "get": {
+        "description": "List committed contract activity, newest first.",
+        "operationId": "history_page",
+        "parameters": [
+          {
+            "description": "Exclusive positive decimal event ID.",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size from 1 through 100. Defaults to 50.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractSuccess_ActivityPage"
+                }
+              }
+            },
+            "description": "Activity page"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Invalid history query"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractFailure"
+                }
+              }
+            },
+            "description": "Activity unavailable"
+          }
+        },
+        "tags": []
+      }
+    },
     "/trus/session": {
       "delete": {
         "description": "Revoke the current approval session.",
@@ -2440,7 +2705,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TypeKey"
+                "$ref": "#/components/schemas/DropRequest"
               }
             }
           },

@@ -1,4 +1,5 @@
 import type { CommentRequest, ErrorCode, GroupRequest, GroupReview, RejectRequest, SessionInfo, SignInRequest, StoredType, TypeKey, TypeSummary } from './wire';
+import type { ActivityPage } from './wire';
 
 const errorCodes = {
   INPUT_INVALID: true, NOT_FOUND: true, PIN_MISMATCH: true, STATE_CONFLICT: true,
@@ -31,6 +32,11 @@ export function createClient(fetcher: Fetcher = fetch) {
     transition: (group: GroupRequest) => request<StoredType[]>('/trus/group', 'POST', group),
     comment: (input: CommentRequest) => request<TypeKey>('/trus/types/comment', 'POST', input),
     reject: (input: RejectRequest) => request<StoredType>('/trus/types/reject', 'POST', input),
+    loadHistory: (before?: string, limit = 50) => {
+      const query = new URLSearchParams({ limit: String(limit) });
+      if (before !== undefined) query.set('before', before);
+      return request<ActivityPage>(`/trus/history?${query}`);
+    },
     signIn: (input: SignInRequest) => request<SessionInfo>('/trus/session', 'POST', input),
     signOut: () => request<{signed_out:boolean}>('/trus/session', 'DELETE'),
   };

@@ -78,7 +78,7 @@ Git URL without embedded credentials and the exact commit (40 or 64 lowercase he
 The URL and commit are part of the evidence digest. An agent reviews the evidence and can
 regenerate the schema from the model. Each QA sign-off identifies the exact tested digest and reviewed evidence. Keep one current
 QA sign-off per reviewer for the lock. Release requires at least one current pass and no
-current fail or skip. Replacing case evidence clears all QA sign-offs.
+current fail or skip. Proposed types may accept exact-pin case reports without a lock ID; those reports survive locking. Replacing case evidence clears all QA sign-offs.
 
 Trus checks the submitted reports and stores them. It does not execute the tests, the models
 or the QA commands.
@@ -97,7 +97,7 @@ Naming rules and enforcement are later.
 |---|---|
 | `add <type> --definition <path>` | stores a Draft from a JSON file containing the definition and its hash-bound schema-match report |
 | `add --review <path>` | records a first sign-off for an exact Draft or Proposed pin and promotes an eligible Draft on the first pass |
-| `add --evidence <manifest>` | attaches a consumer case report or an evidence-bound QA sign-off to an exact locked digest before release |
+| `add --evidence <manifest>` | attaches a consumer case report to an exact Proposed or Locked pin, or an evidence-bound QA sign-off to an exact lock before release |
 | `drop <type> --version <version>` | removes a draft or proposed type/version |
 | `export <type> --version <version> --digest <digest>` | returns exactly the stored definition after checking its pin |
 
@@ -109,14 +109,20 @@ For first and QA sign-offs the CLI builds the reviewer as `$ATM_IDENTITY@$ATM_TE
 side has 1–64 ASCII letters, digits, dots, underscores or hyphens. Missing or invalid values
 refuse the submission before HTTP. Sign-off files omit the reviewer. The HTTP request includes
 it as submitted attribution. The environment can be set by the caller, including in CI.
-Case reports do not require these variables.
+For CLI definition add or replacement, drop and case reports, attribution is optional. When
+both variables are set, the CLI validates them and submits the resulting `agent@team`; an
+invalid pair is refused before HTTP. If either variable is absent, the submission carries no
+actor. Definition and evidence files must omit `submitted_actor`: the CLI supplies it from
+the environment. The public History read (`GET /trus/history`) shows this as submitted
+attribution, distinct from a signed-in approver. Entries with no actor are shown as unknown.
+History records successful writes from the upgrade onward; it does not backfill earlier work.
 
 ## 10. Database
 
 Use one SQLite database per project. A type/version key identifies its own draft, proposed,
 locked or released record and digest. Each new version has independent state. The same type
 cannot release twice at one version. A draft cannot be locked, released or exported, accept
-evidence or satisfy a release reference. Draft submission and unsuccessful first reviews add no history event.
+evidence or satisfy a release reference. Draft submission and unsuccessful first reviews do not add a per-type state-transition history entry.
 
 Every submission starts in Draft. Replacing a draft or proposal returns it to Draft and clears
 all first sign-offs. Locked and released definitions refuse replacement. A first sign-off records

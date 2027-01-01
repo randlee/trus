@@ -48,9 +48,10 @@ async fn ready_route(State(stores): State<Stores>) -> Envelope<ReadyBody> {
 use std::net::IpAddr;
 
 use api_types::contract::{
-    AddRequest, CommentRequest, ContractApplication, ErrorCode, EvidenceRequest, ExportDocument,
-    Fault, FirstReview, GroupRequest, GroupReview, Pin, RejectRequest, SessionInfo, SignInRequest,
-    StoredType, TrusRequest, TrusResponse, TypeKey, TypeSummary,
+    ActivityPage, ActivityQuery, AddRequest, CommentRequest, ContractApplication, DropRequest,
+    ErrorCode, EvidenceRequest, ExportDocument, Fault, FirstReview, GroupRequest, GroupReview, Pin,
+    RejectRequest, SessionInfo, SignInRequest, StoredType, TrusRequest, TrusResponse, TypeKey,
+    TypeSummary,
 };
 use axum::{
     Json,
@@ -122,11 +123,11 @@ fn bad_input(message: String) -> Response {
 }
 
 async fn dispatch<A: ContractApplication>(
-    state: ContractState<A>,
+    application: A,
     request: TrusRequest,
     actor: Option<api_types::contract::Actor>,
 ) -> Response {
-    match state.application.handle(request, actor).await {
+    match application.handle(request, actor).await {
         Ok(data) => Json(TrusResponse::Ok(data)).into_response(),
         Err(error) => fault_response(error),
     }
@@ -144,7 +145,7 @@ macro_rules! authoring_route {
             payload: Result<Json<$request>, JsonRejection>,
         ) -> Response {
             match payload {
-                Ok(Json(input)) => dispatch(state, TrusRequest::$variant(input), None).await,
+                Ok(Json(input)) => dispatch(state.application, TrusRequest::$variant(input), None).await,
                 Err(rejection) => bad_input(rejection.body_text()),
             }
         }
@@ -182,7 +183,7 @@ authoring_route!(
     drop_type,
     "/trus/types/drop",
     "Drop an unlocked type version.",
-    TypeKey,
+    DropRequest,
     TypeKey,
     Drop,
     404 => "Type version not found", 409 => "Type state conflict"
@@ -227,7 +228,7 @@ macro_rules! read_route {
             payload: Result<Query<$query>, QueryRejection>,
         ) -> Response {
             match payload {
-                Ok(Query(input)) => dispatch(state, ($convert)(input), None).await,
+                Ok(Query(input)) => dispatch(state.application, ($convert)(input), None).await,
                 Err(rejection) => bad_input(rejection.body_text()),
             }
         }
@@ -359,7 +360,7 @@ macro_rules! session_route {
             match (actor, payload) {
                 (Err(error), _) => fault_response(error),
                 (_, Err(rejection)) => bad_input(rejection.body_text()),
-                (Ok(actor), Ok(Json(input))) => dispatch(state, TrusRequest::$variant(input), Some(actor)).await,
+                (Ok(actor), Ok(Json(input))) => dispatch(state.application, TrusRequest::$variant(input), Some(actor)).await,
             }
         }
     };
@@ -434,7 +435,7 @@ async fn comment_type<A: ContractApplication>(
             Err(error) => return fault_response(error),
         }
     };
-    dispatch(state, TrusRequest::Comment(input), actor).await
+    dispatch(state.application, TrusRequest::Comment(input), actor).await
 }
 
 #[utoipa::path(post, path = "/trus/session", description = "Sign in as the configured approver.",
@@ -487,6 +488,37 @@ async fn sign_out<A: ContractApplication>(
     }
 }
 
+#[derive(Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+struct HistoryQuery {
+    /// Exclusive positive decimal event ID.
+    before: Option<String>,
+    /// Page size from 1 through 100. Defaults to 50.
+    #[param(minimum = 1, maximum = 100)]
+    limit: Option<u16>,
+}
+
+#[utoipa::path(get, path = "/trus/history",
+    description = "List committed contract activity, newest first.",
+    params(HistoryQuery),
+    responses((status = 200, description = "Activity page", body = ContractSuccess<ActivityPage>),
+        (status = 400, description = "Invalid history query", body = ContractFailure),
+        (status = 500, description = "Activity unavailable", body = ContractFailure)))]
+async fn history_page<A: ContractApplication>(
+    State(state): State<ContractState<A>>,
+    query: Result<Query<HistoryQuery>, QueryRejection>,
+) -> Response {
+    let input = match query {
+        Ok(Query(input)) => input,
+        Err(error) => return bad_input(error.body_text()),
+    };
+    let query = match ActivityQuery::new(input.before.as_deref(), input.limit) {
+        Ok(query) => query,
+        Err(fault) => return fault_response(fault),
+    };
+    dispatch(state.application, TrusRequest::History(query), None).await
+}
+
 macro_rules! contract_endpoints {
     ($($handler:ident),+ $(,)?) => {
         /// Construct the additive type-release router.
@@ -516,6 +548,7 @@ contract_endpoints!(
     list_types,
     show_type,
     export_type,
+    history_page,
     review_group,
     transition_group,
     sign_in,

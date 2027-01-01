@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import Evidence from './Evidence.vue';
 import Discussion from './Discussion.vue';
+import CodeBlock from './CodeBlock.vue';
 import type { TypeTab } from './routes';
 import { compareFields, projectFields, type SchemaField } from './schemaFields';
 import type { Action, SessionInfo, StoredType, TypeSummary } from './wire';
@@ -32,6 +33,7 @@ const sources = computed(() => {
   ] : [];
 });
 const source = computed(() => sources.value.find(entry => entry.id === (props.language ?? 'python')));
+const sourceLanguage = computed(() => source.value?.id === 'python' ? 'python' : source.value?.id === 'schema' ? 'json' : source.value?.name);
 const copyStatus = ref('');
 watch(() => [props.item?.pin.digest, props.language], () => { copyStatus.value = ''; });
 async function copySource() {
@@ -205,7 +207,7 @@ function diff(before: string, after: string) {
         <option v-for="source in sources" :key="source.id" :value="source.id">{{ source.name }}</option>
       </select></label>
       <button :disabled="!source" @click="copySource">Copy source</button> <span role="status">{{ copyStatus }}</span>
-      <pre v-if="source">{{ source.text }}</pre>
+      <CodeBlock v-if="source" :code="source.text" :language="sourceLanguage" />
       <p v-else role="status">Source unavailable.</p>
     </section>
     <section v-if="tab === 'evidence'" id="evidence" class="type-card">

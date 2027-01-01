@@ -115,3 +115,23 @@ fn contract_openapi_describes_domain_and_credential_fields() {
     check::<SignInRequest>();
     check::<SessionInfo>();
 }
+
+#[test]
+fn shared_history_fixture_matches_the_wire() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../ui/test/history-wire.json")).unwrap();
+    let request = &fixture["request"];
+    let limit = u16::try_from(request["limit"].as_u64().unwrap()).unwrap();
+    let query = ActivityQuery::new(request["before"].as_str(), Some(limit)).unwrap();
+    assert_eq!(query.parts(), (Some(9_007_199_254_741_005), 2));
+    let TrusResponse::Ok(page) = round_trip::<TrusResponse<ActivityPage>>(&fixture["response"])
+    else {
+        panic!("expected activity page")
+    };
+    assert_eq!(page.events[0].action, ActivityAction::Release);
+    assert_eq!(page.events[0].targets[1].key.name, "Glass");
+    assert!(!page.events[0].targets[0].available);
+    assert!(page.events[1].actor.is_none());
+    assert_eq!(page.next_before, Some(page.events[1].id.clone()));
+    round_trip::<TrusResponse<ActivityPage>>(&fixture["fault"]);
+}

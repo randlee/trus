@@ -88,6 +88,19 @@ POST `/trus/types/review` or in `evidence.data` for QA posted to
 `/trus/evidence`. These are submitted identities. The approver who signs in
 to the web interface is the trusted actor for lock, unlock and release.
 
+For CLI definition add or replacement, drop and case reports, setting both
+`ATM_IDENTITY` and `ATM_TEAM` is optional. When both are set, the CLI validates
+them and submits `<agent>@<team>`; an invalid pair is refused before HTTP. If
+either variable is absent, the CLI submits no actor, even if the other is set.
+Definition and evidence files must omit `submitted_actor`; the CLI supplies it
+from the environment. First-review and QA submissions still require both valid
+values as described above.
+
+The public History view and `GET /trus/history` show submitted identities
+separately from signed-in approval actors. An event without an actor is shown as
+unknown. History starts recording successful writes when the database is upgraded;
+it does not backfill earlier activity.
+
 ## Reject or withdraw a proposed type
 
 After signing in, open the exact Proposed type and version, then choose
@@ -215,6 +228,8 @@ PYCODE
 Run both consumer languages against the verified pin and retain the exact
 reproduction command and relevant artifact hashes.
 
+For a Proposed type, a case-report manifest may omit `lock_id` and must name the current exact pin. Locking retains those reports; a failed or skipped case does not prevent locking, but it prevents release until passing evidence is submitted. Locked reports and QA require the current nonblank `lock_id`. A Draft or Released type refuses reports.
+
 Reports for cases outside `required_cases` are optional and do not satisfy a
 required case or block release on their own. Submit each report with `trus add --evidence report-request.json` using the
 same endpoint. Use the exact tested repository commit (40 or 64 lowercase
@@ -238,7 +253,7 @@ ATM_IDENTITY=qa-reviewer ATM_TEAM=interop \
 
 Every report submission clears all QA sign-offs for that lock, including a
 first report for another case. Submit all consumer reports before QA. Unlocking
-removes the lock's reports and QA sign-offs; after relocking, submit them again.
+removes the lock's reports and QA sign-offs. An old locked manifest is refused after unlock, but a new no-lock report for the current Proposed pin is accepted, including an in-flight submission. Coordinate submissions when a fresh test run is required. Replacing or rejecting a proposal clears its reports; withdrawing rejection does not restore them.
 The approver reviews the selected versions, their current evidence and any
 omissions before asking the daemon to release the eligible group.
 
