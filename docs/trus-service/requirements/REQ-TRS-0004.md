@@ -30,3 +30,7 @@ Phase A implements ANC-005, ANC-006, ANC-007, ANC-014.
 **Acceptance Criteria:**
 
 - [ ] Verify missing, failed and stale reports or QA each block release and retained case evidence can be reviewed and rerun. Refuse embedded credentials and malformed commits with INPUT_INVALID before a write. Verify changing either valid source field changes the evidence digest. Verify independent QA sign-offs, reviewer-local replacement, invalidation on report replacement and stale release tokens after the current QA list changes.
+
+### Phase F
+
+Validate exact-pin comment and rejection input. Distinguish session-authenticated people from submitted agent attribution and use the trusted clock. Agent comment submission grants no approval authority.
