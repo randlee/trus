@@ -6,6 +6,7 @@ export type ApprovalProps = { review: Review | null; rows: ApprovalRow[]; acknow
 <script setup lang="ts">
 import { computed } from 'vue';
 import PageHeader from './PageHeader.vue';
+import CodeBlock from './CodeBlock.vue';
 import { compareFields, projectFields, type SchemaField } from './schemaFields';
 import { evidenceCases, readable } from './state';
 
@@ -105,9 +106,9 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
               <template v-for="side in [{ label: 'Current', item: entry.row.current }, { label: 'Previous', item: entry.prior }]" :key="side.label">
                 <section v-if="side.item" class="approval-source" :aria-label="`${side.label} version ${side.item.pin.key.version}`">
                   <h4>{{ side.label }} version {{ side.item.pin.key.version }}</h4>
-                  <h5>Submitted model</h5><pre tabindex="0">{{ side.item.definition.model }}</pre>
-                  <h5>JSON Schema</h5><pre tabindex="0">{{ side.item.definition.schema }}</pre>
-                  <div v-for="(text, language) in side.item.definition.renderings" :key="language"><h5>{{ language }} rendering</h5><pre tabindex="0">{{ text }}</pre></div>
+                  <h5>Submitted model</h5><CodeBlock :code="side.item.definition.model" language="python" />
+                  <h5>JSON Schema</h5><CodeBlock :code="side.item.definition.schema" language="json" />
+                  <div v-for="(text, language) in side.item.definition.renderings" :key="language"><h5>{{ language }} rendering</h5><CodeBlock :code="text" :language="String(language)" /></div>
                   <template v-for="[key, label] in metadata" :key="key">
                     <template v-if="entry.row.current.definition[key] != null || entry.prior?.definition[key] != null">
                       <h5>{{ label }}</h5><pre v-if="side.item.definition[key] != null" tabindex="0">{{ JSON.stringify(side.item.definition[key], null, 2) }}</pre>
