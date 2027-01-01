@@ -1,0 +1,51 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 3)",
+  "mode": "conservative",
+  "scope": [
+    "ui/test/history.spec.ts"
+  ],
+  "frozen_head": "e8740426affedf8b2a24b47e7a509fc00edcfe54",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.35",
+      "severity": "minor",
+      "location": "ui/test/history.spec.ts:11-137",
+      "summary": "Eight unrelated blank separator lines were deleted to offset the added proof lines against the zero line budget.",
+      "net_line_delta": 8,
+      "outcome": "ceremony"
+    }
+  ],
+  "net_line_delta": 8
+}

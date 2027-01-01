@@ -1,0 +1,51 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "phase-g wave 1 c955d2aa800005483248a253b651b5d87ac6d517...c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654: quality gates and the dev assignments, hotfixes and fix beads"
+  ],
+  "frozen_head": "c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 181,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1706,
+      "limit": 1706
+    },
+    {
+      "crate": "schema",
+      "lines": 913,
+      "limit": 913
+    },
+    {
+      "crate": "service",
+      "lines": 395,
+      "limit": 395
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1304,
+      "limit": 1304
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.6",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:575",
+      "summary": "CLI add, drop and case report now send ATM identity, shown publicly in History, and refuse invalid values; no user documentation says so.",
+      "net_line_delta": 3,
+      "outcome": "fixed de669e3d91d11c7e85ed8afcfc37a8536d5b8b39"
+    }
+  ],
+  "net_line_delta": 3
+}

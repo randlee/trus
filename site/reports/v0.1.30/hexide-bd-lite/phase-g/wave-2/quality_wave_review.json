@@ -1,0 +1,59 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "phase-g wave 2 c6bbb6f41a6ff0e34ef7f5ed7fe449910758f654...f861d8a365767b6191287ca182eddec19aefc52b: quality gates, the six fix assignments, closure of trs-phase-g.6 to .29, rewritten tests"
+  ],
+  "frozen_head": "f861d8a365767b6191287ca182eddec19aefc52b",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.30",
+      "severity": "minor",
+      "location": "ui/src/contracts/History.test.ts:106",
+      "summary": "No test opens a live History link to its type page any more; breaking every such link leaves all 175 unit tests passing.",
+      "net_line_delta": 15,
+      "outcome": "open"
+    },
+    {
+      "id": "trs-phase-g.31",
+      "severity": "minor",
+      "location": "ui/test/history.spec.ts:42",
+      "summary": "The 390px overflow assertion runs before the feed has loaded.",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": 15
+}

@@ -1,0 +1,74 @@
+{
+  "reviewer": "hexide-bd-reviewer (wave 2)",
+  "mode": "conservative",
+  "scope": [
+    "crates/schema",
+    "crates/store-sqlite",
+    "crates/service",
+    "crates/daemon",
+    "crates/api-types",
+    "crates/cli",
+    "ui",
+    "docs/user"
+  ],
+  "frozen_head": "f861d8a365767b6191287ca182eddec19aefc52b",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 175,
+      "limit": 175
+    },
+    {
+      "crate": "cli",
+      "lines": 1146,
+      "limit": 1146
+    },
+    {
+      "crate": "daemon",
+      "lines": 1692,
+      "limit": 1692
+    },
+    {
+      "crate": "schema",
+      "lines": 914,
+      "limit": 914
+    },
+    {
+      "crate": "service",
+      "lines": 388,
+      "limit": 388
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1288,
+      "limit": 1288
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-g.32",
+      "severity": "important",
+      "location": "ui/test/history.spec.ts:39-42",
+      "summary": "The 390px overflow check reads the page once, possibly before history rows load, so it can pass on an empty page.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-g.33",
+      "severity": "important",
+      "location": "ui/test/history.spec.ts",
+      "summary": "No test opens an exact-version link whose recorded version is still current; only the stale case is followed.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-g.34",
+      "severity": "minor",
+      "location": "ui/src/contracts/CodeBlock.vue:14",
+      "summary": "The alias table repeats C# aliases highlight.js already provides.",
+      "net_line_delta": -1,
+      "outcome": "decision"
+    }
+  ],
+  "net_line_delta": -1
+}
