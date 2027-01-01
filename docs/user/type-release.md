@@ -88,6 +88,19 @@ POST `/trus/types/review` or in `evidence.data` for QA posted to
 `/trus/evidence`. These are submitted identities. The approver who signs in
 to the web interface is the trusted actor for lock, unlock and release.
 
+For CLI definition add or replacement, drop and case reports, setting both
+`ATM_IDENTITY` and `ATM_TEAM` is optional. When both are set, the CLI validates
+them and submits `<agent>@<team>`; an invalid pair is refused before HTTP. If
+either variable is absent, the CLI submits no actor, even if the other is set.
+Definition and evidence files must omit `submitted_actor`; the CLI supplies it
+from the environment. First-review and QA submissions still require both valid
+values as described above.
+
+The public History view and `GET /trus/history` show submitted identities
+separately from signed-in approval actors. An event without an actor is shown as
+unknown. History starts recording successful writes when the database is upgraded;
+it does not backfill earlier activity.
+
 ## Reject or withdraw a proposed type
 
 After signing in, open the exact Proposed type and version, then choose
