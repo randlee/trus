@@ -1,0 +1,51 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "phase-f wave 3 445b39ac1bfb30c232a714ea3a55aa232f6d7509...ac9bd0e18bb72395e0017366cb03015ad0f6e292: quality gates, the two dev assignments and findings .26 .28 .29 .30"
+  ],
+  "frozen_head": "ac9bd0e18bb72395e0017366cb03015ad0f6e292",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 174,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1113,
+      "limit": 1113
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-f.31",
+      "severity": "minor",
+      "location": "crates/cli/tests/phase_a/bundle_export.rs:229",
+      "summary": "New test has a 10 s wall-clock guard over a process spawn; the crate uses 120 s (not blocking, not observed failing)",
+      "net_line_delta": 0,
+      "outcome": "open"
+    }
+  ],
+  "net_line_delta": 0
+}

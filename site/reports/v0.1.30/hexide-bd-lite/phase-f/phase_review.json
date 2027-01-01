@@ -1,0 +1,18 @@
+{
+ "reviewer": "quality-mgr trus-qa",
+ "mode": "quality",
+ "scope": ["phase-f end review e531dbd8b095dedb65ac75ce38dec1a2a2df3f2d...b48756868bc7c3b0095d493a1f62ae405a3b44d3: full gates, CI, and the integrated daemon, service, store, schema, CLI, web and user guide changes"],
+ "frozen_head": "b48756868bc7c3b0095d493a1f62ae405a3b44d3",
+ "crates": [
+  {"crate":"api-types","lines":174,"limit":185},
+  {"crate":"cli","lines":1113,"limit":1113},
+  {"crate":"daemon","lines":1663,"limit":1663},
+  {"crate":"schema","lines":814,"limit":814},
+  {"crate":"service","lines":363,"limit":363},
+  {"crate":"store-sqlite","lines":1119,"limit":1119}
+ ],
+ "findings": [
+  {"id":"trs-phase-f.34","severity":"minor","location":"docs/user/type-release.md","summary":"The user guide does not describe rejecting or withdrawing a type, or why a rejected pin refuses add and first review (not blocking)","net_line_delta":6}
+ ],
+ "net_line_delta": 6
+}

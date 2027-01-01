@@ -1,0 +1,148 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "ui",
+    "crates/cli"
+  ],
+  "frozen_head": "445b39ac1bfb30c232a714ea3a55aa232f6d7509",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 174,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1113,
+      "limit": 1113
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-f.26",
+      "severity": "blocking",
+      "location": "ui/src/App.vue:189",
+      "summary": "A refused or unknown comment or rejection is announced with the success sentence, for example 'Type rejected. Example \u00b7 2 refused: ...' (blocking)",
+      "net_line_delta": 0,
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
+    },
+    {
+      "id": "trs-phase-f.27",
+      "severity": "important",
+      "location": "ui/src/App.vue:183-189,201",
+      "summary": "A refused or unconfirmed comment or rejection is announced with the success sentence first.",
+      "net_line_delta": 0,
+      "outcome": "duplicate"
+    },
+    {
+      "id": "trs-phase-f.28",
+      "severity": "important",
+      "location": "crates/cli/src/export.rs:14; lib.rs:1199-1209",
+      "summary": "export --all --json reports every daemon fault as UNAVAILABLE although the typed code is available.",
+      "net_line_delta": 0,
+      "outcome": "fixed 75be6a1c582094dfd748d53591808e8d8d2213ef"
+    },
+    {
+      "id": "trs-phase-f.29",
+      "severity": "minor",
+      "location": "ui/src/contracts/Type.vue:215",
+      "summary": "Unsent discussion text stays in the box when the exact pin changed during the refresh.",
+      "net_line_delta": 0,
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
+    },
+    {
+      "id": "trs-phase-f.30",
+      "severity": "minor",
+      "location": "ui/src/contracts/Discussion.vue:21,23; Catalogue.vue:70",
+      "summary": "The line-break fix also switches comments and rejection reasons to monospace.",
+      "net_line_delta": 0,
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
+    }
+  ],
+  "net_line_delta": 0,
+  "triage": [
+    {
+      "finding": "trs-phase-f.26",
+      "call": "fix",
+      "fix_bead": "trs-phase-f.waves-wave_3.wave-fix_discussion_truth",
+      "reason": "App.vue:189 uses a success phrase on refused and unknown outcomes. Require truthful action-specific messages and controlled late/failure assertions.",
+      "triage_bead": "trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage"
+    },
+    {
+      "finding": "trs-phase-f.27",
+      "call": "duplicate",
+      "fix_bead": "",
+      "reason": "Same false-success notice as trs-phase-f.26 at App.vue:189.",
+      "triage_bead": "trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage"
+    },
+    {
+      "finding": "trs-phase-f.28",
+      "call": "fix",
+      "fix_bead": "trs-phase-f.waves-wave_3.wave-fix_cli_fault",
+      "reason": "export.rs:14 flattens an authoritative daemon Fault before JSON rendering. Preserve its code and reserve UNAVAILABLE for local failures without a daemon code.",
+      "triage_bead": "trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage"
+    },
+    {
+      "finding": "trs-phase-f.29",
+      "call": "fix",
+      "fix_bead": "trs-phase-f.waves-wave_3.wave-fix_discussion_truth",
+      "reason": "Type.vue:215 reuses discussion input across a refreshed digest. Key the editor by exact digest while retaining existing same-pin draft behavior.",
+      "triage_bead": "trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage"
+    },
+    {
+      "finding": "trs-phase-f.30",
+      "call": "fix",
+      "fix_bead": "trs-phase-f.waves-wave_3.wave-fix_discussion_truth",
+      "reason": "Discussion.vue:21,23 and Catalogue.vue:70 inherit monospace from review-note. Share whitespace/wrapping without changing the approved typeface.",
+      "triage_bead": "trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage"
+    }
+  ],
+  "overages": [
+    {
+      "crate": "cli",
+      "plan_followed": "Yes, one local-command renderer and typed bundle reads.",
+      "over_designed": "No, bounded within the 20-line task budget.",
+      "wrong_layer": "No, presentation and CLI adaptation remain in the CLI.",
+      "missed_in_plan": "Wave 1 cap predated honoring --json for the two new local commands.",
+      "action": "Approved 1113 at +18, trs-phase-f.waves-wave_2.1. Frozen measurement 1113/1113."
+    },
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "Yes, common exact-pin active rejection and complete response reads.",
+      "over_designed": "The initial draft was +5 until repeated checks were tightened.",
+      "wrong_layer": "No, transactional reads stay in Store.",
+      "missed_in_plan": "No. Recut preserves planned scope and fits the existing cap.",
+      "action": "Recut to 1119/1119, net zero, trs-phase-f.waves-wave_2.2."
+    }
+  ],
+  "limit_changes": [
+    {
+      "crate": "cli",
+      "from": 1095,
+      "to": 1113,
+      "reason": "Measured +18 for honoring global --json, in the +20 task budget."
+    }
+  ],
+  "summary": "Wave 2 conservative review verified all 14 Wave 1 fixes. QA failed because a refused or unconfirmed write displayed success wording. Both reviewers saw the same defect. There is no Phase F landing clearance until the Wave 3 repairs pass conservative QA and review and its report closes.\n\n| Wave | Net production change | Sum of live fix budgets | Developer design questions recorded |\n| --- | ---: | ---: | ---: |\n| 2 | +29 (+18 counted Rust and +11 authored UI) | +53 | 0 |\n\nThe CLI growth is in machine-readable local command output and typed export reads. Store initially exceeded its cap by five lines and recut to net zero. Frozen counts all satisfy their limits. The agreed CLI ceiling is 1113. Budget questions are tracked separately and excluded from the design count.\n\nWave 2 triaged five findings, with four fix calls grouped in two beads (3 web and 1 CLI). Phase execution totals to date: 24 findings, 18 fix calls across seven distinct fix beads (about 2.6 per fix). Review and QA gates depend on both new fixes. The two repairs use disjoint file sets and can dispatch together. No one-fix-per-finding phase pattern or missing reason on any closed wave finding.\n\nClosure evidence for trs-i5do credits Lintel. Both disposable product regressions made their unchanged browser assertions fail at the intended location, and the unmodified head passed. QA accepted the recorded evidence and did not execute those browser runs.\n\nPhase-wide removal accounting. The three-line bundle.rs shrink is measured at the file where the removed predicates lived. The combined CLI feature still adds 18 lines. The other resolved mixed changes do not carry unmeasured savings.\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 8 | 3 | 0 | 5 | 0 |\n| schema | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 0 | 3 | 6 | 0 |\n| web | 3 | 0 | 0 | 3 | 0 |\n| web tests | 9 | 0 | 0 | 9 | 0 |\n\n| Finding | Call | Fix bead | Reason |\n| --- | --- | --- | --- |\n| trs-phase-f.26 | fix | trs-phase-f.waves-wave_3.wave-fix_discussion_truth | App.vue:189 uses a success phrase on refused and unknown outcomes. Require truthful action-specific messages and controlled late/failure assertions. (trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage) |\n| trs-phase-f.27 | duplicate | \u2014 | Same false-success notice as trs-phase-f.26 at App.vue:189. (trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage) |\n| trs-phase-f.28 | fix | trs-phase-f.waves-wave_3.wave-fix_cli_fault | export.rs:14 flattens an authoritative daemon Fault before JSON rendering. Preserve its code and reserve UNAVAILABLE for local failures without a daemon code. (trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage) |\n| trs-phase-f.29 | fix | trs-phase-f.waves-wave_3.wave-fix_discussion_truth | Type.vue:215 reuses discussion input across a refreshed digest. Key the editor by exact digest while retaining existing same-pin draft behavior. (trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage) |\n| trs-phase-f.30 | fix | trs-phase-f.waves-wave_3.wave-fix_discussion_truth | Discussion.vue:21,23 and Catalogue.vue:70 inherit monospace from review-note. Share whitespace/wrapping without changing the approved typeface. (trs-phase-f.waves-wave_2.wave_end-hexide_wave_triage) |"
+}

@@ -1,0 +1,147 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "triage",
+  "scope": [
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "crates/cli",
+    "crates/daemon",
+    "ui",
+    "docs/user",
+    "plans/phase-f"
+  ],
+  "frozen_head": "b48756868bc7c3b0095d493a1f62ae405a3b44d3",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 174,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1113,
+      "limit": 1113
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "triage": [],
+  "overages": [
+    {
+      "crate": "cli",
+      "plan_followed": "Yes, reviewed against ANC-022/023/024 and the owning sprint brief.",
+      "over_designed": "No remaining excess blocking the budget ruling. Redundant CLI and Store paths were reduced during implementation; related Wave 2 simplifications are tracked.",
+      "wrong_layer": "No. Typed DTOs, application checks, HTTP session handling, transactional Store and CLI dispatch remain in their owning modules.",
+      "missed_in_plan": "Prior ceiling excluded the planned Phase F work. The CLI command estimate also missed required grammar and coordination costs.",
+      "action": "Approved exact measured ceiling 1095 in trs-phase-f.waves-wave_1.6; frozen count 1095/1095. Bundle files and grammar, file handling and batch coordination. CLI command recut trimmed duplication; the task budget exception is recorded in .4."
+    },
+    {
+      "crate": "daemon",
+      "plan_followed": "Yes, reviewed against ANC-022/023/024 and the owning sprint brief.",
+      "over_designed": "No remaining excess blocking the budget ruling. Redundant CLI and Store paths were reduced during implementation; related Wave 2 simplifications are tracked.",
+      "wrong_layer": "No. Typed DTOs, application checks, HTTP session handling, transactional Store and CLI dispatch remain in their owning modules.",
+      "missed_in_plan": "The crate growth was estimated in Phase F but had not yet been reflected in the checked-in ceiling.",
+      "action": "Approved exact measured ceiling 1663 in trs-phase-f.waves-wave_1.6; frozen count 1663/1663. Session and origin routing for exact-pin comments and human decisions."
+    },
+    {
+      "crate": "schema",
+      "plan_followed": "Yes, reviewed against ANC-022/023/024 and the owning sprint brief.",
+      "over_designed": "No remaining excess blocking the budget ruling. Redundant CLI and Store paths were reduced during implementation; related Wave 2 simplifications are tracked.",
+      "wrong_layer": "No. Typed DTOs, application checks, HTTP session handling, transactional Store and CLI dispatch remain in their owning modules.",
+      "missed_in_plan": "The crate growth was estimated in Phase F but had not yet been reflected in the checked-in ceiling.",
+      "action": "Approved exact measured ceiling 814 in trs-phase-f.waves-wave_1.6; frozen count 814/814. Exact-pin DTOs, discussion wire records and decision-bound token framing."
+    },
+    {
+      "crate": "service",
+      "plan_followed": "Yes, reviewed against ANC-022/023/024 and the owning sprint brief.",
+      "over_designed": "No remaining excess blocking the budget ruling. Redundant CLI and Store paths were reduced during implementation; related Wave 2 simplifications are tracked.",
+      "wrong_layer": "No. Typed DTOs, application checks, HTTP session handling, transactional Store and CLI dispatch remain in their owning modules.",
+      "missed_in_plan": "The crate growth was estimated in Phase F but had not yet been reflected in the checked-in ceiling.",
+      "action": "Approved exact measured ceiling 363 in trs-phase-f.waves-wave_1.6; frozen count 363/363. Discussion text and exact-pin input validation, submitted versus trusted attribution and decision dispatch."
+    },
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "Yes, reviewed against ANC-022/023/024 and the owning sprint brief.",
+      "over_designed": "No remaining excess blocking the budget ruling. Redundant CLI and Store paths were reduced during implementation; related Wave 2 simplifications are tracked.",
+      "wrong_layer": "No. Typed DTOs, application checks, HTTP session handling, transactional Store and CLI dispatch remain in their owning modules.",
+      "missed_in_plan": "The crate growth was estimated in Phase F but had not yet been reflected in the checked-in ceiling.",
+      "action": "Approved exact measured ceiling 1119 in trs-phase-f.waves-wave_1.6; frozen count 1119/1119. Append-only discussion and migration, exact-pin decision ordering and atomic state/guard checks."
+    },
+    {
+      "crate": "cli",
+      "plan_followed": "Yes, one local-command renderer and typed bundle reads.",
+      "over_designed": "No, bounded within the 20-line task budget.",
+      "wrong_layer": "No, presentation and CLI adaptation remain in the CLI.",
+      "missed_in_plan": "Wave 1 cap predated honoring --json for the two new local commands.",
+      "action": "Approved 1113 at +18, trs-phase-f.waves-wave_2.1. Frozen measurement 1113/1113."
+    },
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "Yes, common exact-pin active rejection and complete response reads.",
+      "over_designed": "The initial draft was +5 until repeated checks were tightened.",
+      "wrong_layer": "No, transactional reads stay in Store.",
+      "missed_in_plan": "No. Recut preserves planned scope and fits the existing cap.",
+      "action": "Recut to 1119/1119, net zero, trs-phase-f.waves-wave_2.2."
+    }
+  ],
+  "limit_changes": [
+    {
+      "crate": "cli",
+      "from": 826,
+      "to": 1095,
+      "reason": "Bundle files and grammar, file handling and batch coordination. CLI command recut trimmed duplication; the task budget exception is recorded in .4."
+    },
+    {
+      "crate": "daemon",
+      "from": 1607,
+      "to": 1663,
+      "reason": "Session and origin routing for exact-pin comments and human decisions."
+    },
+    {
+      "crate": "schema",
+      "from": 748,
+      "to": 814,
+      "reason": "Exact-pin DTOs, discussion wire records and decision-bound token framing."
+    },
+    {
+      "crate": "service",
+      "from": 320,
+      "to": 363,
+      "reason": "Discussion text and exact-pin input validation, submitted versus trusted attribution and decision dispatch."
+    },
+    {
+      "crate": "store-sqlite",
+      "from": 971,
+      "to": 1119,
+      "reason": "Append-only discussion and migration, exact-pin decision ordering and atomic state/guard checks."
+    },
+    {
+      "crate": "cli",
+      "from": 1095,
+      "to": 1113,
+      "reason": "Measured +18 for honoring global --json, in the +20 task budget."
+    }
+  ],
+  "summary": "Architect final review PASS for PR 69 at the pinned integration head. The stack landed on integrate/phase-f; all product paths match frozen Wave 3. Since ac9bd0e only the Phase F plan export and the CLI test fixture changed. PR 68 changed no production path.\n\nThe corrected installed-binary refusal test waits for child or fixture completion and keeps the suite-wide emergency guard. It still serves ordered catalogue/member responses and now asserts the complete STATE_CONFLICT diagnostic on stderr, exit 1, empty stdout and no index. Independent QA closed trs-phase-f.31 at this head.\n\n| Locked acceptance | Evidence reviewed at integration |\n| --- | --- |\n| ANC-022 exact-pin human rejection | Store keeps rejection and history in the state-changing transaction, does not permit active rejected pin promotion, retains first reviews on reject/withdraw, and changes the decision-bound token. The Store decisions test and daemon route tests cover refusal order, authority and exact scope. |\n| ANC-023 discussion and attribution | The CLI-and-daemon Phase F fixture covers authenticated and submitted authors, exact comment text and earlier pins after correction. The additive, append-only migration preserves legacy rows, reports, history and exact exports. Browser fixtures cover preserved drafts only on the very same pin, truthful write results and attribution. |\n| ANC-024 portable offline export | Installed CLI export fixture compares selected pin and bytes with single export, checks success/failure streams and verifies after daemon shutdown. Missing/changed data, empty state and failed member publishing remain tested. |\n| ANC-025 samples during confirmation | Approval tests and unchanged shipped product from Wave 3 cover current/prior sample validity, inputs and expected outputs. The samples-only notice is withheld for changed kind, case or reference. |\n| ANC-026 targeted deferred work | Shared Store row-to-pin helper and controlled late/session tests are present. trs-i5do credits Lintel’s two disposable product defects and unchanged smoke assertions plus normal pass. Browser evidence came from the executing engineer; this review compared the unchanged shipped product bundle and did not rerun browser smoke. |\n\nIndependent checks passed on the phase head: live atm-bd verify, all six sc-lint crate checks, cargo fmt, git diff --check, the 23 Store contract tests, two installed-binary bundle fixtures, the CLI-and-daemon discussion fixture and the focused daemon discussion route tests. The independent phase QA and findings audit own their own verdicts.\n\nGrowth from the actual integration baseline e531dbd is 629 sc-lint Rust production lines and 91 hand-authored Vue/TypeScript/CSS lines. Combined +720 against +893 live wave task allowance; the phase-end fixture adds zero production lines. No current cap breaches. CLI ends at 1113 after its Wave 1 and Wave 2 decisions; API types stays at ceiling 185 with 174 measured.\n\nExecution findings only: 26 triaged, 19 fixed by eight grouped fixes, four duplicates, two declined and one deferred decision. All repair commits are ancestors of the integration head; no open Wave 1–3 finding. The deferred decision is Type-page discoverability in trs-phase-f.9. The explicitly out-of-scope Vue maintenance item trs-ecv remains open for a separate pass. All approved Phase F acceptance is based on controlled fixtures.\n\n| Finding | Disposition | Evidence |\n| --- | --- | --- |\n| trs-phase-f.7 | fix | fixed dc94bb2fcbfe0aaac5a218cdf17e86159af7991e |\n| trs-phase-f.8 | fix | fixed 445b39ac1bfb30c232a714ea3a55aa232f6d7509 |\n| trs-phase-f.9 | decision | decision: Type.vue:216 puts exact-pin discussion and rejection in History as required by ANC-022. Keep the approved page for Phase F and have Rand assess discoverability on real consumer data. |\n| trs-phase-f.10 | fix | fixed b6e4e05aeaf2732fbad5fd308014890085c083c0 |\n| trs-phase-f.11 | fix | fixed 89a57dd |\n| trs-phase-f.12 | fix | fixed b6e4e05aeaf2732fbad5fd308014890085c083c0 |\n| trs-phase-f.13 | fix | fixed b6e4e05aeaf2732fbad5fd308014890085c083c0 |\n| trs-phase-f.14 | fix | fixed b6e4e05aeaf2732fbad5fd308014890085c083c0 |\n| trs-phase-f.15 | fix | fixed b6e4e05aeaf2732fbad5fd308014890085c083c0 |\n| trs-phase-f.16 | duplicate | duplicate: Same vacuous browser check and disposition as trs-phase-f.8. Report tests-only deletion as zero production savings. |\n| trs-phase-f.17 | fix | fixed b6e4e05aeaf2732fbad5fd308014890085c083c0 |\n| trs-phase-f.18 | fix | fixed dc94bb2fcbfe0aaac5a218cdf17e86159af7991e |\n| trs-phase-f.19 | fix | fixed dc94bb2fcbfe0aaac5a218cdf17e86159af7991e |\n| trs-phase-f.20 | fix | fixed dc94bb2fcbfe0aaac5a218cdf17e86159af7991e |\n| trs-phase-f.21 | fix | fixed 04a438ab92f06d9f3e21ce1270d2e39a3906de5c |\n| trs-phase-f.22 | declined | declined: contract.rs:716 is a published Schema API. Review could not rule out external consumers, so retain the compatible wrapper. |\n| trs-phase-f.23 | fix | fixed 04a438ab92f06d9f3e21ce1270d2e39a3906de5c |\n| trs-phase-f.24 | declined | declined: contract.rs:1002 compares canonical definition bytes. Derived numeric equality can equate signed zero spellings, so the proposed typed comparison could hide a pinned definition change. |\n| trs-phase-f.25 | duplicate | duplicate: Same dropped global JSON flag and one shared local-command renderer as trs-phase-f.7. |\n| trs-phase-f.26 | fix | fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292 |\n| trs-phase-f.27 | duplicate | duplicate: Same false-success notice as trs-phase-f.26 at App.vue:189. |\n| trs-phase-f.28 | fix | fixed 75be6a1c582094dfd748d53591808e8d8d2213ef |\n| trs-phase-f.29 | fix | fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292 |\n| trs-phase-f.30 | fix | fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292 |\n| trs-phase-f.31 | fix | fixed b48756868bc7c3b0095d493a1f62ae405a3b44d3 |\n| trs-phase-f.32 | duplicate | Duplicate of trs-phase-f.31; one test-only correction removes the fixture-specific deadline. |\n\nPhase-wide removal accounting. The measured three-line CLI file shrink is not the net CLI change.\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 8 | 3 | 0 | 5 | 0 |\n| schema | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 0 | 3 | 6 | 0 |\n| web | 3 | 0 | 0 | 3 | 0 |\n| web tests | 9 | 0 | 0 | 9 | 0 |"
+}

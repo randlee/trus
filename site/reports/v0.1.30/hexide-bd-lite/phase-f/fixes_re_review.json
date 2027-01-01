@@ -1,0 +1,42 @@
+{
+ "reviewer": "quality-mgr trus-qa",
+ "mode": "quality",
+ "scope": [
+  "phase-f integration fixes re-review b48756868bc7c3b0095d493a1f62ae405a3b44d3...d2a2ef7a679ddbab16e342dbd1e9f0a9451049af: the new user guide section (.34), checked against the code; the .31 test fix was verified at b4875686"
+ ],
+ "frozen_head": "d2a2ef7a679ddbab16e342dbd1e9f0a9451049af",
+ "crates": [
+  {
+   "crate": "api-types",
+   "lines": 174,
+   "limit": 185
+  },
+  {
+   "crate": "cli",
+   "lines": 1113,
+   "limit": 1113
+  },
+  {
+   "crate": "daemon",
+   "lines": 1663,
+   "limit": 1663
+  },
+  {
+   "crate": "schema",
+   "lines": 814,
+   "limit": 814
+  },
+  {
+   "crate": "service",
+   "lines": 363,
+   "limit": 363
+  },
+  {
+   "crate": "store-sqlite",
+   "lines": 1119,
+   "limit": 1119
+  }
+ ],
+ "findings": [],
+ "net_line_delta": 0
+}

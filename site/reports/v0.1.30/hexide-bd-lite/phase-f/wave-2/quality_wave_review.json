@@ -1,0 +1,51 @@
+{
+  "reviewer": "quality-mgr trus-qa",
+  "mode": "quality",
+  "scope": [
+    "phase-f wave 2 27ae8f96de817cd2649439910909002fb80ee10f...445b39ac1bfb30c232a714ea3a55aa232f6d7509: quality gates, the dev assignments and the open findings they fix"
+  ],
+  "frozen_head": "445b39ac1bfb30c232a714ea3a55aa232f6d7509",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 174,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 1113,
+      "limit": 1113
+    },
+    {
+      "crate": "daemon",
+      "lines": 1663,
+      "limit": 1663
+    },
+    {
+      "crate": "schema",
+      "lines": 814,
+      "limit": 814
+    },
+    {
+      "crate": "service",
+      "lines": 363,
+      "limit": 363
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 1119,
+      "limit": 1119
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-f.26",
+      "severity": "blocking",
+      "location": "ui/src/App.vue:189",
+      "summary": "A refused or unknown comment or rejection is announced with the success sentence, for example 'Type rejected. Example \u00b7 2 refused: ...' (blocking)",
+      "net_line_delta": 0,
+      "outcome": "fixed ac9bd0e18bb72395e0017366cb03015ad0f6e292"
+    }
+  ],
+  "net_line_delta": 0
+}
