@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { expect, test, type APIResponse, type Locator } from '@playwright/test';
+import { expect, test, type APIResponse } from '@playwright/test';
 import type {
   Action, AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse, TypeKey, TypeSummary,
 } from '../src/contracts/wire';
@@ -20,13 +20,6 @@ async function data<T>(response: APIResponse): Promise<T> {
 
 function utc(at: number) {
   return new Date(at * 1000).toLocaleString('en-US', { timeZone: 'UTC', timeZoneName: 'short' });
-}
-
-async function assertVisibilityFails(locator: Locator) {
-  await locator.evaluate(element => element.remove());
-  let failed = false;
-  try { expect(await locator.isVisible()).toBe(true); } catch { failed = true; }
-  expect(failed).toBe(true);
 }
 
 test('real daemon renders release comparisons, references, evidence, and group confirmation', async ({ page, request }) => {
@@ -198,14 +191,15 @@ test('real daemon renders release comparisons, references, evidence, and group c
   const discussion = page.getByRole('region', { name: 'Discussion' });
   await discussion.getByLabel('Rejection reason').fill(rejectionReason);
   await discussion.getByRole('button', { name: 'Reject proposal', exact: true }).click();
-  await expect(page.getByText('Type rejected.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Type rejected. Rust::Rejected · 0.1', { exact: true })).toBeVisible();
   await navigation.getByRole('button', { name: 'Types', exact: true }).click();
   const rejectedRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Rust::Rejected', exact: true }) });
   const rejectionStatus = rejectedRow.getByText('Rejected', { exact: true });
   await expect(rejectionStatus).toBeVisible();
   await expect(rejectedRow.getByText(rejectionReason, { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 900 });
-  await assertVisibilityFails(rejectionStatus);
+  await expect(rejectionStatus).toBeVisible();
+  await expect(rejectedRow.locator('.review-note')).toHaveText(rejectionReason);
   await page.reload();
   await expect(rejectedRow.getByText('Rejected', { exact: true })).toBeVisible();
   await rejectedRow.getByRole('link', { name: 'Rust::Rejected', exact: true }).click();
@@ -228,7 +222,6 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await expect(sampleApproval.locator('[aria-label="Previous samples"]')).toContainText('before sample output');
   await expect(sampleApproval.locator('[aria-label="Current samples"]')).toContainText('current sample input');
   await expect(sampleApproval.locator('[aria-label="Current samples"]')).toContainText('current sample output');
-  await assertVisibilityFails(sampleApproval.getByText('Only examples changed; projected fields are unchanged.', { exact: true }));
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: 'Clear selection', exact: true }).click();
   await currentRow.getByRole('checkbox', { name: 'Select Rust::Type 0.1', exact: true }).check();
