@@ -10,5 +10,6 @@ One outside consumer proves drift detection before phase acceptance. Use fixed i
 controlled fixtures.
 
 SQLite records activity in the same transaction as the contract change. Global History records
-successful writes from the database upgrade onward, with the recorded actor and exact pin where
-available. Submitted identities and trusted, signed-in approval actors stay distinct.
+successful contract writes from the database upgrade onward. Each entry stores the exact pin of
+every target and the actor when known. History links to a target when the recorded pin is current.
+Submitted identities and signed-in actors stay distinct.
