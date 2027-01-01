@@ -1,0 +1,86 @@
+{
+  "reviewer": "hexide-bd-reviewer A and B (wave 1)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "crates/cli",
+    "ui",
+    "docs/user"
+  ],
+  "frozen_head": "2a1f21088e86fab2e9783015c50ae4cff60ad98a",
+  "crates": [
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 971,
+      "limit": 971
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    }
+  ],
+  "findings": [
+    {
+      "id": "trs-phase-e.3",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:326-343",
+      "summary": "The guard rewrites the pin comparison and the first-stage sign-off filter that checked() and clear_stage already define, and repeats one fault.",
+      "net_line_delta": -5,
+      "outcome": "fixed 0a37149"
+    },
+    {
+      "id": "trs-phase-e.4",
+      "severity": "minor",
+      "location": "crates/cli/src/lib.rs:440-456",
+      "summary": "Refusing a guard written in the definition file threads a flag and a positional-slot case through the file reader shared with review and evidence.",
+      "net_line_delta": -10,
+      "outcome": "declined"
+    },
+    {
+      "id": "trs-phase-e.5",
+      "severity": "minor",
+      "location": "crates/store-sqlite/src/contract.rs:148-229",
+      "summary": "load and used_by each build a Pin from the same stored columns. Predates the wave.",
+      "net_line_delta": -4,
+      "outcome": "decision"
+    },
+    {
+      "id": "trs-phase-e.6",
+      "severity": "important",
+      "location": "ui/test/smoke.spec.ts:192-193,234-235",
+      "summary": "toHaveText collapses whitespace, so the browser test would still pass if the view replaced the newline in a note with a space, which ANC-021 must rule out. The product code renders correctly.",
+      "net_line_delta": 0,
+      "outcome": "fixed fd5c04c"
+    },
+    {
+      "id": "trs-phase-e.7",
+      "severity": "minor",
+      "location": "docs/user/type-release.md:150-152",
+      "summary": "If an output name is a directory, mv puts the file inside it and the export block exits 0.",
+      "net_line_delta": 1,
+      "outcome": "fixed c458fd0"
+    },
+    {
+      "id": "trs-phase-e.8",
+      "severity": "minor",
+      "location": "ui/src/contracts/Approval.vue:153, ui/src/contracts/Evidence.vue:39",
+      "summary": "The review-note rule is written twice; it belongs once in pages.css.",
+      "net_line_delta": 1,
+      "outcome": "fixed fd5c04c"
+    }
+  ],
+  "net_line_delta": -17
+}
