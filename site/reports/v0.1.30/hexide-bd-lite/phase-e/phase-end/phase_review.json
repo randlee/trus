@@ -1,0 +1,43 @@
+{
+  "reviewer": "quality-mgr",
+  "mode": "quality",
+  "scope": [
+    "Phase E, cfa73256d4ab83579a022c7202574ff4bc6419fd...8a201d372dd217e3f38432ad729680007ffae34e"
+  ],
+  "frozen_head": "8a201d372dd217e3f38432ad729680007ffae34e",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 969,
+      "limit": 971
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, no new findings. At the pinned head with Node 22.24.0: lint, CLI and daemon builds, 240 Rust tests including phase_a (1 ignored), API and schema checks, UI types, build and 133 tests, release UI check before and after, just test, and browser smoke 1/1 pass. Product files are identical to the reviewed wave 2 head fd5c04c (only plans/phase-e/phase-e.beads.jsonl differs), where the guide export block ran in bash and zsh; the sitr 0.6.5 recipe, unchanged since wave 1, ran at 2a1f210. Line-limit changes: cli 754 to 826, store-sqlite 951 to 971 (now 969). CI on 8a201d3 was still running; all seven checks passed on fd5c04c."
+}

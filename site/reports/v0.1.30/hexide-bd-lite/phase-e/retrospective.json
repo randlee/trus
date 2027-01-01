@@ -1,0 +1,102 @@
+{
+  "reviewer": "hexide-bd-architect arch-trus",
+  "mode": "retrospective",
+  "scope": [
+    "crates/schema",
+    "crates/service",
+    "crates/store-sqlite",
+    "crates/cli",
+    "ui",
+    "docs/user",
+    "plans/phase-e"
+  ],
+  "frozen_head": "8a201d372dd217e3f38432ad729680007ffae34e",
+  "crates": [
+    {
+      "crate": "api-types",
+      "lines": 172,
+      "limit": 185
+    },
+    {
+      "crate": "cli",
+      "lines": 826,
+      "limit": 826
+    },
+    {
+      "crate": "daemon",
+      "lines": 1607,
+      "limit": 1607
+    },
+    {
+      "crate": "schema",
+      "lines": 736,
+      "limit": 748
+    },
+    {
+      "crate": "service",
+      "lines": 307,
+      "limit": 320
+    },
+    {
+      "crate": "store-sqlite",
+      "lines": 969,
+      "limit": 971
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "overages": [
+    {
+      "crate": "store-sqlite",
+      "plan_followed": "Yes. Transactional state, digest and review checks matched ANC-019.",
+      "over_designed": "No after reusing count and removing redundant work.",
+      "wrong_layer": "No. Store must enforce it inside the write transaction.",
+      "missed_in_plan": "No task gap. The existing cap was at its baseline and the planned integration adjustment was needed.",
+      "action": "Ruling trs-phase-e.waves-wave_1.1. Integration set 971 after +20 Store and +6 Service; wave checker passes."
+    },
+    {
+      "crate": "cli",
+      "plan_followed": "Yes. Explicit HTTP method and guarded add retain legacy typed decoding.",
+      "over_designed": "First cut included an unnecessary transport shim. Recut removed 9 lines.",
+      "wrong_layer": "No. Authored input rejection belongs at the CLI boundary.",
+      "missed_in_plan": "Estimate omitted authored object/null and positional guard rejection while preserving strict decoding.",
+      "action": "Ruling trs-phase-e.waves-wave_1.2. +72 after recut vs +60; Integration set exact cap of 826."
+    }
+  ],
+  "limit_changes": [
+    {
+      "crate": "store-sqlite",
+      "from": 951,
+      "to": 971,
+      "reason": "Measured transaction guard growth within task estimate."
+    },
+    {
+      "crate": "cli",
+      "from": 754,
+      "to": 826,
+      "reason": "Measured CLI reads and safe guarded add after bounded recut."
+    }
+  ],
+  "summary": "Phase E delivered the four locked anchors in one development wave and one repair wave. The main advantage was independent evidence: the aggressive read and QA caught different ways a browser test could pass with broken output, and the final conservative pass verified the repairs. Grouping six accepted findings into four fixes kept the wave small. QA and the final architecture review pass at 8a201d3. The audit found six fixed, one declined for parser compatibility, one deferred as pre-existing, and zero unresolved. Crate limits changed CLI 754 to 826 and Store 951 to 971. Store finished at 969 after a two-line measured reduction.\n\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| cli | 10 | 0 | 10 | 0 | 0 |\n| store-sqlite | 9 | 2 | 0 | 0 | 4 |",
+  "retrospective": {
+    "went_sideways": "Hardening added the authored-file rejection obligations but left the CLI estimate at +60. The first draft was +81. Reusing the existing transport seam reduced it to +72 without dropping tests. The browser test normalized whitespace and used a token with hyphens, letting both regressions pass. The installed report collector also rejected the authored wave format and did not read the three-column anchor rows.",
+    "helped": "All four artifact dependencies survived plan hardening with width four and a critical path of three. Immutable wave heads and the identical landing tree made review evidence traceable. QA used direct state comparisons and deliberate browser regressions, while the conservative review kept the correction wave bounded.",
+    "real_issues": "A typed guard made the old CLI estimate too low because the authored file and the HTTP request share a type. The final parser keeps the accepted three-field array but rejects a fourth guard slot, including null. The guide\u2019s rename operations could also report success for a directory path. All Phase E defects accepted for repair are resolved.",
+    "recommendations": "When plan hardening adds a guard or compatibility obligation, revisit the affected measured call path and allowance in the same review. Ask what exact defect would make a test fail where ordinary success can mask behavior. Produce portable paths when first tracking the plan export. Use explicit wave numbers and deliverable IDs in the report collector; the temporary projection used here changed no tracked plan.",
+    "cancelled": [],
+    "beads": [
+      {
+        "repo": "randlee/hexide-bd",
+        "ids": [
+          "hxd-5sse"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "trs-i5do"
+        ]
+      }
+    ]
+  }
+}
