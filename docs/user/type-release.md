@@ -284,3 +284,15 @@ uv run --with argon2-cffi python -c 'from argon2 import PasswordHasher; from get
 Set `TRUS_APPROVER_NAME` and `TRUS_APPROVER_PASSWORD_HASH` in operator
 configuration outside Git. Without both values, web approval remains disabled
 and consumers can still read and submit through their existing routes.
+
+To export all locked or released types for offline use, run
+`trus export --all --state locked --out ./bundle` (or use `released`). The
+output directory must not already exist. Verify the bundle later with
+`trus verify ./bundle`; a single exported definition can be checked with
+`trus verify ./definition.json` when its `pin.json` is alongside it.
+Verification runs locally and does not require a daemon.
+
+To comment on an exact pin, set `ATM_IDENTITY` and `ATM_TEAM`, then run
+`trus comment NAME --version VERSION --digest DIGEST --file comment.txt`.
+The file contains plain UTF-8 text. `trus show NAME --version VERSION`
+includes the ordered discussion, including entries for earlier pins.

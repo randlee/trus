@@ -12,6 +12,8 @@ pub enum StoreCall {
     List(Option<String>),
     PutDraft(AddRequest),
     FirstReview(FirstReview, u64),
+    AppendComment(Pin, String, DiscussionAuthor, u64),
+    DecideRejection(RejectRequest, Actor, u64),
     DropUnlocked(TypeKey),
     RecordEvidence(EvidenceRequest, u64),
     Review(GroupRequest),
@@ -26,6 +28,8 @@ pub struct StoreResults {
     pub list: Option<Result<Vec<TypeSummary>, Fault>>,
     pub put_draft: Option<Result<Pin, Fault>>,
     pub first_review: Option<Result<(), Fault>>,
+    pub append_comment: Option<Result<(), Fault>>,
+    pub decide_rejection: Option<Result<StoredType, Fault>>,
     pub drop_unlocked: Option<Result<(), Fault>>,
     pub record_evidence: Option<Result<(), Fault>>,
     pub review: Option<Result<GroupReview, Fault>>,
@@ -90,6 +94,31 @@ impl ContractStore for RecordingStore {
         self.record(
             StoreCall::FirstReview(input, at),
             &self.results.first_review,
+        )
+    }
+
+    async fn append_comment(
+        &self,
+        pin: Pin,
+        text: String,
+        author: DiscussionAuthor,
+        at: u64,
+    ) -> Result<(), Fault> {
+        self.record(
+            StoreCall::AppendComment(pin, text, author, at),
+            &self.results.append_comment,
+        )
+    }
+
+    async fn decide_rejection(
+        &self,
+        request: RejectRequest,
+        actor: Actor,
+        at: u64,
+    ) -> Result<StoredType, Fault> {
+        self.record(
+            StoreCall::DecideRejection(request, actor, at),
+            &self.results.decide_rejection,
         )
     }
 

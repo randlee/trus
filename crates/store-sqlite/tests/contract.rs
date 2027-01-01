@@ -907,12 +907,25 @@ async fn release_refuses_tampered_locked_bytes_before_any_group_write() {
 
 #[tokio::test]
 async fn upgrades_populated_contract_database_without_changing_bytes() {
+    for latest in [2, 3] {
+        check_contract_upgrade(latest).await;
+    }
+}
+
+async fn check_contract_upgrade(latest: usize) {
     use sqlx::Connection as _;
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("legacy-contract.db");
     let old = dir.path().join("old-migrations");
     std::fs::create_dir(&old).unwrap();
-    for name in ["0001_widgets.sql", "0002_contracts.sql"] {
+    for name in [
+        "0001_widgets.sql",
+        "0002_contracts.sql",
+        "0003_contract_identity.sql",
+    ]
+    .into_iter()
+    .take(latest)
+    {
         std::fs::copy(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("migrations")
@@ -935,72 +948,162 @@ async fn upgrades_populated_contract_database_without_changing_bytes() {
         .unwrap();
     connection.close().await.unwrap();
     let db = Connection::open(&path).unwrap();
-    let input = sample("Legacy", "1");
-    let pin = digest(&input.key, &input.definition);
-    db.execute(
-        "INSERT INTO contract_types VALUES (?1,?2,'draft',?3,?4,?5,'lock','7','42')",
-        params![
-            input.key.name,
-            input.key.version,
-            pin,
-            canonical_definition(&input.definition),
-            serde_json::to_string(&input.schema_match).unwrap()
-        ],
-    )
-    .unwrap();
-    db.execute(
-        "INSERT INTO sign_offs VALUES ('Legacy','1',?1,'qa@team',?2,'notes','41','evidence')",
-        params![
-            serde_json::to_string(&SignOffStage::Qa).unwrap(),
-            serde_json::to_string(&Outcome::Pass).unwrap()
-        ],
-    )
-    .unwrap();
-    db.execute(
-        "INSERT INTO reports VALUES ('Legacy','1','repo','rust','suite','case',?1)",
-        [serde_json::to_string(&CaseReport {
-            case: input.definition.required_cases[0].clone(),
-            outcome: Outcome::Pass,
-            repo_url: "https://example.invalid/repo".into(),
-            commit: "a".repeat(40),
-            command: "test".into(),
-            artifacts: vec![],
+    let fixtures = [
+        ("LegacyDraft", TypeState::Draft),
+        ("LegacyProposed", TypeState::Proposed),
+        ("LegacyLocked", TypeState::Locked),
+        ("Legacy", TypeState::Released),
+    ];
+    for (name, state) in fixtures {
+        let input = sample(name, "1");
+        let can_export = matches!(state, TypeState::Locked | TypeState::Released);
+        let (order, released_at) = if state == TypeState::Released {
+            ("7", "42")
+        } else {
+            ("", "")
+        };
+        db.execute(
+            "INSERT INTO contract_types VALUES (?1,'1','draft',?2,?3,?4,?5,?6,?7)",
+            params![
+                name,
+                digest(&input.key, &input.definition),
+                canonical_definition(&input.definition),
+                serde_json::to_string(&input.schema_match).unwrap(),
+                if can_export { "lock" } else { "" },
+                order,
+                released_at,
+            ],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO sign_offs VALUES (?1,'1','\"first\"','author@team',?2,'first notes','39','')",
+            params![name, if state == TypeState::Draft { "\"fail\"" } else { "\"pass\"" }],
+        ).unwrap();
+        if can_export {
+            db.execute(
+                "INSERT INTO sign_offs VALUES (?1,'1','\"qa\"','qa@team','\"pass\"','notes','41','evidence')",
+                [name],
+            ).unwrap();
+            db.execute(
+                "INSERT INTO reports VALUES (?1,'1','repo','rust','suite','case',?2)",
+                params![
+                    name,
+                    serde_json::to_string(&CaseReport {
+                        case: input.definition.required_cases[0].clone(),
+                        outcome: Outcome::Pass,
+                        repo_url: "https://example.invalid/repo".into(),
+                        commit: "a".repeat(40),
+                        command: "test".into(),
+                        artifacts: vec![],
+                    })
+                    .unwrap()
+                ],
+            )
+            .unwrap();
+            db.execute(
+                "INSERT INTO history VALUES (?1,'1','0',?2)",
+                params![name, r#"{"action":"lock","actor":"who","at":40}"#],
+            )
+            .unwrap();
+        }
+        let state_wire = serde_json::to_value(state).unwrap();
+        db.execute(
+            "UPDATE contract_types SET state=?1 WHERE name=?2",
+            params![state_wire.as_str().unwrap(), name],
+        )
+        .unwrap();
+    }
+    fn snapshot(db: &Connection) -> Vec<Vec<Vec<String>>> {
+        [
+            "SELECT * FROM contract_types ORDER BY name,version",
+            "SELECT * FROM sign_offs ORDER BY name,version,stage,reviewer",
+            "SELECT * FROM reports ORDER BY name,version,repo,language,suite,case_id",
+            "SELECT * FROM history ORDER BY name,version,sequence",
+        ]
+        .into_iter()
+        .map(|sql| {
+            let mut statement = db.prepare(sql).unwrap();
+            let width = statement.column_count();
+            statement
+                .query_map([], |row| (0..width).map(|i| row.get(i)).collect())
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap()
         })
-        .unwrap()],
-    )
-    .unwrap();
-    db.execute(
-        "INSERT INTO history VALUES ('Legacy','1','0',?1)",
-        ["{\"action\":\"lock\",\"actor\":\"who\",\"at\":40}"],
-    )
-    .unwrap();
-    db.execute(
-        "UPDATE contract_types SET state='released' WHERE name='Legacy'",
-        [],
-    )
-    .unwrap();
-    fn snapshot(db: &Connection) -> Vec<Vec<String>> {
-        ["SELECT name,version,state,pin,definition,schema_match,lock_id,released_order,released_at FROM contract_types", "SELECT name,version,stage,reviewer,outcome,notes,at,evidence_digest FROM sign_offs", "SELECT name,version,repo,language,suite,case_id,data FROM reports", "SELECT name,version,sequence,data FROM history"].into_iter().map(|sql| {
-            let mut statement = db.prepare(sql).unwrap(); let width = statement.column_count();
-            statement.query_row([], |r| (0..width).map(|i| r.get(i)).collect()).unwrap()
-        }).collect()
+        .collect()
     }
     let before = snapshot(&db);
     drop(db);
     let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
         .await
         .unwrap();
-    let restored = store.get(&input.key).await.unwrap();
-    assert_eq!(restored.state, TypeState::Released);
-    assert_eq!(restored.reports[0].repo_url, "https://example.invalid/repo");
-    assert_eq!(restored.sign_offs[0].reviewer, "qa@team");
-    assert_eq!(restored.history[0].actor, "who");
-    assert_eq!(
-        store.export(&restored.pin).await.unwrap().definition_json,
-        canonical_definition(&input.definition)
-    );
+    for (name, state) in fixtures {
+        let input = sample(name, "1");
+        let restored = store.get(&input.key).await.unwrap();
+        assert_eq!(restored.state, state);
+        assert_eq!(restored.pin.digest, digest(&input.key, &input.definition));
+        assert!(restored.discussion.is_empty());
+        assert_eq!(restored.sign_offs[0].reviewer, "author@team");
+        let qa = restored.sign_offs.get(1..).unwrap();
+        assert_eq!(
+            restored.review_token,
+            review_token(
+                &restored.pin,
+                restored.state,
+                restored.lock_id.as_deref(),
+                &restored.evidence_digest,
+                qa,
+            )
+        );
+        if matches!(state, TypeState::Locked | TypeState::Released) {
+            assert_eq!(qa[0].reviewer, "qa@team");
+            assert_eq!(restored.reports[0].repo_url, "https://example.invalid/repo");
+            assert_eq!(restored.history[0].actor, "who");
+            assert_eq!(
+                store.export(&restored.pin).await.unwrap().definition_json,
+                canonical_definition(&input.definition)
+            );
+        }
+    }
+    let released_key = sample("Legacy", "1").key;
+    let restored = store.get(&released_key).await.unwrap();
     let db = Connection::open(&path).unwrap();
     assert_eq!(snapshot(&db), before);
+    let author = DiscussionAuthor {
+        name: "agent@team".into(),
+        attribution: AuthorAttribution::Submitted,
+    };
+    store
+        .append_comment(
+            restored.pin.clone(),
+            "released note".into(),
+            author.clone(),
+            43,
+        )
+        .await
+        .unwrap();
+    let commented = store.get(&released_key).await.unwrap();
+    assert_eq!(
+        commented.discussion,
+        [DiscussionEntry {
+            sequence: 1,
+            pin: restored.pin.clone(),
+            kind: DiscussionKind::Comment,
+            author,
+            text: "released note".into(),
+            at: 43
+        }]
+    );
+    for sql in [
+        "UPDATE discussion SET data='changed'",
+        "DELETE FROM discussion",
+        "INSERT OR REPLACE INTO discussion VALUES ('Legacy', '1', '1', 'changed')",
+    ] {
+        assert!(db.execute(sql, []).is_err(), "{sql}");
+    }
+    assert_eq!(store.get(&released_key).await.unwrap(), commented);
+    assert_eq!(snapshot(&db), before);
+    assert!(db.prepare("SELECT rowid FROM discussion").is_err());
     for table in ["contract_types", "sign_offs", "reports", "history"] {
         assert!(db.prepare(&format!("SELECT rowid FROM {table}")).is_err());
         assert!(
@@ -1266,4 +1369,313 @@ async fn guarded_add_checks_preconditions_before_review_mutation() {
         ErrorCode::StateConflict
     );
     assert_eq!(store.get(&released.pin.key).await.unwrap(), released);
+}
+
+fn decision(current: &StoredType, action: RejectionAction) -> RejectRequest {
+    RejectRequest {
+        target: group(Action::Lock, current).selection.remove(0),
+        action,
+        reason: "revise the definition".into(),
+    }
+}
+
+async fn decide(
+    store: &trus_store_sqlite::Store,
+    current: &StoredType,
+    action: RejectionAction,
+) -> Result<StoredType, Fault> {
+    store
+        .decide_rejection(
+            decision(current, action),
+            Actor {
+                name: "approver".into(),
+            },
+            20,
+        )
+        .await
+}
+
+#[tokio::test]
+async fn decisions_require_current_pin_state_and_token() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("decisions.db");
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(&path))
+        .await
+        .unwrap();
+    let input = sample("Decisions", "1");
+    let pin = store.put_draft(input).await.unwrap();
+    let draft = store.get(&pin.key).await.unwrap();
+    assert_eq!(
+        decide(&store, &draft, RejectionAction::Reject)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    sign(&store, &pin, "author@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let proposed = store.get(&pin.key).await.unwrap();
+
+    let mut wrong = proposed.clone();
+    wrong.pin.key.name = "absent".into();
+    assert_eq!(
+        decide(&store, &wrong, RejectionAction::Reject)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::NotFound
+    );
+    wrong.pin = proposed.pin.clone();
+    wrong.pin.digest = "f".repeat(64);
+    assert_eq!(
+        decide(&store, &wrong, RejectionAction::Reject)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::PinMismatch
+    );
+    wrong.pin = proposed.pin.clone();
+    wrong.review_token = "f".repeat(64);
+    assert_eq!(
+        decide(&store, &wrong, RejectionAction::Reject)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), proposed);
+
+    let locked = advance(&store, Action::Lock, &proposed)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(
+        decide(&store, &locked, RejectionAction::Reject)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), locked);
+    let proposed = advance(&store, Action::Unlock, &locked)
+        .await
+        .unwrap()
+        .remove(0);
+
+    let rejected = decide(&store, &proposed, RejectionAction::Reject)
+        .await
+        .unwrap();
+    assert_eq!(rejected.state, TypeState::Draft);
+    assert_eq!(rejected.sign_offs, proposed.sign_offs);
+    assert_eq!(
+        advance(&store, Action::Lock, &proposed)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(
+        decide(&store, &rejected, RejectionAction::Reject)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
+
+    let listed = store.list(None).await.unwrap().remove(0);
+    assert_eq!(listed.state, TypeState::Draft);
+    let reason = listed.current_rejection.unwrap();
+    assert_eq!(reason.pin, pin);
+    assert_eq!(
+        reason.author,
+        DiscussionAuthor {
+            name: "approver".into(),
+            attribution: AuthorAttribution::Session
+        }
+    );
+    assert_eq!(reason.text, "revise the definition");
+    assert_eq!(reason.kind, DiscussionKind::Rejected);
+
+    let withdrawn = decide(&store, &rejected, RejectionAction::Withdraw)
+        .await
+        .unwrap();
+    assert_eq!(withdrawn.state, TypeState::Draft);
+    assert_eq!(withdrawn.sign_offs, proposed.sign_offs);
+    assert_eq!(withdrawn.discussion[0], reason);
+    assert_eq!(withdrawn.discussion[1].kind, DiscussionKind::Withdrawal);
+    assert!(
+        store.list(None).await.unwrap()[0]
+            .current_rejection
+            .is_none()
+    );
+    assert_eq!(
+        decide(&store, &withdrawn, RejectionAction::Withdraw)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), withdrawn);
+
+    sign(&store, &pin, "author@team", Outcome::Pass)
+        .await
+        .unwrap();
+    let reviewed_again = store.get(&pin.key).await.unwrap();
+    assert_eq!(reviewed_again.state, TypeState::Proposed);
+    assert_eq!(
+        advance(&store, Action::Lock, &proposed)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), reviewed_again);
+    let rejected_again = decide(&store, &reviewed_again, RejectionAction::Reject)
+        .await
+        .unwrap();
+    assert_eq!(
+        decide(&store, &rejected, RejectionAction::Withdraw)
+            .await
+            .unwrap_err()
+            .code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&pin.key).await.unwrap(), rejected_again);
+}
+
+#[tokio::test]
+async fn rejection_survives_drop_and_only_allows_corrected_adds() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("corrections.db"),
+    ))
+    .await
+    .unwrap();
+    for (name, guarded) in [("Ordinary", false), ("Guarded", true)] {
+        let input = sample(name, "1");
+        let pin = store.put_draft(input.clone()).await.unwrap();
+        let author = DiscussionAuthor {
+            name: "agent@team".into(),
+            attribution: AuthorAttribution::Submitted,
+        };
+        store
+            .append_comment(pin.clone(), "draft note".into(), author.clone(), 1)
+            .await
+            .unwrap();
+        sign(&store, &pin, "author@team", Outcome::Pass)
+            .await
+            .unwrap();
+        let proposed = store.get(&pin.key).await.unwrap();
+        store
+            .append_comment(pin.clone(), "proposed note".into(), author.clone(), 2)
+            .await
+            .unwrap();
+        let rejected = decide(&store, &proposed, RejectionAction::Reject)
+            .await
+            .unwrap();
+        let mut request = input.clone();
+        request.if_draft_digest = guarded.then(|| pin.digest.clone());
+        let fault = store.put_draft(request.clone()).await.unwrap_err();
+        assert_eq!(fault.code, ErrorCode::StateConflict);
+        assert_eq!(fault.message, "pin is rejected");
+        assert_eq!(
+            sign(&store, &pin, "author@team", Outcome::Pass)
+                .await
+                .unwrap_err(),
+            fault
+        );
+        assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
+
+        let mut stale_identical = request.clone();
+        stale_identical.if_draft_digest = Some("f".repeat(64));
+        assert_eq!(
+            store.put_draft(stale_identical).await.unwrap_err().code,
+            ErrorCode::PinMismatch
+        );
+        assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
+
+        request.definition.model = "corrected".into();
+        request.schema_match.model_hash = sha256_hex(b"corrected");
+        let mut stale = request.clone();
+        stale.if_draft_digest = Some("f".repeat(64));
+        assert_eq!(
+            store.put_draft(stale).await.unwrap_err().code,
+            ErrorCode::PinMismatch
+        );
+        assert_eq!(store.get(&pin.key).await.unwrap(), rejected);
+        let corrected = store.put_draft(request).await.unwrap();
+        let current = store.get(&pin.key).await.unwrap();
+        assert_eq!(current.pin, corrected);
+        assert!(current.sign_offs.is_empty());
+        assert_eq!(current.discussion, rejected.discussion);
+        assert!(
+            store
+                .list(None)
+                .await
+                .unwrap()
+                .iter()
+                .find(|item| item.pin == corrected)
+                .unwrap()
+                .current_rejection
+                .is_none()
+        );
+        assert_eq!(
+            store
+                .append_comment(pin.clone(), "stale".into(), author.clone(), 3)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::PinMismatch
+        );
+        sign(&store, &corrected, "author@team", Outcome::Pass)
+            .await
+            .unwrap();
+        let proposed = store.get(&pin.key).await.unwrap();
+        let locked = advance(&store, Action::Lock, &proposed)
+            .await
+            .unwrap()
+            .remove(0);
+        store
+            .append_comment(corrected.clone(), "locked note".into(), author.clone(), 4)
+            .await
+            .unwrap();
+        let commented = store.get(&pin.key).await.unwrap();
+        assert_eq!(locked.review_token, commented.review_token);
+        assert_eq!(
+            commented
+                .discussion
+                .iter()
+                .map(|entry| entry.sequence)
+                .collect::<Vec<_>>(),
+            [1, 2, 3, 4]
+        );
+        assert_eq!(commented.discussion[3].pin, corrected);
+        advance(&store, Action::Unlock, &commented).await.unwrap();
+
+        store.drop_unlocked(&pin.key).await.unwrap();
+        assert_eq!(
+            store.get(&pin.key).await.unwrap_err().code,
+            ErrorCode::NotFound
+        );
+        assert_eq!(
+            store
+                .append_comment(pin.clone(), "absent".into(), author, 5)
+                .await
+                .unwrap_err()
+                .code,
+            ErrorCode::NotFound
+        );
+        assert_eq!(store.put_draft(input).await.unwrap(), pin);
+        let readded = store.get(&pin.key).await.unwrap();
+        assert_eq!(readded.discussion, commented.discussion);
+        assert_eq!(
+            sign(&store, &pin, "author@team", Outcome::Pass)
+                .await
+                .unwrap_err(),
+            fault
+        );
+        assert_eq!(store.get(&pin.key).await.unwrap(), readded);
+    }
 }

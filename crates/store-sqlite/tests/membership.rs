@@ -76,26 +76,24 @@ async fn schema_check_fails_on_unblessed_migration() {
     std::fs::write(&snapshot, original).expect("baseline snapshot");
     let migrations = root.path().join("migrations");
     std::fs::create_dir(&migrations).expect("migration directory");
-    std::fs::copy(
-        concat!(env!("CARGO_MANIFEST_DIR"), "/migrations/0001_widgets.sql"),
-        migrations.join("0001_widgets.sql"),
-    )
-    .expect("original migration");
-    std::fs::copy(
-        concat!(env!("CARGO_MANIFEST_DIR"), "/migrations/0002_contracts.sql"),
-        migrations.join("0002_contracts.sql"),
-    )
-    .expect("contract migration");
-    std::fs::copy(
-        concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/migrations/0003_contract_identity.sql"
-        ),
-        migrations.join("0003_contract_identity.sql"),
-    )
-    .expect("identity migration");
+    let production = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+    let mut latest = 0;
+    for entry in std::fs::read_dir(production).expect("production migrations") {
+        let entry = entry.expect("migration entry");
+        if entry
+            .path()
+            .extension()
+            .is_some_and(|extension| extension == "sql")
+        {
+            let filename = entry.file_name();
+            let filename = filename.to_str().expect("migration filename");
+            let (version, _) = filename.split_once('_').expect("migration prefix");
+            latest = latest.max(version.parse::<u64>().expect("migration number"));
+            std::fs::copy(entry.path(), migrations.join(filename)).expect("copy migration");
+        }
+    }
     std::fs::write(
-        migrations.join("0004_planted.sql"),
+        migrations.join(format!("{:04}_planted.sql", latest + 1)),
         "CREATE TABLE planted (id TEXT NOT NULL);\n",
     )
     .expect("planted migration");

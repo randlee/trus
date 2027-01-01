@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import Evidence from './Evidence.vue';
+import Discussion from './Discussion.vue';
 import type { TypeTab } from './routes';
 import { compareFields, projectFields, type SchemaField } from './schemaFields';
-import type { Action, StoredType, TypeSummary } from './wire';
+import type { Action, SessionInfo, StoredType, TypeSummary } from './wire';
 import { displayStatus, evidenceCases, readable } from './state';
 
-const props = defineProps<{ item: StoredType | null; summary: TypeSummary | null; previous: StoredType | null; open: (name: string, version: string) => void; tab: TypeTab; language?: string; versions?: string[] }>();
-const emit = defineEmits<{ review: [action: Action, keys: { name: string; version: string }[]]; tab: [tab: TypeTab]; language: [language: string] }>();
+const props = defineProps<{ item: StoredType | null; summary: TypeSummary | null; previous: StoredType | null; open: (name: string, version: string) => void; tab: TypeTab; language?: string; versions?: string[]; session?: SessionInfo; discussionBusy?: boolean }>();
+const emit = defineEmits<{ review: [action: Action, keys: { name: string; version: string }[]]; tab: [tab: TypeTab]; language: [language: string]; comment: [text: string]; decision: [action: 'reject' | 'withdraw', reason: string] }>();
+function forwardDecision(action: 'reject' | 'withdraw', reason: string) { emit('decision', action, reason); }
 const tabs: TypeTab[] = ['overview', 'changes', 'code', 'evidence', 'history'];
 const fields = computed(() => projectFields(props.item?.definition.schema ?? ''));
 const priorUnavailable = computed(() => {
@@ -211,7 +213,7 @@ function diff(before: string, after: string) {
       <h2>Evidence</h2>
       <Evidence :item="item" />
     </section>
-    <section v-if="tab === 'history'" :id="`history-${item.pin.digest}`" class="type-card"><h2>History</h2><ol><li v-for="(entry, index) in item.history" :key="`${entry.at}/${entry.action}/${entry.actor}/${index}`">{{ entry.action }} · {{ entry.actor }} · {{ readable(entry.at) }}</li></ol></section>
+    <section v-if="tab === 'history'" :id="`history-${item.pin.digest}`" class="type-card"><h2>History</h2><ol><li v-for="(entry, index) in item.history" :key="`${entry.at}/${entry.action}/${entry.actor}/${index}`">{{ entry.action }} · {{ entry.actor }} · {{ readable(entry.at) }}</li></ol><Discussion :item="item" :summary="summary" :session="session" :busy="discussionBusy ?? false" @comment="emit('comment', $event)" @decision="forwardDecision" /></section>
   </section>
 </template>
 <style scoped>

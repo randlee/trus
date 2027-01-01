@@ -275,7 +275,9 @@ async fn exchange(args: &[&str], status: u16, response: &Value) -> (String, Vec<
     let endpoint = format!("tcp:{}", listener.local_addr().unwrap());
     let mut argv = vec!["--endpoint".to_owned(), endpoint];
     argv.extend(args.iter().map(|value| (*value).to_owned()));
-    let trus_cli::Command::Op(operation) = trus_cli::parse(&argv).unwrap() else {
+    let trus_cli::Command::Op(operation) =
+        trus_cli::parse_with_identity(&argv, Some("agent"), Some("team")).unwrap()
+    else {
         panic!("expected report-only operation");
     };
     let serve = async {
@@ -346,6 +348,22 @@ async fn list_and_show_use_get_with_exact_queries_and_existing_outputs() {
     assert_eq!(&envelope, shown);
     assert_eq!(envelope["data"]["state"], "proposed");
     assert_eq!(envelope["data"]["sign_offs"][0]["reviewer"], "author@team");
+
+    let mut discussed = shown.clone();
+    discussed["data"]["discussion"] = serde_json::json!([
+        {"pin":"earlier", "text":"first"}, {"pin":"current", "text":"second"}
+    ]);
+    let (_, _, passed, output) = exchange(
+        &["show", "Rust::Type", "--version", "0.10"],
+        200,
+        &discussed,
+    )
+    .await;
+    assert!(passed);
+    assert_eq!(
+        serde_json::from_str::<Value>(&output).unwrap()["discussion"],
+        discussed["data"]["discussion"]
+    );
 
     let fault =
         serde_json::json!({"ok":false,"error":{"code":"NOT_FOUND","message":"type not found"}});
@@ -470,7 +488,42 @@ async fn only_the_definition_flag_supplies_the_guard() {
     }
     let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(help.contains(
-        "Insert if absent, or replace only an unreviewed Draft with the supplied digest"
+        "Insert if absent, or replace an unreviewed Draft with the expected digest; an actively rejected Draft requires a different definition and matching expected digest"
     ));
     assert_eq!(rejects(&["show", "Rust::Type"]).exit_code, 2);
+}
+
+#[tokio::test]
+async fn comment_uses_checked_environment_identity_and_plain_text() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("comment.txt");
+    std::fs::write(&path, "plain text\nnot JSON").unwrap();
+    let digest = "a".repeat(64);
+    let args = [
+        "comment",
+        "Rust::Type",
+        "--version",
+        "0.10",
+        "--digest",
+        &digest,
+        "--file",
+        path.to_str().unwrap(),
+    ];
+    let argv: Vec<String> = args.iter().map(|s| (*s).into()).collect();
+    for (identity, team) in [
+        (None, Some("team")),
+        (Some("bad name"), Some("team")),
+        (Some("agent"), None),
+        (Some("agent"), Some("bad team")),
+    ] {
+        assert!(trus_cli::parse_with_identity(&argv, identity, team).is_err());
+    }
+    let response = serde_json::json!({"ok":true,"data":{}});
+    let (line, bytes, passed, _) = exchange(&args, 200, &response).await;
+    assert!(passed);
+    assert_eq!(line, "POST /trus/types/comment HTTP/1.1\r\n");
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).unwrap(),
+        serde_json::json!({"pin":{"key":{"name":"Rust::Type","version":"0.10"},"digest":digest},"text":"plain text\nnot JSON","submitted_by":"agent@team"})
+    );
 }
