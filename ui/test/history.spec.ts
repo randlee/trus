@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect, test, type APIResponse } from '@playwright/test';
 import type { AddRequest, EvidenceRequest, GroupReview, Pin, StoredType, TrusResponse } from '../src/contracts/wire';
-import type { ActivityPage } from '../src/contracts/historyWire';
+import type { ActivityPage } from '../src/contracts/wire';
 import { fixtureApprover, startDaemon, stopDaemon } from './daemon';
 
 let daemon: Awaited<ReturnType<typeof startDaemon>>;
@@ -36,7 +36,10 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   expect(first.events.every(event => event.actor === null)).toBe(true);
 
   await page.goto(`${daemon.url}/#/history`);
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByRole('heading', { name: 'History', exact: true })).toBeVisible();
+  const main = page.getByRole('main');
+  expect(await main.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   const loadMore = page.getByRole('button', { name: 'Load more' });
   await expect(loadMore).toBeVisible();
   await expect(page.getByRole('link', { name: /Rust::Batch/ })).toHaveCount(0);
@@ -48,9 +51,12 @@ test('built History groups anonymous writes, opens exact pins, and keeps Propose
   await expect(batchRows).toHaveCount(days.filter((day, index) => day !== days[index - 1]).length);
   const grouped = await batchRows.locator('h2').allTextContents();
   expect(grouped.reduce((total, label) => total + (Number.parseInt(label, 10) || 1), 0)).toBe(100);
-  await batchRows.first().locator('summary').click();
+  const batchSummary = batchRows.first().locator('summary');
+  await batchSummary.focus();
+  await expect(batchSummary).toBeFocused();
+  await batchSummary.press('Enter');
   await expect(page.getByRole('link', { name: /Rust::Batch/ }).first()).toBeVisible();
-  await batchRows.first().locator('summary').click();
+  await batchSummary.press('Enter');
   await expect(page.getByRole('link', { name: /Rust::Batch/ })).toHaveCount(0);
 
   const stale = await add(draft('Rust::Stale'));

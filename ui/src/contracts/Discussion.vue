@@ -6,12 +6,12 @@ import { samePin, type SessionInfo, type StoredType, type TypeSummary } from './
 const props = defineProps<{ item: StoredType; summary: TypeSummary; session?: SessionInfo; busy: boolean; write: { comment: (text: string) => Promise<boolean>; decision: (action: 'reject' | 'withdraw', reason: string) => Promise<boolean> } }>();
 const draft = ref('');
 const activeRejection = computed(() => props.summary.current_rejection && samePin(props.summary.current_rejection.pin, props.item.pin) ? props.summary.current_rejection : null);
+const eligibleDecision = computed(() => props.item.state === 'proposed' && !activeRejection.value ? 'reject' : props.item.state === 'draft' && activeRejection.value ? 'withdraw' : null);
 const current = (entry: NonNullable<StoredType['discussion']>[number]) => samePin(entry.pin, props.item.pin);
 async function send(action: 'comment' | 'reject' | 'withdraw') {
   const text = draft.value;
   if (!text.trim() || !props.session || props.busy) return;
-  const eligible = action === 'comment' || (action === 'reject' && props.item.state === 'proposed' && !activeRejection.value) ||
-    (action === 'withdraw' && props.item.state === 'draft' && !!activeRejection.value);
+  const eligible = action === 'comment' || action === eligibleDecision.value;
   if (eligible && await (action === 'comment' ? props.write.comment(text) : props.write.decision(action, text)) && draft.value === text) draft.value = '';
 }
 </script>
@@ -25,8 +25,8 @@ async function send(action: 'comment' | 'reject' | 'withdraw') {
     </li></ol>
     <div v-if="session" class="discussion-composer"><label for="discussion-draft">Comment, rejection reason, or withdrawal reason</label><textarea id="discussion-draft" v-model="draft" rows="10"></textarea>
       <div class="discussion-composer__actions"><button type="button" :disabled="busy || !draft.trim()" @click="send('comment')">Comment</button>
-        <button v-if="item.state === 'proposed' && !activeRejection" type="button" :disabled="busy || !draft.trim()" @click="send('reject')">Reject proposal</button>
-        <button v-else-if="item.state === 'draft' && activeRejection" type="button" :disabled="busy || !draft.trim()" @click="send('withdraw')">Withdraw rejection</button></div>
+        <button v-if="eligibleDecision === 'reject'" type="button" :disabled="busy || !draft.trim()" @click="send('reject')">Reject proposal</button>
+        <button v-else-if="eligibleDecision === 'withdraw'" type="button" :disabled="busy || !draft.trim()" @click="send('withdraw')">Withdraw rejection</button></div>
     </div>
   </section>
 </template>

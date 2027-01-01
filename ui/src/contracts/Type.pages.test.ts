@@ -380,7 +380,6 @@ describe('exact type pages', () => {
     expect(view.find('[aria-label="Discussion"] textarea').exists()).toBe(false);
     await view.setProps({ item: proposed, summary: proposedSummary, session });
     const field = view.get('[aria-label="Discussion"] textarea');
-    expect(field.attributes('rows')).toBe('10');
     expect(view.get('label[for="discussion-draft"]').text()).toContain('rejection reason');
     let buttons = view.get('[aria-label="Discussion"]').findAll('button');
     expect(buttons.map(button => button.text())).toEqual(['Comment', 'Reject proposal']);

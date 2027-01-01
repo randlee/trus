@@ -11,12 +11,11 @@ import rust from 'highlight.js/lib/languages/rust';
 const props = defineProps<{ code: string; language?: string }>();
 const grammars = { c, csharp, go, json, python, rust } as const;
 for (const [name, grammar] of Object.entries(grammars)) if (!hljs.getLanguage(name)) hljs.registerLanguage(name, grammar);
-const aliases: Record<string, keyof typeof grammars> = { 'c-abi': 'c', 'c#': 'csharp', cs: 'csharp' };
+const aliases = new Map([['c-abi', 'c'], ['c#', 'csharp'], ['cs', 'csharp']]);
 const highlighted = computed(() => {
-  const language = props.language?.trim().toLowerCase();
-  if (!language) return null;
-  const grammar = aliases[language] ?? (language in grammars ? language as keyof typeof grammars : undefined);
-  return grammar ? hljs.highlight(props.code, { language: grammar, ignoreIllegals: true }).value : null;
+  const requested = props.language?.trim().toLowerCase();
+  const language = requested && (aliases.get(requested) ?? requested);
+  return language && hljs.getLanguage(language) ? hljs.highlight(props.code, { language, ignoreIllegals: true }).value : null;
 });
 </script>
 <template>

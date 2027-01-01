@@ -36,9 +36,9 @@ describe('CodeBlock', () => {
     expect(view.find(`.${token}`).exists()).toBe(true);
   });
 
-  it('renders markup-like source literally when its language is unsupported', () => {
+  it.each(['unknown-format', 'constructor', '__proto__'])('renders markup-like source literally for unsupported %s', language => {
     const code = '<img src=x onerror=alert(1)>\n</script>';
-    const view = mount(CodeBlock, { props: { code, language: 'unknown-format' } });
+    const view = mount(CodeBlock, { props: { code, language } });
     expect(view.get('code').element.textContent).toBe(code);
     expect(view.find('img').exists()).toBe(false);
     expect(view.find('span').exists()).toBe(false);
