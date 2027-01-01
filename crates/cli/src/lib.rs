@@ -627,10 +627,7 @@ fn fault_text(fault: Fault, json: bool) -> String {
 }
 
 fn unavailable() -> Fault {
-    Fault {
-        code: ErrorCode::Unavailable,
-        message: "unexpected daemon response".into(),
-    }
+    local_fault("unexpected daemon response")
 }
 
 fn contract_reply(path: &str, mut body: Value, json: bool) -> (ExitCode, String) {
@@ -1188,37 +1185,32 @@ mod operation_tests {
     }
 }
 
-fn local_result(result: Result<(), String>, json: bool) -> ExitCode {
-    match result {
-        Ok(()) => {
-            if json {
-                println!("{}", json!(TrusResponse::Ok(())));
-            }
-            ExitCode::SUCCESS
-        }
-        Err(message) => {
-            if json {
-                eprintln!(
-                    "{}",
-                    fault_text(
-                        Fault {
-                            code: ErrorCode::Unavailable,
-                            message
-                        },
-                        true
-                    )
-                );
-            } else {
-                eprintln!("{message}");
-            }
-            ExitCode::from(1)
-        }
+fn local_fault(error: impl ToString) -> Fault {
+    Fault {
+        code: ErrorCode::Unavailable,
+        message: error.to_string(),
     }
+}
+
+fn local_result(result: Result<(), Fault>, json: bool) -> ExitCode {
+    if let Err(fault) = result {
+        let diagnostic = if json {
+            fault_text(fault, true)
+        } else {
+            fault.message
+        };
+        eprintln!("{diagnostic}");
+        return ExitCode::from(1);
+    }
+    if json {
+        println!("{}", json!(TrusResponse::Ok(())));
+    }
+    ExitCode::SUCCESS
 }
 
 /// Verify a portable bundle locally.
 pub fn verify(path: &Path, json: bool) -> ExitCode {
-    local_result(bundle::verify_target(path).map_err(|e| e.to_string()), json)
+    local_result(bundle::verify_target(path).map_err(local_fault), json)
 }
 
 /// Export the initially selected catalogue state as a portable bundle.

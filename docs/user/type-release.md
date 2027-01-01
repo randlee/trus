@@ -287,7 +287,8 @@ when its `pin.json` is alongside it. Verification runs locally.
 
 For both bundle export and local verification, `--json` writes the success
 envelope with `data: null` to stdout. An operation failure exits nonzero and
-writes an `UNAVAILABLE` envelope with the diagnostic to stderr.
+writes a failure envelope with the diagnostic to stderr. Bundle export preserves
+the daemon fault code. Local failures use `UNAVAILABLE`.
 
 ## Comment on an exact pin
 
