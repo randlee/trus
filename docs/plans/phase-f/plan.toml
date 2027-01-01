@@ -38,3 +38,14 @@ sprint_count = 0
 critical_path = 0
 width = 0
 must_follow = 0
+
+
+# Estimated production growth against measured baselines, before implementation.
+[estimated_growth]
+schema = 85
+api-types = 9
+store-sqlite = 169
+service = 66
+daemon = 78
+cli = 260
+web = 160
