@@ -88,4 +88,4 @@ cli = 754
 daemon = 1607
 schema = 748
 service = 320
-store-sqlite = 949
+store-sqlite = 951

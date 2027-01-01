@@ -215,6 +215,19 @@ async fn state_evidence_and_atomic_release() {
         .await
         .unwrap()
         .remove(0);
+    for fault in [
+        store.put_draft(req.clone()).await.unwrap_err(),
+        store.drop_unlocked(&pin.key).await.unwrap_err(),
+        sign(&store, &pin, "new@team", Outcome::Pass)
+            .await
+            .unwrap_err(),
+    ] {
+        assert_eq!(
+            (fault.code, fault.message.as_str()),
+            (ErrorCode::StateConflict, "type is locked")
+        );
+    }
+    assert_eq!(store.get(&pin.key).await.unwrap(), locked);
     assert_eq!(
         store.export(&pin).await.unwrap().definition_json,
         canonical_definition(&req.definition)
@@ -266,17 +279,18 @@ async fn state_evidence_and_atomic_release() {
         .remove(0);
     assert_eq!(released.state, TypeState::Released);
     assert_eq!(released.history.last().unwrap().actor, "approver");
-    assert_eq!(
-        store.put_draft(req).await.unwrap_err().code,
-        ErrorCode::StateConflict
-    );
-    assert_eq!(
+    for fault in [
+        store.put_draft(req).await.unwrap_err(),
+        store.drop_unlocked(&pin.key).await.unwrap_err(),
         sign(&store, &pin, "new@team", Outcome::Pass)
             .await
-            .unwrap_err()
-            .code,
-        ErrorCode::StateConflict
-    );
+            .unwrap_err(),
+    ] {
+        assert_eq!(
+            (fault.code, fault.message.as_str()),
+            (ErrorCode::StateConflict, "type is released")
+        );
+    }
     assert_eq!(store.get(&pin.key).await.unwrap(), released);
 }
 
@@ -717,6 +731,18 @@ async fn catalogue_uses_kind_specific_sorted_summaries() {
     .unwrap();
     for (name, kind, schema, expected) in [
         ("Enum", "enum", r#"{"enum":["z","a"]}"#, "enum: a, z"),
+        (
+            "NumericEnum",
+            "enum",
+            r#"{"enum":[8,10,12]}"#,
+            "enum: 8, 10, 12",
+        ),
+        (
+            "MixedEnum",
+            "enum",
+            r#"{"enum":[10,"z",8,"a"]}"#,
+            "enum: 10, \"z\", 8, \"a\"",
+        ),
         (
             "Struct",
             "struct",

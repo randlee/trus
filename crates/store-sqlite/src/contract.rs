@@ -116,6 +116,13 @@ fn number(value: &str) -> Result<Option<u64>, StorageError> {
 fn read_state(row: &TypeRow) -> Result<TypeState, StorageError> {
     serde_json::from_value(serde_json::json!(row.0[2])).map_err(|e| codes::invalid(e.to_string()))
 }
+fn editable(row: &TypeRow) -> Result<(), StorageError> {
+    match read_state(row)? {
+        TypeState::Draft | TypeState::Proposed => Ok(()),
+        TypeState::Locked => Err(err(ErrorCode::StateConflict, "type is locked")),
+        TypeState::Released => Err(err(ErrorCode::StateConflict, "type is released")),
+    }
+}
 async fn row_for<T: Tx>(tx: &mut T, k: &TypeKey) -> Result<TypeRow, StorageError> {
     tx.get::<TypeRow>(&key(k))
         .await?
@@ -316,9 +323,7 @@ impl ContractStore for Store {
             let input = input.clone();
             Box::pin(async move {
                 if let Some(old) = tx.get::<TypeRow>(&key(&input.key)).await? {
-                    if !matches!(read_state(&old)?, TypeState::Draft | TypeState::Proposed) {
-                        return Err(err(ErrorCode::StateConflict, "type is locked"));
-                    }
+                    editable(&old)?;
                     clear_stage(tx, &input.key, SignOffStage::First).await?;
                 }
                 let p = Pin {
@@ -348,9 +353,7 @@ impl ContractStore for Store {
             Box::pin(async move {
                 let mut row = row_for(tx, &input.pin.key).await?;
                 checked(&row, &input.pin)?;
-                if !matches!(read_state(&row)?, TypeState::Draft | TypeState::Proposed) {
-                    return Err(err(ErrorCode::StateConflict, "type is locked"));
-                }
+                editable(&row)?;
                 let stored = load(tx, &row).await?;
                 if stored.state == TypeState::Draft
                     && input.outcome == Outcome::Pass
@@ -397,9 +400,7 @@ impl ContractStore for Store {
             let k = k.clone();
             Box::pin(async move {
                 let row = row_for(tx, &k).await?;
-                if !matches!(read_state(&row)?, TypeState::Draft | TypeState::Proposed) {
-                    return Err(err(ErrorCode::StateConflict, "type is locked"));
-                }
+                editable(&row)?;
                 tx.delete_where::<SignRow>(&filter(&k)).await?;
                 tx.delete_where::<ReportRow>(&filter(&k)).await?;
                 tx.delete_where::<HistoryRow>(&filter(&k)).await?;
@@ -737,8 +738,12 @@ fn summary(d: &Definition, schema: Option<&serde_json::Value>) -> String {
         .and_then(|v| v.as_array())
         .filter(|_| d.kind == "enum")
     {
-        let mut values: Vec<_> = values.iter().filter_map(|v| v.as_str()).collect();
-        values.sort();
+        let mut strings: Vec<_> = values.iter().filter_map(Json::as_str).collect();
+        if strings.len() == values.len() {
+            strings.sort();
+            return format!("enum: {}", strings.join(", "));
+        }
+        let values: Vec<_> = values.iter().map(Json::to_string).collect();
         return format!("enum: {}", values.join(", "));
     }
     if let Some(props) = schema
