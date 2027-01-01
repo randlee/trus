@@ -7,15 +7,16 @@ use crate::contract::*;
 /// Complete arguments recorded for a call to the store port.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StoreCall {
+    ActivityPage(ActivityQuery),
     Get(TypeKey),
     Export(Pin),
     List(Option<String>),
-    PutDraft(AddRequest),
+    PutDraft(AddRequest, u64, Option<String>),
     FirstReview(FirstReview, u64),
     AppendComment(Pin, String, DiscussionAuthor, u64),
     DecideRejection(RejectRequest, Actor, u64),
-    DropUnlocked(TypeKey),
-    RecordEvidence(EvidenceRequest, u64),
+    DropUnlocked(TypeKey, u64, Option<String>),
+    RecordEvidence(EvidenceRequest, u64, Option<String>),
     Review(GroupRequest),
     Transition(TransitionRequest),
 }
@@ -23,6 +24,7 @@ pub enum StoreCall {
 /// Preset results for each store method. Unconfigured methods return Unavailable.
 #[derive(Default)]
 pub struct StoreResults {
+    pub activity_page: Option<Result<ActivityPage, Fault>>,
     pub get: Option<Result<StoredType, Fault>>,
     pub export: Option<Result<ExportDocument, Fault>>,
     pub list: Option<Result<Vec<TypeSummary>, Fault>>,
@@ -70,6 +72,12 @@ impl RecordingStore {
     }
 }
 
+impl ContractActivityRead for RecordingStore {
+    async fn activity_page(&self, query: ActivityQuery) -> Result<ActivityPage, Fault> {
+        self.record(StoreCall::ActivityPage(query), &self.results.activity_page)
+    }
+}
+
 impl ContractStore for RecordingStore {
     async fn get(&self, key: &TypeKey) -> Result<StoredType, Fault> {
         self.record(StoreCall::Get(key.clone()), &self.results.get)
@@ -86,8 +94,16 @@ impl ContractStore for RecordingStore {
         )
     }
 
-    async fn put_draft(&self, input: AddRequest) -> Result<Pin, Fault> {
-        self.record(StoreCall::PutDraft(input), &self.results.put_draft)
+    async fn put_draft(
+        &self,
+        input: AddRequest,
+        at: u64,
+        submitted_actor: Option<&str>,
+    ) -> Result<Pin, Fault> {
+        self.record(
+            StoreCall::PutDraft(input, at, submitted_actor.map(str::to_owned)),
+            &self.results.put_draft,
+        )
     }
 
     async fn first_review(&self, input: FirstReview, at: u64) -> Result<(), Fault> {
@@ -122,16 +138,26 @@ impl ContractStore for RecordingStore {
         )
     }
 
-    async fn drop_unlocked(&self, key: &TypeKey) -> Result<(), Fault> {
+    async fn drop_unlocked(
+        &self,
+        key: &TypeKey,
+        at: u64,
+        submitted_actor: Option<&str>,
+    ) -> Result<(), Fault> {
         self.record(
-            StoreCall::DropUnlocked(key.clone()),
+            StoreCall::DropUnlocked(key.clone(), at, submitted_actor.map(str::to_owned)),
             &self.results.drop_unlocked,
         )
     }
 
-    async fn record_evidence(&self, input: EvidenceRequest, at: u64) -> Result<(), Fault> {
+    async fn record_evidence(
+        &self,
+        input: EvidenceRequest,
+        at: u64,
+        submitted_actor: Option<&str>,
+    ) -> Result<(), Fault> {
         self.record(
-            StoreCall::RecordEvidence(input, at),
+            StoreCall::RecordEvidence(input, at, submitted_actor.map(str::to_owned)),
             &self.results.record_evidence,
         )
     }

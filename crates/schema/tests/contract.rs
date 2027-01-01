@@ -338,3 +338,61 @@ fn discussion_fields_are_optional_and_preserve_the_wire_shapes() {
         list[0]
     );
 }
+
+#[test]
+fn activity_query_validates_bounded_pages_and_positive_sqlite_cursors() {
+    assert_eq!(ActivityQuery::new(None, None).unwrap().limit, 50);
+    for limit in [1, 100] {
+        assert_eq!(
+            ActivityQuery::new(Some("9223372036854775807"), Some(limit))
+                .unwrap()
+                .limit,
+            limit
+        );
+    }
+    for value in ["", "0", "-1", "+1", " 1", "1e3", "9223372036854775808"] {
+        assert_eq!(
+            ActivityQuery::new(Some(value), None).unwrap_err().code,
+            ErrorCode::InputInvalid,
+            "{value}"
+        );
+    }
+    for limit in [0, 101, u16::MAX] {
+        assert_eq!(
+            ActivityQuery::new(None, Some(limit)).unwrap_err().code,
+            ErrorCode::InputInvalid
+        );
+    }
+    for before in [9, 10, 9_007_199_254_741_005] {
+        assert_eq!(
+            ActivityQuery::new(Some(&before.to_string()), None)
+                .unwrap()
+                .before,
+            Some(before)
+        );
+    }
+}
+
+#[cfg(feature = "test-support")]
+#[tokio::test]
+async fn activity_read_port_records_the_exact_query() {
+    use trus_schema::contract_test_support::{RecordingStore, StoreCall, StoreResults};
+    let fixture: Value =
+        serde_json::from_str(include_str!("../../../ui/test/history-wire.json")).unwrap();
+    let page: ActivityPage = serde_json::from_value(fixture["response"]["data"].clone()).unwrap();
+    let store = RecordingStore::new(StoreResults {
+        activity_page: Some(Ok(page.clone())),
+        ..StoreResults::default()
+    });
+    let query = ActivityQuery::new(Some("9007199254741005"), Some(2)).unwrap();
+    assert_eq!(store.activity_page(query).await.unwrap(), page);
+    assert_eq!(store.calls(), [StoreCall::ActivityPage(query)]);
+}
+
+#[cfg(feature = "openapi")]
+#[test]
+fn history_openapi_cursor_is_a_string() {
+    use utoipa::PartialSchema;
+    let schema = serde_json::to_value(ActivityEvent::schema()).unwrap();
+    assert_eq!(schema["properties"]["id"]["type"], "string");
+}

@@ -558,6 +558,110 @@ pub trait Clock: Send + Sync {
     fn now_seconds(&self) -> u64;
 }
 
+/// A positive SQLite sequence carried on the wire as decimal text.
+pub type ActivityCursor = String;
+
+/// Pagination for the activity read, with an exclusive cursor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActivityQuery {
+    pub before: Option<i64>,
+    pub limit: u16,
+}
+
+impl ActivityQuery {
+    pub fn new(before: Option<&str>, limit: Option<u16>) -> Result<Self, Fault> {
+        let limit = limit.unwrap_or(50);
+        if !(1..=100).contains(&limit) {
+            return Err(invalid("activity limit must be between 1 and 100"));
+        }
+        let before = before
+            .map(|text| {
+                text.parse::<i64>()
+                    .ok()
+                    .filter(|value| *value > 0 && text.bytes().all(|byte| byte.is_ascii_digit()))
+                    .ok_or_else(|| invalid("expected a positive decimal activity cursor"))
+            })
+            .transpose()?;
+        Ok(Self { before, limit })
+    }
+}
+
+/// Successful contract transaction kind.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum ActivityAction {
+    Add,
+    Replace,
+    Drop,
+    FirstReview,
+    Propose,
+    Qa,
+    Comment,
+    Reject,
+    Withdraw,
+    Report,
+    Lock,
+    Unlock,
+    Release,
+}
+
+/// The same attributed identity used by discussion entries.
+pub type ActivityActor = DiscussionAuthor;
+
+/// Target as recorded, with its current availability.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ActivityTarget {
+    /// Type key selected for the transaction.
+    pub key: TypeKey,
+    /// Exact digest recorded at write time, when available.
+    #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
+    pub digest: Option<Digest>,
+    /// Whether the recorded target is currently available.
+    pub available: bool,
+}
+
+/// One event for a successful transaction or batch.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ActivityEvent {
+    /// Stable event sequence.
+    #[cfg_attr(feature = "openapi", schema(value_type = String))]
+    pub id: ActivityCursor,
+    /// Server-accepted time in Unix seconds.
+    pub at: u64,
+    /// Recorded transaction kind.
+    pub action: ActivityAction,
+    /// Report or review outcome, when present.
+    pub outcome: Option<Outcome>,
+    /// Attributed identity, when known.
+    pub actor: Option<ActivityActor>,
+    /// Report repository, separate from the actor.
+    pub repository: Option<String>,
+    /// Targets in transaction order.
+    pub targets: Vec<ActivityTarget>,
+}
+
+/// A page of events ordered by descending sequence.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ActivityPage {
+    /// Newest event first.
+    pub events: Vec<ActivityEvent>,
+    /// Exclusive cursor for the next page, when more events exist.
+    #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
+    pub next_before: Option<ActivityCursor>,
+}
+
+/// Independently implemented read port for the activity feed.
+pub trait ContractActivityRead: Send + Sync {
+    fn activity_page(
+        &self,
+        query: ActivityQuery,
+    ) -> impl Future<Output = Result<ActivityPage, Fault>> + Send;
+}
+
 /// Async type-release storage port.
 pub trait ContractStore: Send + Sync + 'static {
     fn get(&self, key: &TypeKey) -> impl Future<Output = Result<StoredType, Fault>> + Send;
@@ -566,7 +670,12 @@ pub trait ContractStore: Send + Sync + 'static {
         &self,
         version: Option<&str>,
     ) -> impl Future<Output = Result<Vec<TypeSummary>, Fault>> + Send;
-    fn put_draft(&self, input: AddRequest) -> impl Future<Output = Result<Pin, Fault>> + Send;
+    fn put_draft(
+        &self,
+        input: AddRequest,
+        at: u64,
+        submitted_actor: Option<&str>,
+    ) -> impl Future<Output = Result<Pin, Fault>> + Send;
     fn first_review(
         &self,
         input: FirstReview,
@@ -585,11 +694,17 @@ pub trait ContractStore: Send + Sync + 'static {
         actor: Actor,
         at: u64,
     ) -> impl Future<Output = Result<StoredType, Fault>> + Send;
-    fn drop_unlocked(&self, key: &TypeKey) -> impl Future<Output = Result<(), Fault>> + Send;
+    fn drop_unlocked(
+        &self,
+        key: &TypeKey,
+        at: u64,
+        submitted_actor: Option<&str>,
+    ) -> impl Future<Output = Result<(), Fault>> + Send;
     fn record_evidence(
         &self,
         input: EvidenceRequest,
         at: u64,
+        submitted_actor: Option<&str>,
     ) -> impl Future<Output = Result<(), Fault>> + Send;
     fn review(
         &self,
