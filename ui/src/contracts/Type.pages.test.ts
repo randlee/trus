@@ -63,10 +63,11 @@ describe('exact type pages', () => {
     const app = mount(App);
     await flushPromises();
     const initialReads = typeReads;
-    const form = app.findAll('form')[1]!;
-    await form.get('textarea').setValue('Wrong output; reject this pin.');
-    await form.trigger('submit');
-    await form.trigger('submit');
+    const discussion = app.get('[aria-label="Discussion"]');
+    await discussion.get('textarea').setValue('Wrong output; reject this pin.');
+    const reject = discussion.findAll('button').find(button => button.text() === 'Reject proposal')!;
+    await reject.trigger('click');
+    await reject.trigger('click');
     expect(writes).toBe(1);
     expect(request).toEqual({ target: { pin, review_token: 'exact-review' }, action: 'reject', reason: 'Wrong output; reject this pin.' });
     if (change === 'navigation') await app.get('.app-nav').findAll('button')[1]!.trigger('click');
@@ -100,11 +101,10 @@ describe('exact type pages', () => {
     const app = mount(App);
     await flushPromises();
     const discussion = app.get('[aria-label="Discussion"]');
-    const forms = discussion.findAll('form');
-    const comment = forms[0]!.get('textarea'), reason = forms[1]!.get('textarea');
+    const comment = discussion.get('textarea');
     await comment.setValue('Exact comment text.');
-    await reason.setValue('Keep this unsent rejection reason.');
-    const submitting = forms[0]!.trigger('submit');
+    const commentButton = discussion.findAll('button').find(button => button.text() === 'Comment')!;
+    const submitting = commentButton.trigger('click');
     await flushPromises();
     const request = requests.find(entry => entry.url === '/trus/types/comment');
     expect(request?.init?.credentials).toBe('same-origin');
@@ -117,18 +117,16 @@ describe('exact type pages', () => {
     await flushPromises();
     expect(typeReads).toBeGreaterThan(readsBeforeSuccess);
     expect(discussion.get('textarea').element).toHaveProperty('value', 'Edited while the write was pending.');
-    expect(discussion.findAll('textarea')[1]!.element).toHaveProperty('value', 'Keep this unsent rejection reason.');
     expect(app.text()).toContain('Comment added. Example · 2');
 
     await comment.setValue('Clear this submitted text.');
-    const clearUnchanged = discussion.findAll('form')[0]!.trigger('submit');
+    const clearUnchanged = commentButton.trigger('click');
     await clearUnchanged;
     await flushPromises();
-    expect(discussion.findAll('textarea')[0]!.element).toHaveProperty('value', '');
-    expect(discussion.findAll('textarea')[1]!.element).toHaveProperty('value', 'Keep this unsent rejection reason.');
+    expect(discussion.get('textarea').element).toHaveProperty('value', '');
     app.unmount();
   });
-  it('retains both fields on refusal and reports a late unknown result without stale reads', async () => {
+  it('retains the shared draft on refusal and reports a late unknown result without stale reads', async () => {
     let finishLate!: (value: Response) => void, writes = 0, typeReads = 0;
     const late = new Promise<Response>(resolve => { finishLate = resolve; });
     const requests: { url: string; init?: RequestInit }[] = [];
@@ -150,17 +148,16 @@ describe('exact type pages', () => {
     const app = mount(App);
     await flushPromises();
     const discussion = app.get('[aria-label="Discussion"]');
-    const fields = discussion.findAll('textarea');
-    await fields[0]!.setValue('Retain this comment after refusal.');
-    await fields[1]!.setValue('Retain this reason after refusal.');
-    await discussion.findAll('form')[0]!.trigger('submit');
+    const field = discussion.get('textarea');
+    await field.setValue('Retain this comment after refusal.');
+    const commentButton = discussion.findAll('button').find(button => button.text() === 'Comment')!;
+    await commentButton.trigger('click');
     await flushPromises();
-    expect(fields[0]!.element).toHaveProperty('value', 'Retain this comment after refusal.');
-    expect(fields[1]!.element).toHaveProperty('value', 'Retain this reason after refusal.');
+    expect(field.element).toHaveProperty('value', 'Retain this comment after refusal.');
     expect(app.text()).toContain('Comment for Example · 2 refused: The exact pin changed.');
     expect(app.text()).not.toContain('Comment added.');
 
-    const pendingSubmit = discussion.findAll('form')[0]!.trigger('submit');
+    const pendingSubmit = commentButton.trigger('click');
     await flushPromises();
     const target = requests.filter(entry => entry.url === '/trus/types/comment')[1];
     expect(JSON.parse(String(target?.init?.body))).toEqual({ pin, text: 'Retain this comment after refusal.' });
@@ -191,13 +188,13 @@ describe('exact type pages', () => {
     await flushPromises();
     const discussion = app.get('[aria-label="Discussion"]');
     const reason = 'Reject this exact proposal.';
-    await discussion.findAll('textarea')[1]!.setValue(reason);
-    await discussion.findAll('form')[1]!.trigger('submit');
+    await discussion.get('textarea').setValue(reason);
+    await discussion.findAll('button').find(button => button.text() === 'Reject proposal')!.trigger('click');
     await flushPromises();
     expect(app.get('[role="status"]').text()).toBe(expected);
     expect(app.text()).not.toContain('Type rejected.');
     expect(app.text()).not.toContain('Rejection withdrawn.');
-    expect(discussion.findAll('textarea')[1]!.element).toHaveProperty('value', reason);
+    expect(discussion.get('textarea').element).toHaveProperty('value', reason);
     app.unmount();
   });
   it('discards unsent discussion drafts when a post-write refresh changes the exact pin', async () => {
@@ -222,15 +219,13 @@ describe('exact type pages', () => {
     const app = mount(App);
     await flushPromises();
     let discussion = app.get('[aria-label="Discussion"]');
-    await discussion.findAll('textarea')[0]!.setValue('Submitted against old pin.');
-    await discussion.findAll('textarea')[1]!.setValue('Unsent old-pin rejection reason.');
-    await discussion.findAll('form')[0]!.trigger('submit');
+    await discussion.get('textarea').setValue('Submitted against old pin.');
+    await discussion.findAll('button').find(button => button.text() === 'Comment')!.trigger('click');
     await flushPromises();
     discussion = app.get('[aria-label="Discussion"]');
-    expect(discussion.findAll('textarea')[0]!.element).toHaveProperty('value', '');
-    expect(discussion.findAll('textarea')[1]!.element).toHaveProperty('value', '');
-    await discussion.findAll('textarea')[0]!.setValue('New pin comment.');
-    await discussion.findAll('form')[0]!.trigger('submit');
+    expect(discussion.get('textarea').element).toHaveProperty('value', '');
+    await discussion.get('textarea').setValue('New pin comment.');
+    await discussion.findAll('button').find(button => button.text() === 'Comment')!.trigger('click');
     await flushPromises();
     const commentWrites = requests.filter(entry => entry.url === '/trus/types/comment');
     expect(JSON.parse(String(commentWrites[1]?.init?.body))).toEqual({ pin: changedPin, text: 'New pin comment.' });
@@ -253,9 +248,10 @@ describe('exact type pages', () => {
     window.history.replaceState(null, '', '#/type/Example/2/history');
     const app = mount(App);
     await flushPromises();
-    const comment = app.get('[aria-label="Discussion"] textarea');
+    const discussion = app.get('[aria-label="Discussion"]');
+    const comment = discussion.get('textarea');
     await comment.setValue('This write belongs to the old session.');
-    const pendingWrite = app.get('[aria-label="Discussion"] form').trigger('submit');
+    const pendingWrite = discussion.findAll('button').find(button => button.text() === 'Comment')!.trigger('click');
     await flushPromises();
     await app.findAll('button').find(button => button.text() === 'Sign out')!.trigger('click');
     await flushPromises();
@@ -349,22 +345,24 @@ describe('exact type pages', () => {
     expect(entries[1]!.text()).toContain('Submitted identity: Same Name');
     expect(entries[2]!.text()).toContain('Signed in: Same Name');
     const multiline = 'Please compare this input;\nits line break is preserved.';
-    await view.findAll('form')[0]!.get('textarea').setValue(multiline);
-    await view.findAll('form')[0]!.trigger('submit');
+    await view.get('[aria-label="Discussion"] textarea').setValue(multiline);
+    await view.findAll('button').find(button => button.text() === 'Comment')!.trigger('click');
     expect(comment).toHaveBeenCalledWith(multiline);
     expect(entries[2]!.get('p.discussion-note').element.textContent).toBe('Comment · Current note.\nSecond current line.');
     expect(entries[2]!.get('p.discussion-note').classes()).toContain('discussion-note');
+    expect(view.findAll('textarea')).toHaveLength(1);
+    expect(view.findAll('button').some(button => button.text() === 'Comment')).toBe(true);
     expect(view.findAll('button').some(button => button.text() === 'Reject proposal')).toBe(true);
     const rejectionText = 'Wrong output;\nreject this pin.';
-    await view.findAll('form')[1]!.get('textarea').setValue(rejectionText);
-    await view.findAll('form')[1]!.trigger('submit');
+    await view.get('[aria-label="Discussion"] textarea').setValue(rejectionText);
+    await view.findAll('button').find(button => button.text() === 'Reject proposal')!.trigger('click');
     expect(decision).toHaveBeenCalledWith('reject', rejectionText);
     const rejection: DiscussionEntry = { sequence: 4, pin, kind: 'rejected', author: { name: 'Approver', attribution: 'session' }, text: rejectionText, at: 40 };
     await view.setProps({ item: { ...item, state: 'draft', discussion: [...discussion, rejection] }, summary: { ...summary, state: 'draft', current_rejection: rejection } });
     expect(view.get('[aria-label="Discussion"] .type-notice').element.textContent).toContain(rejectionText);
     expect(view.get('[aria-label="Discussion"] .type-notice').classes()).toContain('discussion-note');
-    await view.findAll('form')[1]!.get('textarea').setValue('Resolved; ready for review.');
-    await view.findAll('form')[1]!.trigger('submit');
+    await view.get('[aria-label="Discussion"] textarea').setValue('Resolved; ready for review.');
+    await view.findAll('button').find(button => button.text() === 'Withdraw rejection')!.trigger('click');
     expect(decision).toHaveBeenLastCalledWith('withdraw', 'Resolved; ready for review.');
     const withdrawal: DiscussionEntry = { sequence: 5, pin, kind: 'withdrawal', author: { name: 'Approver', attribution: 'session' }, text: 'Resolved; ready for review.', at: 50 };
     await view.setProps({ item: { ...item, state: 'draft', discussion: [...discussion, rejection, withdrawal] }, summary: { ...summary, state: 'draft', current_rejection: null } });
@@ -374,6 +372,42 @@ describe('exact type pages', () => {
       await view.setProps({ item: { ...item, state }, summary: { ...summary, state, current_rejection: null } });
       expect(view.findAll('button').some(button => ['Reject proposal', 'Withdraw rejection'].includes(button.text()))).toBe(false);
     }
+  });
+
+  it('shows only protected, eligible actions and keeps a multiline labelled editor', async () => {
+    const comment = vi.fn().mockResolvedValue(false), decision = vi.fn().mockResolvedValue(false);
+    const view = page('history', null, { comment, decision });
+    expect(view.find('[aria-label="Discussion"] textarea').exists()).toBe(false);
+    await view.setProps({ item: proposed, summary: proposedSummary, session });
+    const field = view.get('[aria-label="Discussion"] textarea');
+    expect(field.attributes('rows')).toBe('10');
+    expect(view.get('label[for="discussion-draft"]').text()).toContain('rejection reason');
+    let buttons = view.get('[aria-label="Discussion"]').findAll('button');
+    expect(buttons.map(button => button.text())).toEqual(['Comment', 'Reject proposal']);
+    expect(buttons.every(button => button.attributes('type') === 'button')).toBe(true);
+    expect(buttons.every(button => button.attributes('disabled') !== undefined)).toBe(true);
+    await field.setValue('line one\nline two');
+    expect(field.element).toHaveProperty('value', 'line one\nline two');
+    buttons = view.get('[aria-label="Discussion"]').findAll('button');
+    await buttons[0]!.trigger('click');
+    expect(comment).toHaveBeenCalledWith('line one\nline two');
+    expect(decision).not.toHaveBeenCalled();
+    const staleReject = buttons[1]!;
+    await view.setProps({ item: { ...item, state: 'locked' }, summary: { ...summary, state: 'locked' } });
+    expect(view.get('[aria-label="Discussion"]').findAll('button').map(button => button.text())).toEqual(['Comment']);
+    await staleReject.trigger('click');
+    expect(decision).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it('discards an unsent shared draft when the exact pin changes', async () => {
+    const changedPin = { ...pin, digest: 'replacement-pin' };
+    const view = page('history', null, { comment: vi.fn().mockResolvedValue(false), decision: vi.fn().mockResolvedValue(false) });
+    await view.setProps({ item: proposed, summary: proposedSummary, session });
+    await view.get('[aria-label="Discussion"] textarea').setValue('Unsent old-pin comment.');
+    await view.setProps({ item: { ...proposed, pin: changedPin }, summary: { ...proposedSummary, pin: changedPin } });
+    expect(view.get('[aria-label="Discussion"] textarea').element).toHaveProperty('value', '');
+    view.unmount();
   });
 
   it('keeps evidence reports distinct when slash-delimited case labels would collide', async () => {
