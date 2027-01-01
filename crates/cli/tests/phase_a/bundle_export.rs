@@ -160,7 +160,7 @@ async fn export_then_verify_without_daemon() {
 
 #[tokio::test]
 async fn bundle_export_retains_daemon_refusal_code() {
-    use std::{net::Ipv4Addr, time::Duration};
+    use std::net::Ipv4Addr;
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
     let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
@@ -181,8 +181,8 @@ async fn bundle_export_retains_daemon_refusal_code() {
         "--out",
         out.to_str().unwrap(),
     ]);
-    let child = tokio::task::spawn_blocking(move || guarded_output(cmd));
-    let serve = async {
+    let mut child = tokio::task::spawn_blocking(move || guarded_output(cmd));
+    let serve = async move {
         let wire: Value =
             serde_json::from_str(include_str!("../../../../ui/test/contract-wire.json")).unwrap();
         let mut row = wire["list_response"]["data"][0].clone();
@@ -226,18 +226,17 @@ async fn bundle_export_retains_daemon_refusal_code() {
                 .unwrap();
         }
     };
-    let (_, result) = tokio::time::timeout(Duration::from_secs(10), async {
-        tokio::join!(serve, child)
-    })
-    .await
+    let result = tokio::select! {
+        result = &mut child => result,
+        () = serve => child.await,
+    }
     .unwrap();
-    let result = result.unwrap();
     assert_eq!(result.status.code(), Some(1));
     assert!(result.stdout.is_empty());
     let body: Value = serde_json::from_slice(&result.stderr).unwrap();
     assert_eq!(body["ok"], false);
     assert_eq!(body["error"]["code"], "STATE_CONFLICT");
     let message = body["error"]["message"].as_str().unwrap();
-    assert!(message.contains("Rust::Type") && message.contains("fixture pin unlocked"));
+    assert_eq!(message, "Rust::Type: STATE_CONFLICT: fixture pin unlocked");
     assert!(!out.join("index.json").exists());
 }
