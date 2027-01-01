@@ -205,15 +205,15 @@ Locked and Released versions cannot be dropped.
 ## Back up and verify a restore
 
 While the source daemon is running, create a SQLite snapshot in a private backup
-directory. Set `db` to the absolute path of the live database, `backup_dir` to an
-existing private directory, and `pin_file` to the absolute path of the pin saved
-before backup. Use a fresh snapshot filename. Open the source normally for the
+directory. Set `db`, `backup_dir`, and `pin_file` to absolute paths for the live
+database, an existing private backup directory, and the pin saved before backup. Use a fresh snapshot filename. Open the source normally for the
 snapshot so the system SQLite can open a WAL-mode database even when its WAL
 files are absent. The backup requires a nonempty regular source file
 and a fresh destination. The integrity check opens the snapshot read-only.
 
 ```sh
-cd "$backup_dir" &&
+test -n "${backup_dir:-}" &&
+  cd "$backup_dir" &&
   test -f "${db:-}" &&
   test -s "$db" &&
   test ! -e snapshot.db &&
@@ -226,13 +226,14 @@ After the integrity check succeeds, restore a **copy** in a separate, inactive
 instance. Leave the live instance running against its original database.
 
 ```sh
-restore_root=$(mktemp -d "${TMPDIR:-/tmp}/trus-restore.XXXXXX")
-restore_root=$(cd "$restore_root" && pwd -P)
-mkdir "$restore_root/home"
-cp snapshot.db "$restore_root/trus.db"
-cd "$restore_root"
-HOME="$restore_root/home" TRUS__INSTANCE_ROOT="$restore_root" \
-  trus-daemon --endpoint tcp:127.0.0.1:0
+test -n "${backup_dir:-}" &&
+  restore_root=$(mktemp -d "${TMPDIR:-/tmp}/trus-restore.XXXXXX") &&
+  cd "$restore_root" &&
+  restore_root=$(pwd -P) &&
+  mkdir "$restore_root/home" &&
+  cp "$backup_dir/snapshot.db" "$restore_root/trus.db" &&
+  HOME="$restore_root/home" TRUS__INSTANCE_ROOT="$restore_root" \
+    trus-daemon --endpoint tcp:127.0.0.1:0
 ```
 
 In another shell, set `restored_origin` to the restored daemon's reported URL.
