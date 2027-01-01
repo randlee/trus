@@ -84,7 +84,7 @@ command = ["uv", "run", "--with", "pydantic==2.14.4", "--with", "jsonschema==4.2
 
 [line_counts.crate_budgets]
 api-types = 185
-cli = 1095
+cli = 1113
 daemon = 1663
 schema = 814
 service = 363

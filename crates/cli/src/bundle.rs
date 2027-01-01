@@ -37,7 +37,7 @@ fn failure(path: &Path, reason: impl std::fmt::Display) -> BundleError {
 }
 fn read_file(path: &Path) -> Result<Vec<u8>, BundleError> {
     let metadata = std::fs::symlink_metadata(path).map_err(|e| failure(path, e))?;
-    if !metadata.is_file() || metadata.file_type().is_symlink() {
+    if !metadata.is_file() {
         return Err(failure(path, "expected a regular file, not a symlink"));
     }
     std::fs::read(path).map_err(|e| failure(path, e))
@@ -108,9 +108,6 @@ pub fn write_bundle(out: &Path, mut entries: Vec<(Pin, String)>) -> Result<(), B
 /// Verifies a bundle directory or a legacy definition with adjacent `pin.json`.
 pub fn verify_target(path: &Path) -> Result<(), BundleError> {
     let meta = std::fs::symlink_metadata(path).map_err(|e| failure(path, e))?;
-    if meta.file_type().is_symlink() {
-        return Err(failure(path, "symlink is not allowed"));
-    }
     if meta.is_file() {
         let pin_path = path
             .parent()

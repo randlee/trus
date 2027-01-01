@@ -115,6 +115,9 @@ fn refuses_symlinked_members_and_intermediate_directories() {
     let temp = tempfile::tempdir().unwrap();
     let out = temp.path().join("bundle");
     bundle::write_bundle(&out, vec![entry("A", "1", "{}")]).unwrap();
+    let linked_bundle = temp.path().join("linked-bundle");
+    symlink(&out, &linked_bundle).unwrap();
+    assert!(bundle::verify_target(&linked_bundle).is_err());
     let member = out.join("types/000001.json");
     std::fs::remove_file(&member).unwrap();
     let target = temp.path().join("000001.json");

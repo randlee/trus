@@ -54,12 +54,13 @@ pub enum Command {
         json: bool,
     },
     /// Verify a bundle without contacting the daemon.
-    Verify(PathBuf),
+    Verify { path: PathBuf, json: bool },
     /// Export a snapshot of the selected catalogue state.
     BundleExport {
         state: String,
         out: PathBuf,
         endpoint: Option<String>,
+        json: bool,
     },
     /// A report-only operation.
     Op(Operation),
@@ -425,6 +426,7 @@ pub fn parse_with_identity(
                         state,
                         out,
                         endpoint: parsed.endpoint,
+                        json: parsed.json,
                     }),
                     _ => Err(ParseError::contract_input(
                         "batch export requires state and output",
@@ -443,7 +445,10 @@ pub fn parse_with_identity(
             validate_pin(&pin)?;
             local_op(Method::Get, export_path(&pin), Value::Null)
         }
-        CliCommand::Verify { path } => Ok(Command::Verify(path)),
+        CliCommand::Verify { path } => Ok(Command::Verify {
+            path,
+            json: parsed.json,
+        }),
         CliCommand::Comment {
             name,
             version,
@@ -1183,18 +1188,45 @@ mod operation_tests {
     }
 }
 
-/// Verify a portable bundle locally.
-pub fn verify(path: &Path) -> ExitCode {
-    match bundle::verify_target(path) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            eprintln!("{error}");
+fn local_result(result: Result<(), String>, json: bool) -> ExitCode {
+    match result {
+        Ok(()) => {
+            if json {
+                println!("{}", json!(TrusResponse::Ok(())));
+            }
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            if json {
+                eprintln!(
+                    "{}",
+                    fault_text(
+                        Fault {
+                            code: ErrorCode::Unavailable,
+                            message
+                        },
+                        true
+                    )
+                );
+            } else {
+                eprintln!("{message}");
+            }
             ExitCode::from(1)
         }
     }
 }
 
+/// Verify a portable bundle locally.
+pub fn verify(path: &Path, json: bool) -> ExitCode {
+    local_result(bundle::verify_target(path).map_err(|e| e.to_string()), json)
+}
+
 /// Export the initially selected catalogue state as a portable bundle.
-pub async fn export_bundle(state: &str, out: &Path, endpoint: Option<&str>) -> ExitCode {
-    export::run(state, out, endpoint).await
+pub async fn export_bundle(
+    state: &str,
+    out: &Path,
+    endpoint: Option<&str>,
+    json: bool,
+) -> ExitCode {
+    local_result(export::run(state, out, endpoint).await, json)
 }
