@@ -468,5 +468,9 @@ async fn only_the_definition_flag_supplies_the_guard() {
     ] {
         assert!(help.contains(term), "missing {term}: {help}");
     }
+    let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(help.contains(
+        "Insert if absent, or replace only an unreviewed Draft with the supplied digest"
+    ));
     assert_eq!(rejects(&["show", "Rust::Type"]).exit_code, 2);
 }

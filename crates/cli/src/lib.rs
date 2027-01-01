@@ -190,6 +190,7 @@ enum CliCommand {
         name: Option<String>,
         #[arg(long, requires = "name", conflicts_with_all = ["review", "evidence"])]
         definition: Option<PathBuf>,
+        /// Insert if absent, or replace only an unreviewed Draft with the supplied digest.
         #[arg(long, requires = "definition", conflicts_with_all = ["review", "evidence"])]
         if_draft_digest: Option<String>,
         /// First-review JSON with pin, outcome (pass/fail/skip), and notes. Set ATM_IDENTITY and ATM_TEAM.
