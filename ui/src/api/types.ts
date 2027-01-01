@@ -192,6 +192,8 @@ export interface components {
         AddRequest: {
             /** @description Exact type definition. */
             definition: components["schemas"]["Definition"];
+            /** @description Optional expected digest for a guarded draft write. */
+            if_draft_digest?: string | null;
             /** @description Exact type and version. */
             key: components["schemas"]["TypeKey"];
             /** @description Schema correspondence check. */

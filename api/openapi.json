@@ -18,6 +18,13 @@
             "$ref": "#/components/schemas/Definition",
             "description": "Exact type definition."
           },
+          "if_draft_digest": {
+            "description": "Optional expected digest for a guarded draft write.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "key": {
             "$ref": "#/components/schemas/TypeKey",
             "description": "Exact type and version."
