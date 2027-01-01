@@ -44,7 +44,7 @@
       "location": "crates/cli/src/main.rs:26",
       "summary": "--json is ignored by verify and export --all",
       "net_line_delta": 12,
-      "outcome": "open"
+      "outcome": "fixed dc94bb2fcbfe0aaac5a218cdf17e86159af7991e"
     },
     {
       "id": "trs-phase-f.8",
@@ -52,7 +52,7 @@
       "location": "ui/test/smoke.spec.ts:25",
       "summary": "Browser failure proof removes the element itself and cannot fail for a product change",
       "net_line_delta": -9,
-      "outcome": "open"
+      "outcome": "fixed 445b39ac1bfb30c232a714ea3a55aa232f6d7509"
     },
     {
       "id": "trs-phase-f.9",
