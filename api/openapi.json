@@ -981,15 +981,18 @@
         ]
       },
       "EvidenceRequest": {
-        "description": "Evidence bound to an exact type version and lock.",
+        "description": "Evidence bound to an exact type version and, when locked, its lock.",
         "properties": {
           "evidence": {
             "$ref": "#/components/schemas/EvidenceInput",
             "description": "Case report or QA sign-off."
           },
           "lock_id": {
-            "description": "Identifier of the current lock.",
-            "type": "string"
+            "description": "Identifier of the current lock; omitted for Proposed case reports.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pin": {
             "$ref": "#/components/schemas/Pin",
@@ -998,7 +1001,6 @@
         },
         "required": [
           "pin",
-          "lock_id",
           "evidence"
         ],
         "type": "object"

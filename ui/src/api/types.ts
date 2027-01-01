@@ -558,12 +558,12 @@ export interface components {
             /** @enum {string} */
             kind: "qa";
         };
-        /** @description Evidence bound to an exact type version and lock. */
+        /** @description Evidence bound to an exact type version and, when locked, its lock. */
         EvidenceRequest: {
             /** @description Case report or QA sign-off. */
             evidence: components["schemas"]["EvidenceInput"];
-            /** @description Identifier of the current lock. */
-            lock_id: string;
+            /** @description Identifier of the current lock; omitted for Proposed case reports. */
+            lock_id?: string | null;
             /** @description Type version and content digest. */
             pin: components["schemas"]["Pin"];
         };

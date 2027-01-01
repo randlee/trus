@@ -123,7 +123,9 @@ impl<S: ContractStore> Contracts<S> {
     }
     pub async fn evidence(&self, input: EvidenceRequest) -> Result<(), Fault> {
         validate_pin(&input.pin)?;
-        if !nonempty(&input.lock_id) {
+        if input.lock_id.as_deref().is_some_and(|id| !nonempty(id))
+            || (matches!(input.evidence, EvidenceInput::Qa(_)) && input.lock_id.is_none())
+        {
             return Err(invalid("missing lock"));
         }
         match &input.evidence {
@@ -446,7 +448,7 @@ mod tests {
         app.first_review(review.clone()).await.unwrap();
         let qa = EvidenceRequest {
             pin: pin_value(),
-            lock_id: "lock".into(),
+            lock_id: Some("lock".into()),
             evidence: EvidenceInput::Qa(QaReview {
                 reviewer: "x@y".into(),
                 evidence_digest: "b".repeat(64),
@@ -459,6 +461,9 @@ mod tests {
             app.store.calls().last(),
             Some(&StoreCall::RecordEvidence(qa.clone(), 123))
         );
+        let mut no_lock = qa.clone();
+        no_lock.lock_id = None;
+        assert_invalid(app.evidence(no_lock).await);
         let mut bad_reviewer = qa.clone();
         if let EvidenceInput::Qa(ref mut review) = bad_reviewer.evidence {
             review.reviewer = "invalid@@reviewer".into();
@@ -494,7 +499,7 @@ mod tests {
             r.commit = commit;
             let e = EvidenceRequest {
                 pin: pin_value(),
-                lock_id: "lock".into(),
+                lock_id: Some("lock".into()),
                 evidence: EvidenceInput::Report(r),
             };
             app.evidence(e.clone()).await.unwrap();
@@ -502,6 +507,21 @@ mod tests {
                 app.store.calls().last(),
                 Some(&StoreCall::RecordEvidence(e, 123))
             );
+        }
+        let no_lock = EvidenceRequest {
+            pin: pin_value(),
+            lock_id: None,
+            evidence: EvidenceInput::Report(report.clone()),
+        };
+        app.evidence(no_lock.clone()).await.unwrap();
+        assert_eq!(
+            app.store.calls().last(),
+            Some(&StoreCall::RecordEvidence(no_lock.clone(), 123))
+        );
+        for invalid_lock in ["", "   "] {
+            let mut invalid = no_lock.clone();
+            invalid.lock_id = Some(invalid_lock.into());
+            assert_invalid(app.evidence(invalid).await);
         }
         let count = app.store.calls().len();
         for (url, commit) in [
@@ -519,7 +539,7 @@ mod tests {
             assert_invalid(
                 app.evidence(EvidenceRequest {
                     pin: pin_value(),
-                    lock_id: "lock".into(),
+                    lock_id: Some("lock".into()),
                     evidence: EvidenceInput::Report(r),
                 })
                 .await,
@@ -534,7 +554,7 @@ mod tests {
             assert_invalid(
                 app.evidence(EvidenceRequest {
                     pin: pin_value(),
-                    lock_id: "lock".into(),
+                    lock_id: Some("lock".into()),
                     evidence: EvidenceInput::Report(r),
                 })
                 .await,
@@ -553,7 +573,7 @@ mod tests {
             assert_invalid(
                 app.evidence(EvidenceRequest {
                     pin: pin_value(),
-                    lock_id: "lock".into(),
+                    lock_id: Some("lock".into()),
                     evidence: EvidenceInput::Report(r),
                 })
                 .await,

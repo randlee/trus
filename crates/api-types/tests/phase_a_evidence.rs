@@ -61,15 +61,16 @@ fn shared_fixture_readers_round_trip_and_bind_evidence() {
     assert_eq!(report_http.pin, pin);
     assert_eq!(qa_http.pin, pin);
     assert_eq!(report_http.lock_id, qa_http.lock_id);
+    let lock_id = qa_http.lock_id.as_deref().expect("locked fixture lock ID");
     assert_eq!(report_http.evidence, EvidenceInput::Report(report.clone()));
     assert_eq!(qa_http.evidence, EvidenceInput::Qa(review.clone()));
     assert_eq!(
         review.evidence_digest,
-        evidence_digest(&pin, &qa_http.lock_id, &[report])
+        evidence_digest(&pin, lock_id, &[report])
     );
     assert_ne!(
         review.evidence_digest,
-        evidence_digest(&pin, &qa_http.lock_id, &[long_commit])
+        evidence_digest(&pin, lock_id, &[long_commit])
     );
 }
 

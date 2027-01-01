@@ -416,6 +416,7 @@ impl ContractStore for Store {
                     {
                         return Err(conflict());
                     }
+                    tx.delete_where::<ReportRow>(&filter(&input.key)).await?;
                 }
                 tx.upsert(&TypeRow(vec![
                     input.key.name,
@@ -537,6 +538,7 @@ impl ContractStore for Store {
                 let active = current_rejection(item.state, &item.discussion, &item.pin).is_some();
                 let kind = match request.action {
                     RejectionAction::Reject if item.state == TypeState::Proposed => {
+                        tx.delete_where::<ReportRow>(&filter(&pin.key)).await?;
                         row.0[2] = state_text(TypeState::Draft)?;
                         tx.upsert(&row).await?;
                         DiscussionKind::Rejected
@@ -592,11 +594,19 @@ impl ContractStore for Store {
             Box::pin(async move {
                 let row = row_for(tx, &input.pin.key).await?;
                 checked(&row, &input.pin.digest)?;
-                if read_state(&row)? != TypeState::Locked {
-                    return Err(err(ErrorCode::StateConflict, "type is not locked"));
-                }
-                if row.0[6] != input.lock_id {
-                    return Err(err(ErrorCode::StateConflict, "lock differs"));
+                match (read_state(&row)?, input.lock_id.as_deref(), &input.evidence) {
+                    (TypeState::Proposed, None, EvidenceInput::Report(_)) => {}
+                    (TypeState::Locked, Some(lock), _)
+                        if !lock.trim().is_empty() && lock == row.0[6] => {}
+                    (TypeState::Locked, _, _) => {
+                        return Err(err(ErrorCode::StateConflict, "lock differs"));
+                    }
+                    _ => {
+                        return Err(err(
+                            ErrorCode::StateConflict,
+                            "type is not eligible for evidence",
+                        ));
+                    }
                 }
                 match input.evidence {
                     EvidenceInput::Report(r) => {
@@ -679,8 +689,10 @@ impl ContractStore for Store {
                         Action::Release => (TypeState::Released, HistoryAction::Release),
                     };
                     if matches!(request.group.action, Action::Lock | Action::Unlock) {
-                        tx.delete_where::<ReportRow>(&filter(&selected.pin.key))
-                            .await?;
+                        if request.group.action == Action::Unlock {
+                            tx.delete_where::<ReportRow>(&filter(&selected.pin.key))
+                                .await?;
+                        }
                         clear_stage(tx, &selected.pin.key, SignOffStage::Qa).await?;
                         row.0[6] = if request.group.action == Action::Lock {
                             uuid::Uuid::new_v4().to_string()
