@@ -83,6 +83,7 @@ fn sample(name: &str, version: &str) -> AddRequest {
         case_id: "case".into(),
     };
     AddRequest {
+        if_draft_digest: None,
         key: TypeKey {
             name: name.into(),
             version: version.into(),
@@ -1193,4 +1194,76 @@ async fn catalogue_indexes_reachable_fields_in_pattern_schemas_with_a_work_bound
             .field_names
             .is_empty()
     );
+}
+
+#[tokio::test]
+async fn guarded_add_checks_preconditions_before_review_mutation() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = trus_store_sqlite::open(&trus_store_sqlite::OpenConfig::sqlite(
+        dir.path().join("db"),
+    ))
+    .await
+    .unwrap();
+    let mut request = sample("Missing", "1");
+    request.if_draft_digest = Some("a".repeat(64));
+    let first = store.put_draft(request.clone()).await.unwrap();
+    request.if_draft_digest = Some(first.digest.clone());
+    request.definition.model = "replacement".into();
+    let replacement = store.put_draft(request.clone()).await.unwrap();
+    assert_ne!(replacement.digest, first.digest);
+    let before = store.get(&first.key).await.unwrap();
+    assert_eq!(
+        store.put_draft(request).await.unwrap_err().code,
+        ErrorCode::PinMismatch
+    );
+    assert_eq!(store.get(&first.key).await.unwrap(), before);
+
+    for outcome in [Outcome::Pass, Outcome::Fail, Outcome::Skip] {
+        let name = format!("Review{outcome:?}");
+        let pin = store.put_draft(sample(&name, "1")).await.unwrap();
+        sign(&store, &pin, "reviewer@team", outcome).await.unwrap();
+        let before = store.get(&pin.key).await.unwrap();
+        let mut request = sample(&name, "1");
+        request.if_draft_digest = Some("0".repeat(64));
+        let expected = if outcome == Outcome::Pass {
+            ErrorCode::StateConflict
+        } else {
+            ErrorCode::PinMismatch
+        };
+        assert_eq!(
+            store.put_draft(request.clone()).await.unwrap_err().code,
+            expected
+        );
+        assert_eq!(store.get(&pin.key).await.unwrap(), before);
+        request.if_draft_digest = Some(pin.digest.clone());
+        assert_eq!(
+            store.put_draft(request.clone()).await.unwrap_err().code,
+            ErrorCode::StateConflict
+        );
+        assert_eq!(store.get(&pin.key).await.unwrap(), before);
+        request.if_draft_digest = None;
+        store.put_draft(request).await.unwrap();
+        let after = store.get(&pin.key).await.unwrap();
+        assert_eq!(after.state, TypeState::Draft);
+        assert!(after.sign_offs.is_empty());
+    }
+    let locked = ready(&store, sample("LockedGuard", "1")).await;
+    let mut request = sample("LockedGuard", "1");
+    request.if_draft_digest = Some(locked.pin.digest.clone());
+    assert_eq!(
+        store.put_draft(request).await.unwrap_err().code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&locked.pin.key).await.unwrap(), locked);
+    let released = advance(&store, Action::Release, &locked)
+        .await
+        .unwrap()
+        .remove(0);
+    let mut request = sample("LockedGuard", "1");
+    request.if_draft_digest = Some(released.pin.digest.clone());
+    assert_eq!(
+        store.put_draft(request).await.unwrap_err().code,
+        ErrorCode::StateConflict
+    );
+    assert_eq!(store.get(&released.pin.key).await.unwrap(), released);
 }

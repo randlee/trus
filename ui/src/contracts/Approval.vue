@@ -107,7 +107,7 @@ const facts = (field: SchemaField) => [field.type, field.required ? 'required' :
               <p v-if="!entry.signs.length">No current sign-off recorded.</p>
               <div v-for="sign in entry.signs" :key="sign.reviewer">
                 <p>{{ sign.reviewer }} · {{ sign.outcome }} · {{ readable(sign.at) }}</p>
-                <p>{{ sign.notes }}</p>
+                <p class="review-note">{{ sign.notes }}</p>
                 <p v-if="sign.evidence_digest && sign.evidence_digest !== entry.row.current.evidence_digest">Signed evidence digest <code>{{ sign.evidence_digest }}</code></p>
               </div>
               <h3>Case evidence</h3>

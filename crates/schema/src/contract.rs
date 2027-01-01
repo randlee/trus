@@ -137,6 +137,10 @@ pub struct AddRequest {
     /// Schema correspondence check.
     #[serde(deserialize_with = "authored")]
     pub schema_match: SchemaMatch,
+    /// Optional expected digest for a guarded draft write.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "openapi", schema(value_type = Option<String>))]
+    pub if_draft_digest: Option<Digest>,
 }
 
 /// Submitted first-stage review of an exact pin.

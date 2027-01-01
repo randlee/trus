@@ -127,22 +127,49 @@ the limit receives HTTP 400 with `INPUT_INVALID` and a length-limit message.
 
 ## Reproduce consumer evidence
 
-After the approver locks a Proposed version, save the exact pin and record its
-`lock_id` from the type response. Export canonical definition bytes using the
-digest from that same pin.
+After the approver locks the Proposed version, run the entire Bash or zsh
+block below from a private working directory. It stages the response, exact
+pin and canonical definition before replacing their output files. If fetch,
+pin extraction, or export fails, the existing files keep their contents. The
+block also refuses directories at any of the three output paths before fetching.
+Read the live `lock_id` from `locked-type.json`.
 
 ```sh
-curl -fsS --get "$origin/trus/type" --data-urlencode name=Pin \
-  --data-urlencode version=0.1 > locked-type.json
-jq -e '.data | select(.state == "locked") | .pin' locked-type.json > pin.json
-digest=$(jq -er '.digest' pin.json)
-trus --endpoint "$endpoint" export Pin --version 0.1 --digest "$digest" > definition.json
-curl -fsS --get "$origin/trus/export" \
-  --data-urlencode name=Pin --data-urlencode version=0.1 --data-urlencode "digest=$digest"
+(
+  for output in pin.json definition.json locked-type.json; do
+    if [ -d "$output" ]; then
+      printf 'Export destination is a directory: %s\n' "$output" >&2
+      exit 1
+    fi
+  done
+
+  stage=$(mktemp -d ./.trus-export.XXXXXX) || exit 1
+  trap 'rm -f "$stage/locked-type.json" "$stage/pin.json" "$stage/definition.json"; rmdir "$stage"' EXIT
+
+  curl -fsS --get "$origin/trus/type" --data-urlencode name=Pin \
+    --data-urlencode version=0.1 > "$stage/locked-type.json" &&
+    jq -e 'select(.ok == true) | .data | select(.state == "locked")
+           | .pin | select(.key == {"name":"Pin","version":"0.1"})
+           | select(.digest | strings | test("^[0-9a-f]{64}$"))' \
+      "$stage/locked-type.json" > "$stage/pin.json" &&
+    digest=$(jq -er '.digest' "$stage/pin.json") &&
+    trus --endpoint "$endpoint" export Pin --version 0.1 --digest "$digest" \
+      > "$stage/definition.json" &&
+    mv "$stage/pin.json" pin.json &&
+    mv "$stage/definition.json" definition.json &&
+    mv "$stage/locked-type.json" locked-type.json
+)
 ```
 
-The HTTP response carries the canonical bytes as the JSON string
-`data.definition_json`. Decode the response once to recover that string.
+For a direct HTTP export of the saved pin, the response carries the canonical
+bytes as the JSON string `data.definition_json`. Decode the response once
+to recover that string.
+
+```sh
+digest=$(jq -er '.digest' pin.json) &&
+  curl -fsS --get "$origin/trus/export" \
+    --data-urlencode name=Pin --data-urlencode version=0.1 --data-urlencode "digest=$digest"
+```
 
 For hosted CI, pass `pin.json` and `definition.json` through a trusted private
 artifact channel. CI verifies the digest against the detached pin before

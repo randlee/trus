@@ -25,6 +25,9 @@ function utc(at: number) {
 test('real daemon renders release comparisons, references, evidence, and group confirmation', async ({ page, request }) => {
   const wire: { add_request: AddRequest; report_request: EvidenceRequest; qa_request: EvidenceRequest } =
     JSON.parse(await readFile(new URL('./contract-wire.json', import.meta.url), 'utf8'));
+  const reviewNote = `Checked the exact submission.\nFollow-up: ${'longreviewtoken123'.repeat(30)}`;
+  if (wire.qa_request.evidence.kind !== 'qa') throw new Error('expected QA fixture');
+  wire.qa_request.evidence.data.notes = reviewNote;
   const show = async (key: TypeKey) => {
     const query = new URLSearchParams({ name: key.name, version: key.version });
     return data<StoredType>(await request.get(`${daemon.url}/trus/type?${query}`));
@@ -43,7 +46,7 @@ test('real daemon renders release comparisons, references, evidence, and group c
     const pin = await data<Pin>(await post('/trus/types', payload));
     if (!draft) {
       await data(await post('/trus/types/review', {
-        pin, reviewer: 'ada@trus', outcome: 'pass', notes: 'schema checked',
+        pin, reviewer: 'ada@trus', outcome: 'pass', notes: reviewNote,
       }));
     }
     return { pin, field };
@@ -185,7 +188,12 @@ test('real daemon renders release comparisons, references, evidence, and group c
   const first = proposed.sign_offs.find(sign => sign.stage === 'first');
   if (!first) throw new Error('expected first sign-off');
   await expect(included.getByText(`ada@trus · pass · ${utc(first.at)}`, { exact: true })).toBeVisible();
-  await expect(included.getByText('schema checked', { exact: true })).toBeVisible();
+  const firstNote = included.locator('.review-note');
+  await expect(firstNote).toBeVisible(); expect(await firstNote.evaluate(element => element.textContent)).toBe(reviewNote);
+  expect(await firstNote.evaluate(element => getComputedStyle(element).whiteSpace)).toBe('pre-wrap');
+  expect(await firstNote.evaluate(element => getComputedStyle(element).fontFamily)).toContain('monospace');
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await firstNote.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await expect(confirmLock).toBeDisabled();
   await acknowledge.check();
   await confirmLock.click();
@@ -222,7 +230,11 @@ test('real daemon renders release comparisons, references, evidence, and group c
   await expect(signoffs.getByText(`Submitted by ada@trus · pass · ${utc(first.at)}`, { exact: true })).toBeVisible();
   await expect(signoffs.getByRole('heading', { name: 'QA review' })).toBeVisible();
   await expect(signoffs.getByText(`Submitted by ${qa.reviewer} · ${qa.outcome} · ${utc(qa.at)}`, { exact: true })).toBeVisible();
-  await expect(signoffs.getByText(qa.notes, { exact: true })).toBeVisible();
+  const qaNote = signoffs.locator('article').filter({ hasText: 'QA review' }).locator('.review-note');
+  await expect(qaNote).toBeVisible(); expect(await qaNote.evaluate(element => element.textContent)).toBe(reviewNote);
+  expect(await qaNote.evaluate(element => getComputedStyle(element).whiteSpace)).toBe('pre-wrap');
+  expect(await qaNote.evaluate(element => getComputedStyle(element).fontFamily)).toContain('monospace');
+  expect(await qaNote.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   await expect(signoffs.getByText(evidenced.evidence_digest, { exact: true })).toBeVisible();
   const summary = (await data<TypeSummary[]>(await request.get(`${daemon.url}/trus/types?version=${current.pin.key.version}`)))
     .find(item => item.pin.key.name === current.pin.key.name);

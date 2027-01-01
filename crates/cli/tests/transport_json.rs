@@ -154,7 +154,7 @@ async fn timed_out_vector() {
 #[tokio::test]
 async fn request_vector() {
     // Serialization fails before any connection is attempted; this is metadata only.
-    let endpoint = Endpoint::Tcp(([127, 0, 0, 1], 0).into());
+    let endpoint = Endpoint::Tcp((std::net::Ipv4Addr::LOCALHOST, 0).into());
     let client = Client::new(endpoint).expect("client");
     let error = client
         .post::<Value, _>("/health", &Boom)
@@ -259,4 +259,218 @@ impl Serialize for Boom {
     {
         Err(serde::ser::Error::custom("boom"))
     }
+}
+
+fn contract_fixture() -> Value {
+    serde_json::from_str(include_str!("../../../ui/test/contract-wire.json")).unwrap()
+}
+
+async fn exchange(args: &[&str], status: u16, response: &Value) -> (String, Vec<u8>, bool, String) {
+    use std::time::Duration;
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+
+    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .await
+        .unwrap();
+    let endpoint = format!("tcp:{}", listener.local_addr().unwrap());
+    let mut argv = vec!["--endpoint".to_owned(), endpoint];
+    argv.extend(args.iter().map(|value| (*value).to_owned()));
+    let trus_cli::Command::Op(operation) = trus_cli::parse(&argv).unwrap() else {
+        panic!("expected report-only operation");
+    };
+    let serve = async {
+        let (stream, _) = listener.accept().await.unwrap();
+        let mut stream = BufReader::new(stream);
+        let mut request_line = String::new();
+        stream.read_line(&mut request_line).await.unwrap();
+        let mut length = 0;
+        loop {
+            let mut header = String::new();
+            assert_ne!(stream.read_line(&mut header).await.unwrap(), 0);
+            if header == "\r\n" {
+                break;
+            }
+            if let Some((name, value)) = header.split_once(':')
+                && name.eq_ignore_ascii_case("content-length")
+            {
+                length = value.trim().parse().unwrap();
+            }
+        }
+        let mut request_body = vec![0; length];
+        stream.read_exact(&mut request_body).await.unwrap();
+        let body = response.to_string();
+        let reason = if status == 404 { "Not Found" } else { "OK" };
+        let wire = format!(
+            "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        stream.get_mut().write_all(wire.as_bytes()).await.unwrap();
+        (request_line, request_body)
+    };
+    let ((line, body), (code, output)) = tokio::time::timeout(Duration::from_secs(10), async {
+        tokio::join!(serve, trus_cli::execute(operation))
+    })
+    .await
+    .expect("fixture watchdog");
+    (line, body, code == std::process::ExitCode::SUCCESS, output)
+}
+
+#[tokio::test]
+async fn list_and_show_use_get_with_exact_queries_and_existing_outputs() {
+    let wire = contract_fixture();
+    let listed = &wire["list_response"];
+    for (args, line) in [
+        (vec!["list"], "GET /trus/types HTTP/1.1\r\n"),
+        (
+            vec!["list", "--version", "series:1.0"],
+            "GET /trus/types?version=series%3A1.0 HTTP/1.1\r\n",
+        ),
+    ] {
+        let (request, body, passed, output) = exchange(&args, 200, listed).await;
+        assert_eq!(request, line);
+        assert!(body.is_empty() && passed);
+        assert_eq!(
+            serde_json::from_str::<Value>(&output).unwrap(),
+            listed["data"]
+        );
+    }
+    let shown = &wire["show_response"];
+    let args = ["show", "Rust::Type", "--version", "0.10", "--json"];
+    let (request, body, passed, output) = exchange(&args, 200, shown).await;
+    assert_eq!(
+        request,
+        "GET /trus/type?name=Rust%3A%3AType&version=0.10 HTTP/1.1\r\n"
+    );
+    assert!(body.is_empty() && passed);
+    let envelope: Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(&envelope, shown);
+    assert_eq!(envelope["data"]["state"], "proposed");
+    assert_eq!(envelope["data"]["sign_offs"][0]["reviewer"], "author@team");
+
+    let fault =
+        serde_json::json!({"ok":false,"error":{"code":"NOT_FOUND","message":"type not found"}});
+    let (_, _, passed, output) = exchange(&args, 404, &fault).await;
+    assert!(!passed);
+    assert_eq!(serde_json::from_str::<Value>(&output).unwrap(), fault);
+
+    let digest = wire["export_query"]["digest"].as_str().unwrap();
+    let (_, _, passed, output) = exchange(
+        &[
+            "export",
+            "Rust::Type",
+            "--version",
+            "0.10",
+            "--digest",
+            digest,
+        ],
+        200,
+        &wire["export_response"],
+    )
+    .await;
+    assert!(passed);
+    assert_eq!(
+        output,
+        wire["export_response"]["data"]["definition_json"]
+            .as_str()
+            .unwrap()
+    );
+}
+
+#[tokio::test]
+async fn only_the_definition_flag_supplies_the_guard() {
+    let wire = contract_fixture();
+    let reply = serde_json::json!({"ok":true,"data":wire["show_response"]["data"]["pin"]});
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("definition.json");
+    let mut draft = wire["add_request"].clone();
+    std::fs::write(&path, draft.to_string()).unwrap();
+    let digest = "a".repeat(64);
+    let definition = ["add", "Rust::Type", "--definition", path.to_str().unwrap()];
+    let mut guarded = definition.to_vec();
+    guarded.extend(["--if-draft-digest", &digest]);
+    for (args, guard) in [
+        (definition.as_slice(), None),
+        (guarded.as_slice(), Some(&digest)),
+    ] {
+        let (line, bytes, passed, _) = exchange(args, 200, &reply).await;
+        assert_eq!(line, "POST /trus/types HTTP/1.1\r\n");
+        assert!(passed);
+        let actual: Value = serde_json::from_slice(&bytes).unwrap();
+        let mut expected = draft.clone();
+        if let Some(value) = guard {
+            expected["if_draft_digest"] = serde_json::json!(value);
+        }
+        assert_eq!(actual, expected);
+    }
+
+    let rejects = |args: &[&str]| {
+        let args = args
+            .iter()
+            .map(|value| (*value).to_owned())
+            .collect::<Vec<_>>();
+        trus_cli::parse(&args).unwrap_err()
+    };
+    for flag in ["--review", "--evidence"] {
+        let error = rejects(&[
+            "add",
+            flag,
+            path.to_str().unwrap(),
+            "--if-draft-digest",
+            &digest,
+        ]);
+        assert_eq!(error.exit_code, 2);
+        assert_eq!(error.code, "INPUT_INVALID");
+    }
+    let mut invalid = definition.to_vec();
+    invalid.extend(["--if-draft-digest", "bad"]);
+    assert!(rejects(&invalid).cause.contains("64 lowercase hexadecimal"));
+    for authored in [Value::Null, serde_json::json!(digest)] {
+        draft["if_draft_digest"] = authored;
+        std::fs::write(&path, draft.to_string()).unwrap();
+        for args in [definition.as_slice(), guarded.as_slice()] {
+            assert!(
+                rejects(args)
+                    .cause
+                    .contains("definition file must omit if_draft_digest")
+            );
+        }
+    }
+
+    let positional = serde_json::json!([draft["key"], draft["definition"], draft["schema_match"]]);
+    std::fs::write(&path, positional.to_string()).unwrap();
+    let (_, bytes, passed, _) = exchange(&definition, 200, &reply).await;
+    assert!(passed);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).unwrap(),
+        wire["add_request"]
+    );
+    for authored in [Value::Null, serde_json::json!(digest)] {
+        let mut positional = positional.clone();
+        positional.as_array_mut().unwrap().push(authored);
+        std::fs::write(&path, positional.to_string()).unwrap();
+        for args in [definition.as_slice(), guarded.as_slice()] {
+            assert!(
+                rejects(args)
+                    .cause
+                    .contains("definition file must omit if_draft_digest")
+            );
+        }
+    }
+
+    let help = rejects(&["add", "--help"]).help.unwrap();
+    for term in [
+        "pin",
+        "outcome",
+        "pass/fail/skip",
+        "notes",
+        "ATM_IDENTITY",
+        "ATM_TEAM",
+    ] {
+        assert!(help.contains(term), "missing {term}: {help}");
+    }
+    let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(help.contains(
+        "Insert if absent, or replace only an unreviewed Draft with the supplied digest"
+    ));
+    assert_eq!(rejects(&["show", "Rust::Type"]).exit_code, 2);
 }
