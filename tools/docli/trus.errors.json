@@ -1,7 +1,7 @@
 {
   "schema": "sc-error/catalog/1",
   "crate": "trus",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "classes": [
     {
       "name": "CONTRACT"
